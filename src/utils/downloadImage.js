@@ -1,15 +1,21 @@
 /**
- * downloadImage.js — download an image file to the user's device.
+ * downloadImage.js — copy / download a product image on the user's device.
  *
- * Primary path: fetch as a Blob → object URL → temporary anchor with the
- * `download` attribute. This works for same-origin `/api/stea-code/media/...`
- * paths and for cross-origin R2 URLs as long as the media host sends CORS
- * headers (the anchor `download` attribute alone is ignored on cross-origin
- * URLs, which is why we fetch the blob first).
+ * Copy strategy (the part that used to break):
+ *   1. The ClipboardItem MUST be constructed synchronously inside the click
+ *      handler, holding a PROMISE for the blob. Safari/iOS revoke clipboard
+ *      permission if the write happens after an `await` (fetch) — passing a
+ *      promise keeps the user-gesture chain alive in every browser.
+ *   2. Chrome/Firefox only accept `image/png` in the clipboard, so every blob
+ *      (jpeg, webp, svg…) is rasterized/converted to PNG before the write.
+ *   3. If the async clipboard API is missing or rejects, fall back to a
+ *      contentEditable selection + document.execCommand("copy").
  *
- * Fallback: if the fetch is blocked by CORS, open the image in a new tab so
- * the visitor can right-click → Save Image, and rethrow so the caller can
- * show an explanatory toast instead of pretending the download succeeded.
+ * Download strategy: fetch as a Blob → object URL → temporary anchor with
+ * the `download` attribute. Works same-origin and cross-origin (as long as
+ * the media host sends CORS headers, which /api/stea-code/media does).
+ * If the fetch is blocked, the image opens in a new tab so the visitor can
+ * right-click → Save Image, and we rethrow so the caller can say so.
  */
 
 const MIME_EXT = {
@@ -52,20 +58,19 @@ function triggerAnchorDownload(href, fileName, openInNewTab) {
 }
 
 /**
- * Rasterize any image blob (e.g. SVG, or a blob with a missing MIME type) to
- * PNG, which is the most widely accepted image type for the async Clipboard
- * API. Returns the original blob when it is already a bitmapped image.
+ * Convert any image blob to PNG — the only raster type every browser accepts
+ * in the async clipboard. Returns the original blob when it is already PNG.
+ * Drawing happens through a blob: URL, so the canvas is never tainted even
+ * for cross-origin sources (we already hold the raw bytes).
  */
-async function toClipboardSafeBlob(blob) {
-  const type = blob.type || "";
-  const isBitmap = /^image\/(png|jpeg|jpg|webp|gif|bmp)$/i.test(type);
-  if (isBitmap) return blob;
+async function toPngBlob(blob) {
+  const type = (blob.type || "").toLowerCase();
+  if (type === "image/png") return blob;
 
   const objectUrl = URL.createObjectURL(blob);
   try {
     const img = await new Promise((resolve, reject) => {
       const el = new Image();
-      el.crossOrigin = "anonymous";
       el.onload = () => resolve(el);
       el.onerror = () => reject(new Error("IMAGE_DECODE_FAILED"));
       el.src = objectUrl;
@@ -74,60 +79,17 @@ async function toClipboardSafeBlob(blob) {
     canvas.width = img.naturalWidth || 1200;
     canvas.height = img.naturalHeight || 900;
     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-    const png = await new Promise((resolve) =>
-      canvas.toBlob((b) => resolve(b), "image/png")
+    const png = await new Promise((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG_ENCODE_FAILED"))), "image/png")
     );
-    return png || blob;
+    return png;
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
 }
 
-/**
- * Copy an image to the system clipboard.
- *
- * Fetches the image as a Blob first so cross-origin R2 images can be copied
- * (the Clipboard API needs actual pixel data, not just a URL). Uses
- * `navigator.clipboard.write` with a `ClipboardItem`. If the async clipboard
- * API is unavailable or rejects, falls back to selecting a rendered <img> and
- * running `document.execCommand("copy")`.
- *
- * @param {string} imageUrl - full URL or same-origin media path to the image.
- * @returns {Promise<string>} the MIME type that was copied.
- * @throws {Error} when the image can't be fetched or the clipboard is blocked.
- */
-export async function copyImageToClipboard(imageUrl) {
-  if (!imageUrl || typeof imageUrl !== "string") {
-    throw new Error("No image URL provided");
-  }
-
-  console.log("Attempting to copy image:", imageUrl);
-
-  const response = await fetch(imageUrl, {
-    credentials: "same-origin",
-    redirect: "follow",
-  });
-  if (!response.ok) throw new Error(`FETCH_FAILED ${response.status}`);
-
-  const raw = await response.blob();
-  const blob = await toClipboardSafeBlob(raw);
-  const mime = blob.type || "image/png";
-
-  // Primary: async Clipboard API with a ClipboardItem.
-  if (
-    typeof ClipboardItem !== "undefined" &&
-    navigator.clipboard &&
-    typeof navigator.clipboard.write === "function"
-  ) {
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ [mime]: blob })]);
-      return mime;
-    } catch (err) {
-      console.warn("[copy-image] clipboard.write rejected, trying execCommand:", err);
-    }
-  }
-
-  // Fallback: select a rendered image and copy it with execCommand.
+/** Legacy fallback: select a rendered image and copy it with execCommand. */
+async function execCommandCopyBlob(blob) {
   const objectUrl = URL.createObjectURL(blob);
   const holder = document.createElement("div");
   holder.contentEditable = "true";
@@ -140,6 +102,8 @@ export async function copyImageToClipboard(imageUrl) {
 
   let copied = false;
   try {
+    // Give the <img> a beat to start decoding — an empty image never copies.
+    await new Promise((r) => setTimeout(r, 60));
     const range = document.createRange();
     range.selectNodeContents(holder);
     const selection = window.getSelection();
@@ -153,10 +117,58 @@ export async function copyImageToClipboard(imageUrl) {
   }
 
   if (!copied) throw new Error("CLIPBOARD_BLOCKED");
-  return mime;
+  return "image/png";
 }
 
 /**
+ * Copy an image to the system clipboard as PNG.
+ *
+ * @param {string} imageUrl - full URL or same-origin media path to the image.
+ * @returns {Promise<string>} the MIME type that was copied (always image/png).
+ * @throws {Error} when the image can't be fetched or the clipboard is blocked.
+ */
+export function copyImageToClipboard(imageUrl) {
+  if (!imageUrl || typeof imageUrl !== "string") {
+    return Promise.reject(new Error("No image URL provided"));
+  }
+
+  // Start the fetch NOW (still inside the user gesture) and convert to PNG.
+  // Safari requires the ClipboardItem to be built synchronously with this
+  // promise — awaiting anything before the write loses the permission.
+  const pngPromise = fetch(imageUrl, {
+    credentials: "same-origin",
+    redirect: "follow",
+    mode: "cors",
+  })
+    .then((response) => {
+      if (!response.ok) throw new Error(`FETCH_FAILED ${response.status}`);
+      return response.blob();
+    })
+    .then((raw) => toPngBlob(raw));
+
+  const asyncClipboardReady =
+    typeof ClipboardItem !== "undefined" &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.write === "function";
+
+  if (asyncClipboardReady) {
+    return navigator.clipboard
+      .write([new ClipboardItem({ "image/png": pngPromise })])
+      .then(() => "image/png")
+      .catch(async (err) => {
+        console.warn("[copy-image] clipboard.write rejected, trying execCommand:", err);
+        // The write failed (permission, focus, unsupported type…) — the blob
+        // promise is already running, reuse it for the legacy fallback.
+        const blob = await pngPromise;
+        return execCommandCopyBlob(blob);
+      });
+  }
+
+  return pngPromise.then((blob) => execCommandCopyBlob(blob));
+}
+
+/**
+ * Download an image file to the user's device.
  * @param {string} imageUrl - full URL or same-origin media path to the image.
  * @param {string} [baseName] - preferred file name (extension is derived
  *   from the blob MIME type or the URL path).
@@ -171,12 +183,11 @@ export async function downloadImageFile(imageUrl, baseName) {
   const base = slugify(baseName);
   let objectUrl = null;
 
-  console.log("Attempting to download:", imageUrl);
-
   try {
     const response = await fetch(imageUrl, {
       credentials: "same-origin",
       redirect: "follow",
+      mode: "cors",
     });
     if (!response.ok) throw new Error(`FETCH_FAILED ${response.status}`);
 

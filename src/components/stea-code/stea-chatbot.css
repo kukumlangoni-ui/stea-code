@@ -126,19 +126,7 @@
   50% { translate: 0 -4px; rotate: -1.4deg; }
 }
 
-/* online pip — sits on the bubble, not on a disc */
-.sc-chat-dot {
-  position: absolute;
-  right: 5px;
-  bottom: 9px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #22c55e;
-  border: 2px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(16, 185, 129, 0.5);
-  pointer-events: none;
-}
+/* (online pip removed — the bubble is a plain symmetric glyph now) */
 
 /* ==================================================================
  * 2. BLINKING EYES — the bot feels alive

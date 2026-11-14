@@ -17012,6 +17012,30 @@ header,
   color: #0a0a0f;
 }
 
+/* ===== Download Image — green sibling of the gold Copy Image button ==== */
+.sc-detail-action.sc-detail-action--download {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  border: 1px solid transparent;
+  color: #052e1c;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 8px 24px rgba(16, 185, 129, 0.24);
+}
+.sc-detail-action.sc-detail-action--download:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.22) inset,
+    0 10px 28px rgba(16, 185, 129, 0.34);
+}
+.sc-detail-action.sc-detail-action--download .sc-detail-action-icon,
+.sc-detail-action.sc-detail-action--download .sc-detail-action-label {
+  color: #052e1c;
+}
+.sc-detail-action.sc-detail-action--download.is-copied {
+  background: linear-gradient(180deg, #6ee7b7 0%, #34d399 100%);
+}
+
 /* Preserve the green "copied" success state */
 .sc-detail-action.sc-detail-action--code.is-copied {
   background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);

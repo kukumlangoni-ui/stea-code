@@ -138,6 +138,9 @@ try {
   const glyphFilter = await page.$eval(".sc-chat-bubble-glyph", (el) => getComputedStyle(el).filter);
   check("blue glow is a drop-shadow on the glyph", /drop-shadow/.test(glyphFilter), glyphFilter.slice(0, 46));
 
+  // Plain glyph: no status pip (green/red dot) on the bubble — removed by design.
+  check("no status pip on the bubble", !(await page.$(".sc-chat-bubble .sc-chat-dot")));
+
   const bob = await page.$eval(".sc-chat-bubble-fx", (el) => {
     const cs = getComputedStyle(el);
     return { name: cs.animationName, dur: cs.animationDuration };

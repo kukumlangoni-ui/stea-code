@@ -4061,6 +4061,9 @@ function ProductDetail({
   const [copiedCode, setCopiedCode] = useState(false);
   const [imageDownloaded, setImageDownloaded] = useState(false);
   const [imageDownloading, setImageDownloading] = useState(false);
+  // Separate flag for the explicit "Download Image" button so its "Saved ✓"
+  // state never changes the Copy Image button's label.
+  const [imageSavedDownload, setImageSavedDownload] = useState(false);
   const [copiedRepo, setCopiedRepo] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -4779,6 +4782,53 @@ function ProductDetail({
     executeCopyImage();
   }, [currentUser, isFree, hasAccess, handleGateAction, onOpenUnlockModal, executeCopyImage]);
 
+  // ── Download Image — the guaranteed path ──────────────────────────
+  // Clipboard APIs can be blocked by the browser (permission, focus,
+  // Safari gesture rules), so users always have an explicit download
+  // button: fetch the real poster as a Blob and save it to their device.
+  const handleDownloadImageClick = useCallback(async (e) => {
+    e.stopPropagation();
+    const user = currentUser;
+    if (!user) {
+      handleGateAction("copy-image");
+      return;
+    }
+    if (!isFree && !hasAccess) {
+      onOpenUnlockModal?.();
+      return;
+    }
+    const imageUrl = getProductImageUrl(product);
+    if (!imageUrl) {
+      setToast({ type: "error", message: "No image available for this product." });
+      setTimeout(() => setToast(null), 3200);
+      return;
+    }
+    const baseName = product?.titleEn || product?.title || product?.slug || "steacode-image";
+    setImageDownloading(true);
+    try {
+      await downloadImageFile(imageUrl, baseName);
+      setImageSavedDownload(true);
+      void trackUserEvent("download", {
+        productId: getProductIdentity(product),
+        productSlug: product?.slug || "",
+        email: user?.email || "",
+        kind: "image",
+      });
+      setToast({ type: "success", message: "Image saved to your downloads!" });
+      setTimeout(() => setImageSavedDownload(false), 2400);
+      setTimeout(() => setToast(null), 3200);
+    } catch (err) {
+      console.error("[download-image] failed:", err);
+      setToast({
+        type: "error",
+        message: "Couldn't download the image. It opened in a new tab — right-click → Save Image.",
+      });
+      setTimeout(() => setToast(null), 3600);
+    } finally {
+      setImageDownloading(false);
+    }
+  }, [currentUser, isFree, hasAccess, handleGateAction, onOpenUnlockModal, product, setToast]);
+
   const handleDownloadClick = useCallback((e) => {
     e.stopPropagation();
     if (!isSignedIn) {
@@ -5337,43 +5387,81 @@ function ProductDetail({
               </a>
             )}
 
-            {/* Copy Image — Layouts, Template (poster) products, and any
-                product with a gallery cover. Auto-shows whenever an image exists;
-                no admin toggle. */}
+            {/* Copy Image + Download Image — Layouts, Template (poster)
+                products, and any product with a gallery cover. Auto-shows
+                whenever an image exists; no admin toggle. The download
+                button is the guaranteed path when the browser blocks the
+                clipboard. */}
             {(product?.tab === "layouts" ||
               galleryImages.length > 0 ||
               product?.posterImageUrl ||
               product?.preview?.posterKey) &&
               getProductImageUrl(product) && (
-              <button
-                type="button"
-                className={`sc-detail-action sc-detail-action--image ${imageDownloaded ? 'is-copied' : ''}`}
-                onClick={handleCopyImageClick}
-                disabled={imageDownloading}
-              >
-                <span className="sc-detail-action-icon" aria-hidden="true">
-                  {(!isFree && (!isSignedIn || !hasAccess)) ? (
-                    <Lock size={18} />
-                  ) : imageDownloaded ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                  ) : (
-                    <Copy size={18} />
-                  )}
-                </span>
-                <span className="sc-detail-action-label">
-                  {(!isFree && !isSignedIn)
-                    ? 'Sign in to copy image'
-                    : !isFree && !hasAccess
-                    ? `Unlock for $${productPrice.toFixed(2)}`
-                    : imageDownloading
-                    ? 'Working…'
-                    : imageDownloaded && copyImageFellBack
-                    ? 'Saved to Downloads!'
-                    : imageDownloaded ? 'Image Copied!' : 'Copy Image'}
-                </span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={`sc-detail-action sc-detail-action--image ${imageDownloaded ? 'is-copied' : ''}`}
+                  onClick={handleCopyImageClick}
+                  disabled={imageDownloading}
+                >
+                  <span className="sc-detail-action-icon" aria-hidden="true">
+                    {(!isFree && (!isSignedIn || !hasAccess)) ? (
+                      <Lock size={18} />
+                    ) : imageDownloaded ? (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                    ) : (
+                      <Copy size={18} />
+                    )}
+                  </span>
+                  <span className="sc-detail-action-label">
+                    {(!isFree && !isSignedIn)
+                      ? 'Sign in to copy image'
+                      : !isFree && !hasAccess
+                      ? `Unlock for $${productPrice.toFixed(2)}`
+                      : imageDownloading
+                      ? 'Working…'
+                      : imageDownloaded && copyImageFellBack
+                      ? 'Saved to Downloads!'
+                      : imageDownloaded ? 'Image Copied!' : 'Copy Image'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`sc-detail-action sc-detail-action--download ${imageSavedDownload ? 'is-copied' : ''}`}
+                  onClick={handleDownloadImageClick}
+                  disabled={imageDownloading}
+                >
+                  <span className="sc-detail-action-icon" aria-hidden="true">
+                    {(!isFree && (!isSignedIn || !hasAccess)) ? (
+                      <Lock size={18} />
+                    ) : imageSavedDownload ? (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                    ) : (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 3v12" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M4 21h16" />
+                      </svg>
+                    )}
+                  </span>
+                  <span className="sc-detail-action-label">
+                    {(!isFree && !isSignedIn)
+                      ? 'Sign in to download'
+                      : !isFree && !hasAccess
+                      ? `Unlock for $${productPrice.toFixed(2)}`
+                      : imageDownloading
+                      ? 'Working…'
+                      : imageSavedDownload
+                      ? 'Saved ✓'
+                      : 'Download Image'}
+                  </span>
+                </button>
+              </>
             )}
 
             {/* Copy Source Code — only when the product actually has code.

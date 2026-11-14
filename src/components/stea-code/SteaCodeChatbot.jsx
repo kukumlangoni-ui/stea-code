@@ -57,6 +57,8 @@ function readStoredPos() {
 /* ------------------------------------------------------------------ *
  * The bubble glyph: inline SVG so the eyes can blink and the glow can
  * live on the shape itself (drop-shadow, not a box-shadow on a disc).
+ * Plain symmetric rounded rectangle — no speech tail, no status dot:
+ * the top and bottom halves are identical.
  * ------------------------------------------------------------------ */
 
 function BotGlyph({ className = "", blink = true }) {
@@ -79,14 +81,14 @@ function BotGlyph({ className = "", blink = true }) {
         </linearGradient>
       </defs>
       <path
-        d="M18 8H46A14 14 0 0 1 60 22V34A14 14 0 0 1 46 48H32L19.8 57.1Q16.6 58.8 16.6 55.2L16.9 47.6A14 14 0 0 1 4 34V22A14 14 0 0 1 18 8Z"
+        d="M18 6H46A14 14 0 0 1 60 20V44A14 14 0 0 1 46 58H18A14 14 0 0 1 4 44V20A14 14 0 0 1 18 6Z"
         fill={`url(#${gradientId})`}
         stroke="rgba(255,255,255,0.3)"
         strokeWidth="1.2"
       />
       <g className={blink ? "sc-chat-eyes" : undefined}>
-        <rect className="sc-chat-eye" x="18.4" y="21" width="8.2" height="14" rx="4.1" fill="#ffffff" />
-        <rect className="sc-chat-eye" x="37.4" y="21" width="8.2" height="14" rx="4.1" fill="#ffffff" />
+        <rect className="sc-chat-eye" x="18.4" y="25" width="8.2" height="14" rx="4.1" fill="#ffffff" />
+        <rect className="sc-chat-eye" x="37.4" y="25" width="8.2" height="14" rx="4.1" fill="#ffffff" />
       </g>
     </svg>
   );
@@ -637,7 +639,6 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
       >
         <span className="sc-chat-bubble-fx">
           <BotGlyph className="sc-chat-bubble-glyph" />
-          <span className="sc-chat-dot" aria-hidden="true" />
         </span>
       </button>
     </div>
