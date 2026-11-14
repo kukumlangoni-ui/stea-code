@@ -24,19 +24,19 @@ const FIXTURE_PRODUCTS = [
     id: "p1", slug: "aurora-pricing-table", title: "Aurora Pricing Table",
     description: "Three-tier SaaS pricing with monthly toggle.",
     category: "Pricing Tables", tab: "layouts", pricingType: "free",
-    likes: 128, views: 1450, thumb: "",
+    likes: 128, views: 1450, thumb: "/api/stea-code/media/products/p1/poster/poster-1.png",
   },
   {
     id: "p2", slug: "nebula-pricing-cards", title: "Nebula Pricing Cards",
     description: "Glassmorphism pricing cards.",
     category: "Pricing Tables", tab: "layouts", pricingType: "free",
-    likes: 64, views: 880, thumb: "",
+    likes: 64, views: 880, thumb: "/api/stea-code/media/products/p2/poster/poster-2.png",
   },
   {
     id: "p3", slug: "orbit-pricing-hero", title: "Orbit Pricing + Hero",
     description: "Hero section with pricing anchor.",
     category: "Hero Sections", tab: "layouts", pricingType: "free",
-    likes: 41, views: 512, thumb: "",
+    likes: 41, views: 512, thumb: "/api/stea-code/media/products/p3/poster/poster-3.png",
   },
 ];
 
@@ -56,10 +56,23 @@ const page = await browser.newPage();
 page.on("pageerror", (e) => console.log("PAGE ERROR:", String(e).slice(0, 200)));
 
 // Mock only the chatbot API; everything else goes through untouched.
+// NOTE: /chat/search deliberately answers with product hits for *every*
+// query — that is how the real API misbehaves on questions it shouldn't
+// answer, and it is what makes "Is everything free?" regress if the
+// intent dictionary ever stops running first.
+const searchQueries = [];
+const PIXEL_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64"
+);
+
 await page.setRequestInterception(true);
 page.on("request", (req) => {
   const url = req.url();
   try {
+    if (url.includes("/api/stea-code/media/")) {
+      return req.respond({ status: 200, contentType: "image/png", body: PIXEL_PNG });
+    }
     if (url.includes("/api/stea-code/chat/trending")) {
       return req.respond({
         status: 200,
@@ -69,11 +82,11 @@ page.on("request", (req) => {
     }
     if (url.includes("/api/stea-code/chat/search")) {
       const q = new URL(url).searchParams.get("q") || "";
-      const hits = /pricing/i.test(q) ? FIXTURE_PRODUCTS : [];
+      searchQueries.push(q);
       return req.respond({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ ok: true, query: q, products: hits }),
+        body: JSON.stringify({ ok: true, query: q, products: FIXTURE_PRODUCTS }),
       });
     }
   } catch { /* fall through */ }
@@ -94,6 +107,17 @@ const askAndAwait = async (question, minCount) => {
     Math.max(minCount, before + 2)
   );
 };
+
+/** Text + card count of the newest bot message. */
+const lastBot = () => page.evaluate(() => {
+  const msgs = [...document.querySelectorAll(".sc-chat-msg-bot")];
+  const el = msgs[msgs.length - 1];
+  if (!el) return { text: "", cards: 0 };
+  return {
+    text: el.querySelector(".sc-chat-msg-text")?.textContent || "",
+    cards: el.querySelectorAll(".sc-chat-card").length,
+  };
+});
 
 try {
   await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -209,10 +233,71 @@ try {
   const chipCount = await page.evaluate(() => document.querySelectorAll(".sc-chat-chip").length);
   check("dynamic trending prompts render", chipCount >= 3, `${chipCount} chips`);
 
+  // ---- intent dictionary: answers, never product cards ----
+  // The mock returns product hits for EVERY search call, so any query that
+  // reaches the catalog would render cards here — exactly the production bug.
+  await askAndAwait("Is everything free?", 3);
+  let m = await lastBot();
+  check(
+    "'Is everything free?' → text answer, no product cards",
+    /100%\s*free/i.test(m.text) && m.cards === 0,
+    `${m.cards} cards | ${m.text.slice(0, 40)}`
+  );
+  check(
+    "  …and the catalog was never queried",
+    !searchQueries.some((q) => /everything/i.test(q)),
+    JSON.stringify(searchQueries)
+  );
+
+  await askAndAwait("Who made SteaCode?", 5);
+  m = await lastBot();
+  check("'Who made SteaCode?' → Isaya Hans Masika", /Isaya Hans Masika/.test(m.text) && m.cards === 0, m.text.slice(0, 46));
+
+  await askAndAwait("How do I get the code?", 7);
+  m = await lastBot();
+  check("'How do I get the code?' → Copy Source Code", /Copy Source Code/i.test(m.text) && m.cards === 0, m.text.slice(0, 46));
+
+  await askAndAwait("What is SteaCode?", 9);
+  m = await lastBot();
+  check("'What is SteaCode?' → 387+ marketplace", /387/.test(m.text) && m.cards === 0, m.text.slice(0, 46));
+
   // Natural-language product search → product cards
-  await askAndAwait("I need a pricing section for a SaaS", 3);
+  await askAndAwait("I need a pricing section for a SaaS", 11);
   const cardCount = await page.evaluate(() => document.querySelectorAll(".sc-chat-card").length);
   check("product cards returned for natural-language query", cardCount >= 3, `${cardCount} cards`);
+
+  // ---- chat thumbnails: contain (never crop) + lazy/async ----
+  const thumb = await page.$eval(".sc-chat-card-thumb", (el) => {
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    return {
+      fit: cs.objectFit,
+      bg: cs.backgroundColor,
+      radius: cs.borderRadius,
+      w: Math.round(r.width),
+      h: Math.round(r.height),
+      loading: el.getAttribute("loading"),
+      decoding: el.getAttribute("decoding"),
+      src: el.getAttribute("src") || "",
+    };
+  });
+  check("chat thumbnail uses object-fit: contain (full component visible)", thumb.fit === "contain", thumb.fit);
+  check(
+    "thumbnail plate is light gray",
+    /244,\s*24[0-9],\s*24[0-9]|248,\s*250,\s*252|241,\s*245,\s*249/.test(thumb.bg),
+    thumb.bg
+  );
+  check("thumbnail stays a 48px tile", thumb.w === 48 && thumb.h === 48, `${thumb.w}×${thumb.h}`);
+  check(
+    "thumbnail loads lazily + decodes async",
+    thumb.loading === "lazy" && thumb.decoding === "async",
+    `${thumb.loading}/${thumb.decoding}`
+  );
+  check(
+    "R2 poster is requested at thumbnail width",
+    /[?&]width=\d+/.test(thumb.src) && /format=webp/.test(thumb.src),
+    thumb.src.replace(/^.*media/, "…media")
+  );
   const firstTitle = await page.$eval(".sc-chat-card-title", (el) => el.textContent);
   check("card shows product title", /Pricing|Pricing Table/i.test(firstTitle), firstTitle);
 
@@ -250,18 +335,27 @@ try {
     check("product card deep-links", false, "no card rendered");
   }
 
-  // Drag still works (assert movement, not an absolute position — the
-  // bubble wanders around the viewport on its own).
+  // Drag still works — direction depends on where the bubble wandered to,
+  // so always drag toward the middle of the viewport.
   const bubble = await page.$(".sc-chat-bubble");
-  const beforeX = await page.$eval(".sc-chat-bubble", (el) => parseInt(el.style.left, 10));
+  const before = await page.evaluate(() => {
+    const el = document.querySelector(".sc-chat-bubble");
+    return { x: parseInt(el.style.left, 10), y: parseInt(el.style.top, 10) };
+  });
   const box = await bubble.boundingBox();
+  const dx = box.x > 700 ? -170 : 170;
+  const dy = box.y > 450 ? -150 : 150;
   await page.mouse.move(box.x + 30, box.y + 30);
   await page.mouse.down();
-  await page.mouse.move(box.x - 180, box.y - 140, { steps: 8 });
+  await page.mouse.move(box.x + 30 + dx, box.y + 30 + dy, { steps: 8 });
   await page.mouse.up();
   await new Promise((r) => setTimeout(r, 500));
-  const afterX = await page.$eval(".sc-chat-bubble", (el) => parseInt(el.style.left, 10));
-  check("bubble is draggable", Math.abs(afterX - beforeX) > 60, `${beforeX}px → ${afterX}px`);
+  const after = await page.evaluate(() => {
+    const el = document.querySelector(".sc-chat-bubble");
+    return { x: parseInt(el.style.left, 10), y: parseInt(el.style.top, 10) };
+  });
+  const moved = Math.hypot(after.x - before.x, after.y - before.y);
+  check("bubble is draggable", moved > 60, `${before.x},${before.y} → ${after.x},${after.y}`);
 
   // Modal closes on Escape and the bubble comes back
   await page.click(".sc-chat-bubble");

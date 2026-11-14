@@ -132,18 +132,59 @@ async function searchLocally(query, locale, limit) {
   return scored
     .filter((x) => x.s >= cutoff)
     .slice(0, limit)
-    .map(({ p }) => ({
-      id: p.id,
-      slug: p.slug,
+    .map(({ p }) => normalizeCard({
+      ...p,
       title: (locale === "zhCN" && p.titleZh) || p.titleEn || "Untitled",
       description: String(p.shortDescriptionEn || "").slice(0, 110),
-      category: p.category || p.subcategory || "",
-      tab: p.tab || "",
-      pricingType: p.pricingType || "free",
-      likes: Number(p.likes) || 0,
-      views: Number(p.views) || 0,
-      thumb: p.posterImageUrl || "",
-    }));
+      thumbFull: p.posterImageUrl || "",
+    }, locale));
+}
+
+/* --------------------------- card normalizing ------------------------- */
+
+const MEDIA_PREFIX = "/api/stea-code/media/";
+
+/**
+ * Optimized thumbnail for chat cards.
+ *
+ * Posters in R2 are full-resolution screenshots (often 2000px+, ~300KB).
+ * A chat card renders them at 48px, so we ask R2 for a resized WebP when
+ * the media route can serve one (`?width`, `?format`, `?quality`). If the
+ * zone doesn't have image transforms enabled the parameter is a harmless
+ * no-op and the original is served — the component then keeps the plain
+ * URL as an on-error fallback.
+ *
+ * Products that already expose a dedicated thumbnail field always win.
+ */
+export function chatThumbUrl(url, width = 176) {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  if (!raw.startsWith(MEDIA_PREFIX)) return raw;
+  if (/[?&](width|w)=/i.test(raw)) return raw;
+  const sep = raw.includes("?") ? "&" : "?";
+  return `${raw}${sep}width=${width}&format=webp&quality=72`;
+}
+
+/** Shape an API/local product into the slim card the chat renders. */
+function normalizeCard(p, locale) {
+  const full = String(
+    p.thumbFull || p.posterImageUrl || p.thumbnailUrl || p.thumb || ""
+  ).trim();
+  const small = String(p.thumbSmall || p.thumbnailSmall || p.thumbnail || "").trim();
+
+  return {
+    id: p.id,
+    slug: p.slug,
+    title: p.title || (locale === "zhCN" && p.titleZh) || p.titleEn || "Untitled",
+    description: p.description || String(p.shortDescriptionEn || "").slice(0, 110),
+    category: p.category || p.subcategory || "",
+    tab: p.tab || "",
+    pricingType: p.pricingType || "free",
+    likes: Number(p.likes) || 0,
+    views: Number(p.views) || 0,
+    thumb: small || chatThumbUrl(full),
+    thumbFull: full,
+  };
 }
 
 /* ------------------------------ public API ---------------------------- */
@@ -171,6 +212,7 @@ export async function searchProducts(query, opts = {}) {
 
   let products = Array.isArray(data?.products) ? data.products : null;
   if (!products) products = await searchLocally(q, locale, limit);
+  else products = products.map((p) => normalizeCard(p, locale));
 
   // Cache even empty results to avoid hammering on repeated misses.
   if (searchCache.size > 60) searchCache.clear();

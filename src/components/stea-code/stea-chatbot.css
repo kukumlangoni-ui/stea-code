@@ -448,14 +448,27 @@
   transform: translateY(-1px);
 }
 
-.sc-chat-card-thumb {
-  width: 46px;
-  height: 46px;
-  border-radius: 10px;
-  object-fit: cover;
+/* Thumbnails are full-page screenshots: show the WHOLE component, never a
+ * crop, on a soft gray plate so letterboxing looks intentional.
+ * NOTE: stea-code-v2.css ships a global `img[src*=poster]{ ...!important }`
+ * rule for the product page. Chat posters live at …/poster/poster-*.png, so
+ * that rule matches them too — these !important declarations keep the card
+ * thumbnail at 48px instead of full-bleed. */
+.sc-chat-root .sc-chat-card-thumb {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  max-height: 48px !important;
+  padding: 3px !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid #eceff4 !important;
+  background-color: #f4f6f9 !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  display: block !important;
+  box-sizing: border-box;
   flex: 0 0 auto;
-  background: #f1f5f9;
-  border: 1px solid #eef1f5;
 }
 
 .sc-chat-card-thumb-fallback {

@@ -121,22 +121,32 @@ function renderMultiline(text) {
 }
 
 function ProductThumb({ product }) {
-  const [failed, setFailed] = useState(false);
+  // 0 → optimized thumb, 1 → original full poster, 2 → initials placeholder
+  const [stage, setStage] = useState(0);
+  const full = product.thumbFull || product.thumb || "";
+  const src = stage === 1 ? full : product.thumb || full;
   const initial = (product.title || "?").trim().charAt(0).toUpperCase();
-  if (!product.thumb || failed) {
+
+  if (!src || stage >= 2) {
     return (
       <span className="sc-chat-card-thumb sc-chat-card-thumb-fallback" aria-hidden="true">
         {initial}
       </span>
     );
   }
+
   return (
     <img
       className="sc-chat-card-thumb"
-      src={product.thumb}
+      src={src}
       alt=""
+      width="48"
+      height="48"
       loading="lazy"
-      onError={() => setFailed(true)}
+      decoding="async"
+      fetchPriority="low"
+      draggable={false}
+      onError={() => setStage((s) => (s === 0 && full && full !== src ? 1 : 2))}
     />
   );
 }

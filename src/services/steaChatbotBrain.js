@@ -103,10 +103,10 @@ const TABS = [
 const FAQ = [
   {
     id: "what-is",
-    kw: ["what is steacode", "what is this app", "what is this site", "about this app", "about this site", "who made", "what does this app do", "steacode 是什么", "这是什么", "这是哪个网站", "关于"],
+    kw: ["what is this", "about this app", "about this site", "what does this app do", "steacode 是什么", "这是什么", "这是哪个网站", "关于"],
     answer: {
-      en: "**steacode** is a free developer marketplace — one place to grab everything you need to build:\n\n• **Components** — copy-paste buttons, cards, modals, forms…\n• **Templates** — hero sections, landing pages, dashboards\n• **Kits** — full working apps, websites and games\n• **Library** — free ebooks, courses and cheat sheets\n• **Icons** — a free SVG icon gallery\n• Plus a **blog** with guides, and a personal **My Purchases** library\n\nEverything is free — just sign in with your email to copy the full source. What would you like to explore first?",
-      zhCN: "**steacode** 是一个免费的开发者市场——一站式获取构建所需的一切：\n\n• **Components（组件）** — 复制即用的按钮、卡片、弹窗、表单……\n• **Templates（模板）** — Hero 区、着陆页、仪表盘\n• **Kits（组合包）** — 完整可运行的应用、网站和游戏\n• **Library（资源库）** — 免费电子书、课程和速查表\n• **Icons（图标）** — 免费 SVG 图标库\n• 还有**博客**指南和个人**我的购买**库\n\n全部免费——登录邮箱即可复制完整源码。想先看看什么？",
+      en: "**SteaCode** is a marketplace for **387+ premium React and Tailwind UI components**, all free to use.\n\nIt's organised into **Components** (copy-paste buttons, cards, modals…), **Templates** (heroes, landing pages, dashboards), **Kits** (full apps, websites, games), **Library** (ebooks, courses, cheat sheets), **Icons** (free SVG gallery) and a **Blog** — plus **My Purchases** for everything you've unlocked.\n\nWhat would you like to explore first?",
+      zhCN: "**SteaCode** 是一个提供 **387+ 个高质量 React 与 Tailwind UI 组件**的市场，全部免费使用。\n\n分为 **组件**（复制即用的按钮、卡片、弹窗……）、**模板**（Hero 区、着陆页、仪表盘）、**套件**（完整应用、网站、游戏）、**资源库**（电子书、课程、速查表）、**图标**（免费 SVG 库）和**博客**——另有**我的购买**存放你已解锁的内容。\n\n想先看看什么？",
     },
     chips: { en: ["What are the tabs?", "How do I get code?", "Show me components"], zhCN: ["有哪些板块？", "怎么获取代码？", "看看组件"] },
   },
@@ -122,10 +122,10 @@ const FAQ = [
   },
   {
     id: "free",
-    kw: ["is it free", "free products", "anything free", "cost", "price", "pricing", "pay", "payment", "buy", "purchase", "checkout", "order", "免费的", "免费吗", "价格", "付费", "购买", "付款", "结账"],
+    kw: ["free products", "anything free", "cost", "price", "pricing", "pay", "payment", "buy", "purchase", "checkout", "order", "免费的", "价格", "付费", "购买", "付款", "结账"],
     answer: {
-      en: "Yes — **everything on steacode is free**. There's no payment step: open a product, sign in with your email if you haven't, and copy the full source. (You may still see a “Premium” badge on some older items, but the unlock flow is the same free email sign-in.)",
-      zhCN: "是的——**steacode 上的一切都免费**。没有支付环节：打开产品，用邮箱登录（如果还没登录），复制完整源码即可。（部分旧产品可能还带“Premium”标记，但解锁方式同样是免费的邮箱登录。）",
+      en: "Yes! Every component, template, and e-book on SteaCode is 100% free. No paywalls, no forced sign-ups.\n\nYou only add your email when you copy the full source — that's the whole flow.",
+      zhCN: "是的！SteaCode 上的每个组件、模板和电子书都 **100% 免费**——没有付费墙，也不强制注册。\n\n只有在复制完整源码时填一次邮箱，流程就这么简单。",
     },
     chips: { en: ["How do I get code?", "Where are my purchases?"], zhCN: ["怎么获取代码？", "我的购买在哪？"] },
   },
@@ -293,6 +293,98 @@ const FAQ = [
   },
 ];
 
+/* ---------------------- exact intent dictionary --------------------- */
+/* Hard-coded answers that MUST win before any product search runs.
+ * Each entry is matched by regex first (a regex hit is decisive — 10
+ * points) and by literal keywords second (3–5 points). Anything at or
+ * above CONFIRMED_INTENT_SCORE is answered instantly, offline.
+ *
+ * This is what stops "Is everything free?" from returning a random
+ * product card: the question is answered from this dictionary long
+ * before the catalog is ever queried. */
+
+const CONFIRMED_INTENT_SCORE = 8;
+
+const EXACT_INTENTS = [
+  {
+    id: "free",
+    patterns: [
+      /\b(is|are|isn'?t|aren'?t|was|were)\b[^.!?]{0,40}\bfree\b/i,
+      /\b(everything|all of (it|this|them)|anything|it)\b[^.!?]{0,24}\bfree\b/i,
+      /\bfree\s*\?+\s*$/i,
+      /\bdo i (have to |need to )?(pay|buy)\b/i,
+      /\b(any|is there)( a)? (cost|charge|charges|fee|fees|payment)\b/i,
+      /免费吗|都免费|是不是免费|要钱吗|要付费吗|收费吗/,
+    ],
+    keywords: [
+      "is it free", "is everything free", "are they free", "are these free",
+      "is this free", "anything free", "no cost", "no paywall", "for free",
+      "免费", "免费的吗",
+    ],
+    answer: {
+      en: "Yes! Every component, template, and e-book on SteaCode is 100% free. No paywalls, no forced sign-ups.\n\nYou only add your email when you copy the full source — that's the whole flow.",
+      zhCN: "是的！SteaCode 上的每个组件、模板和电子书都 **100% 免费**——没有付费墙，也不强制注册。\n\n只有在复制完整源码时填一次邮箱，流程就这么简单。",
+    },
+    chips: { en: ["How do I get the code?", "What is SteaCode?", "Show me components"], zhCN: ["怎么获取代码？", "SteaCode 是什么？", "看看组件"] },
+  },
+  {
+    id: "author",
+    patterns: [
+      /\bwho\s+(made|built|created|developed|designed|owns|runs|founded)\b/i,
+      /\bwho('s| is)\s+(behind|the (founder|creator|developer|owner))\b/i,
+      /\b(your|the)\s+(founder|creator|developer|owner)\b/i,
+      /谁(做|开发|创建|制作)的|创始人|作者是谁/,
+    ],
+    keywords: [
+      "who made steacode", "who built steacode", "who created steacode",
+      "who is behind", "the founder", "the creator", "谁做的", "谁开发的",
+    ],
+    answer: {
+      en: "SteaCode was built by **Isaya Hans Masika**, an independent developer.",
+      zhCN: "SteaCode 由独立开发者 **Isaya Hans Masika** 打造。",
+    },
+    chips: { en: ["What is SteaCode?", "How do I get the code?"], zhCN: ["SteaCode 是什么？", "怎么获取代码？"] },
+  },
+  {
+    id: "get-code",
+    patterns: [
+      /\bhow (do|can|should) i\b[^.!?]{0,45}\b(get|copy|download|grab|use)\b[^.!?]{0,30}\b(code|source|files?|component|template|it)\b/i,
+      /\b(where|how)\b[^.!?]{0,30}\b(copy|download|get|grab)\b[^.!?]{0,20}\b(code|source)\b/i,
+      /\bcopy (the )?(source|code)\b/i,
+      /\bhow (do|can) i (use|download|copy)\b/i,
+      /怎么(获取|复制|下载)(代码|源码)|如何(获取|复制|下载)代码/,
+    ],
+    keywords: [
+      "get code", "get the code", "copy code", "copy the code", "copy source",
+      "download code", "how do i copy", "how to get code", "获取代码", "复制代码", "下载代码",
+    ],
+    answer: {
+      en: "Click any component, click **Copy Source Code** inside the modal, and paste it into your project.\n\nIf you're not signed in yet, a quick email sign-in appears first — then the full source copies instantly.",
+      zhCN: "打开任意组件，在弹窗里点击 **Copy Source Code（复制源码）**，然后粘贴到你的项目里。\n\n如果还没登录，会先弹出邮箱登录——登录后完整源码立刻复制。",
+    },
+    chips: { en: ["Is everything free?", "Where are my purchases?"], zhCN: ["都免费吗？", "我的购买在哪？"] },
+    actions: [{ label: { en: "Browse Components", zhCN: "浏览组件" }, type: "tab", tab: "components" }],
+  },
+  {
+    id: "what-is",
+    patterns: [
+      /\bwhat (is|'s|are)\b[^.!?]{0,30}\b(stea\s?code|this (site|app|platform|store|website))\b/i,
+      /\bwhat does (stea\s?code|this (site|app|platform))\b[^.!?]{0,20}\bdo\b/i,
+      /\btell me about (stea\s?code|this (site|app|platform))\b/i,
+      /stea\s?code 是什么|这是什么(网站|应用|平台)/,
+    ],
+    keywords: [
+      "what is steacode", "what's steacode", "what is this site", "what is this app",
+      "about steacode", "steacode 是什么", "这是什么网站",
+    ],
+    answer: {
+      en: "**SteaCode** is a marketplace for **387+ premium React and Tailwind UI components**, all free to use.\n\nComponents, Templates, Kits, the Library, Icons and a Blog — everything is free.",
+      zhCN: "**SteaCode** 是一个提供 **387+ 个高质量 React 与 Tailwind UI 组件**的市场，全部免费使用。\n\n组件、模板、套件、资源库、图标和博客——一切都免费。",
+    },
+    chips: { en: ["Is everything free?", "How do I get the code?", "What can you do?"], zhCN: ["都免费吗？", "怎么获取代码？", "你能做什么？"] },
+  },
+];
+
 /* ------------------------- navigation intents ----------------------- */
 
 const NAV_INTENTS = [
@@ -413,6 +505,58 @@ function matchFaq(raw) {
   return best && bestScore >= 3 ? { faq: best, score: bestScore } : null;
 }
 
+/**
+ * Exact-intent lookup — the dictionary that must be consulted BEFORE any
+ * product search. A regex hit is decisive (10 pts); literal phrases add
+ * 3–5. Returns the best entry when it clears CONFIRMED_INTENT_SCORE.
+ */
+function matchIntent(raw) {
+  const t = norm(raw);
+  if (!t) return null;
+
+  let best = null;
+  let bestScore = 0;
+
+  for (const intent of EXACT_INTENTS) {
+    let score = 0;
+    for (const re of intent.patterns) {
+      if (re.test(t)) score += 10;
+    }
+    for (const kw of intent.keywords) {
+      const k = norm(kw);
+      if (k && t.includes(k)) score += k.length >= 8 ? 5 : 3;
+    }
+    if (score > bestScore) {
+      best = intent;
+      bestScore = score;
+    }
+  }
+
+  return best && bestScore >= CONFIRMED_INTENT_SCORE ? { intent: best, score: bestScore } : null;
+}
+
+/** Product nouns — used to tell "show me buttons" from "is everything free?". */
+const PRODUCT_NOUN_RE = /\b(button|buttons|btn|card|cards|navbar|navbars|navigation|menu|hero|heroes|section|sections|pricing|table|tables|modal|modals|popup|drawer|form|forms|input|inputs|footer|footers|dashboard|dashboards|template|templates|component|components|icon|icons|kit|kits|game|games|ebook|ebooks|book|books|course|loader|spinner|toast|toggle|switch|background|backgrounds|animation|animations|portfolio|landing|layout|layouts|block|blocks|skeleton|testimonial|banner)\b|按钮|卡片|组件|模板|弹窗|导航|图标|表单|页脚|背景/;
+
+const REQUEST_VERB_RE = /\b(show|showing|find|need|want|looking|browse|open|give|get me|suggest|recommend|any|do you have|got any|is there|are there)\b|找|看看|打开|需要|要|推荐|有没有/;
+
+/** True when the user is asking for products rather than for an answer. */
+function isProductRequest(raw) {
+  const t = norm(raw);
+  const nouns = t.match(PRODUCT_NOUN_RE);
+  if (!nouns || !nouns.length) return false;
+  // A question like "is everything free?" has no request verb.
+  return REQUEST_VERB_RE.test(t);
+}
+
+function intentAnswer(intent, locale) {
+  const t = pick(locale);
+  const out = { text: t(intent.answer) };
+  if (intent.chips) out.chips = (intent.chips[locale] || intent.chips.en).map(t);
+  if (intent.actions) out.actions = intent.actions.map((a) => ({ ...a, label: t(a.label) }));
+  return out;
+}
+
 /** Best "find me X" topic route, if any. */
 function matchTopic(raw) {
   let best = null;
@@ -528,10 +672,20 @@ const FALLBACK = {
   },
 };
 
+const QUESTION_RE = /^\s*(what|who|whom|whose|how|where|when|why|which|is|are|was|were|do|does|did|can|could|should|will|would|tell me|explain|is it|are they)\b|什么是|怎么|如何|为什么|是否|能不能|可以|介绍/i;
+
+/** Question-shaped text (interrogative opener or a trailing "?"). */
+function isQuestion(raw) {
+  const t = norm(raw);
+  return t.includes("?") || QUESTION_RE.test(t);
+}
+
 /**
  * Synchronous brain — answers site questions, navigation and topic routing
  * without touching the network. Used for instant replies and as the base
  * layer under resolveChat().
+ *
+ * Order: exact intents → navigation → FAQ → topic → fallback.
  *
  * @param {string} raw user message
  * @param {string} locale "en" | "zhCN" | "sw"
@@ -539,6 +693,9 @@ const FALLBACK = {
 export function answerQuery(raw, locale = "en") {
   const t = pick(locale);
   if (!norm(raw)) return null;
+
+  const intent = matchIntent(raw);
+  if (intent) return intentAnswer(intent.intent, locale);
 
   const nav = matchNav(raw);
   if (nav) return navAnswer(nav.nav, locale);
@@ -559,15 +716,16 @@ export function answerQuery(raw, locale = "en") {
 /**
  * Full assistant pipeline (async). Order matters:
  *
- *   1. explicit navigation ("open kits")     → instant, no network
- *   2. confident site FAQ ("how do I copy")  → instant, no network
- *   3. catalog search (natural language)     → product cards, deep links
- *   4. topic routing ("pricing stuff")       → open the right tab
- *   5. fallback with examples
+ *   1. exact intent dictionary ("is everything free?")  → instant, offline
+ *   2. explicit navigation ("open kits")               → instant, offline
+ *   3. confident site FAQ ("how do I copy")            → instant, offline
+ *   4. question-shaped FAQ hit                         → instant, offline
+ *   5. catalog search (natural language)               → product cards
+ *   6. weaker FAQ → topic routing → fallback
  *
- * The catalog search is what turns "I need a pricing section for a SaaS"
- * into real product cards. It only runs when the intent is *not* already
- * answered by a FAQ, so the assistant stays instant for site questions.
+ * The catalog is ONLY queried when the user is actually asking for a
+ * product. Site questions are answered from the dictionary, which is why
+ * "Is everything free?" can never return a random product card.
  *
  * @param {string} raw
  * @param {string} locale
@@ -578,16 +736,36 @@ export async function resolveChat(raw, locale = "en", deps = {}) {
   const text = norm(raw);
   if (!text) return answerQuery(raw, locale);
 
-  /* 1. Navigation commands are unambiguous — never cost a request. */
+  const wantsProducts = isProductRequest(raw);
+
+  /* A bare category lookup ("pricing", "hero section", "cards") is a search,
+   * not a question — even when an FAQ keyword happens to overlap. */
+  const bareProductLookup = !isQuestion(raw)
+    && !wantsProducts
+    && String(raw).trim().split(/\s+/).length <= 2
+    && PRODUCT_NOUN_RE.test(text);
+
+  /* 1. Exact intent dictionary — consulted BEFORE any database search.
+   *    A product request only overrides it when the intent match is weak. */
+  const intent = matchIntent(raw);
+  if (intent && (!wantsProducts || intent.score >= 12) && !bareProductLookup) {
+    return intentAnswer(intent.intent, locale);
+  }
+
+  /* 2. Navigation commands are unambiguous — never cost a request. */
   const nav = matchNav(raw);
   if (nav && nav.score >= 5) return navAnswer(nav.nav, locale);
 
-  /* 2. Site questions that we can answer better than a product search.
-   *    Strong FAQ hits (multiple keywords, or a greeting/thanks) win. */
+  /* 3. Strong site FAQ hit (several keywords, or combined with nav). */
   const faq = matchFaq(raw);
-  if (faq && (faq.score >= 5 || nav)) return faqAnswer(faq.faq, locale);
+  if (faq && !bareProductLookup && (faq.score >= 5 || nav)) return faqAnswer(faq.faq, locale);
 
-  /* 3. Catalog search over the live product database. */
+  /* 4. A question that the FAQ can answer better than a catalog lookup
+   *    ("how much does it cost?"). Bare nouns like "pricing" fall through
+   *    to the search below. */
+  if (faq && !bareProductLookup && isQuestion(raw) && !wantsProducts) return faqAnswer(faq.faq, locale);
+
+  /* 5. Catalog search over the live product database. */
   const search = deps.search;
   if (search) {
     try {
@@ -598,14 +776,14 @@ export async function resolveChat(raw, locale = "en", deps = {}) {
     } catch { /* fall through to the offline layers */ }
   }
 
-  /* 4. Weaker FAQ hit still beats guessing. */
-  if (faq) return faqAnswer(faq.faq, locale);
+  /* 6. Weaker FAQ hit still beats guessing. */
+  if (faq && !bareProductLookup) return faqAnswer(faq.faq, locale);
 
-  /* 5. Topic routing → open the right tab. */
+  /* 7. Topic routing → open the right tab. */
   const topic = matchTopic(raw);
   if (topic) return topicAnswer(topic.topic, locale);
 
-  /* 6. Fallback. */
+  /* 8. Fallback. */
   const fb = FALLBACK[locale] || FALLBACK.en;
   return {
     text: t(fb.text),

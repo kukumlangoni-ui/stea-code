@@ -14,7 +14,8 @@
     "test:engagement": "node scripts/verify-engagement.mjs",
     "test:engagement:ui": "node scripts/verify-engagement.mjs --full",
     "test:engagement:offline": "node scripts/verify-engagement.mjs --offline",
-    "test:chatbot": "node scripts/verify-chatbot.mjs"
+    "test:chatbot": "node scripts/verify-chatbot.mjs",
+    "test:chatbot:brain": "node scripts/verify-chatbot-brain.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1138.0",
