@@ -4705,17 +4705,12 @@ function ProductDetail({
   const [copyImageFellBack, setCopyImageFellBack] = useState(false);
 
   const handleCopyImageSuccess = useCallback((fellBack = false) => {
-    const user = currentUser;
-    if (!user) {
-      handleGateAction("copy-image");
-      return;
-    }
     setImageDownloaded(true);
     setCopyImageFellBack(fellBack);
     void trackUserEvent(fellBack ? "download" : "copy", {
       productId: getProductIdentity(product),
       productSlug: product?.slug || "",
-      email: user?.email || "",
+      email: currentUser?.email || "",
       kind: "image",
       fellBack: fellBack ? true : undefined,
     });
@@ -4729,14 +4724,12 @@ function ProductDetail({
     // Affiliate funnel
     setCopiedType("image");
     setShowAffiliateModal(true);
-  }, [product, currentUser, handleGateAction]);
+  }, [product, currentUser]);
 
   const executeCopyImage = useCallback(async () => {
-    const user = currentUser;
-    if (!user) {
-      handleGateAction("copy-image");
-      return;
-    }
+    // No sign-in gate here: images of free products copy for EVERYONE.
+    // (The gate previously routed through the auth flow, which can fail
+    // on the live site — leaving users stuck with "nothing happens".)
     const imageUrl = getProductImageUrl(product);
     if (!imageUrl) {
       setToast({ type: "error", message: "No image available for this product." });
@@ -4766,21 +4759,17 @@ function ProductDetail({
     } finally {
       setImageDownloading(false);
     }
-  }, [currentUser, handleGateAction, product, handleCopyImageSuccess]);
+  }, [product, handleCopyImageSuccess]);
 
   const handleCopyImageClick = useCallback((e) => {
     e.stopPropagation();
-    const user = currentUser;
-    if (!user) {
-      handleGateAction("copy-image");
-      return;
-    }
+    // Free products: no gate at all — copy works for signed-out visitors too.
     if (!isFree && !hasAccess) {
       onOpenUnlockModal?.();
       return;
     }
     executeCopyImage();
-  }, [currentUser, isFree, hasAccess, handleGateAction, onOpenUnlockModal, executeCopyImage]);
+  }, [isFree, hasAccess, onOpenUnlockModal, executeCopyImage]);
 
   // ── Download Image — the guaranteed path ──────────────────────────
   // Clipboard APIs can be blocked by the browser (permission, focus,
@@ -4788,11 +4777,8 @@ function ProductDetail({
   // button: fetch the real poster as a Blob and save it to their device.
   const handleDownloadImageClick = useCallback(async (e) => {
     e.stopPropagation();
-    const user = currentUser;
-    if (!user) {
-      handleGateAction("copy-image");
-      return;
-    }
+    // Same rule as Copy Image: free products download for EVERYONE —
+    // no sign-in gate (the auth flow can fail; the image must not).
     if (!isFree && !hasAccess) {
       onOpenUnlockModal?.();
       return;
@@ -4803,6 +4789,7 @@ function ProductDetail({
       setTimeout(() => setToast(null), 3200);
       return;
     }
+    const user = currentUser;
     const baseName = product?.titleEn || product?.title || product?.slug || "steacode-image";
     setImageDownloading(true);
     try {
@@ -4827,7 +4814,7 @@ function ProductDetail({
     } finally {
       setImageDownloading(false);
     }
-  }, [currentUser, isFree, hasAccess, handleGateAction, onOpenUnlockModal, product, setToast]);
+  }, [currentUser, isFree, hasAccess, onOpenUnlockModal, product, setToast]);
 
   const handleDownloadClick = useCallback((e) => {
     e.stopPropagation();
@@ -5405,7 +5392,7 @@ function ProductDetail({
                   disabled={imageDownloading}
                 >
                   <span className="sc-detail-action-icon" aria-hidden="true">
-                    {(!isFree && (!isSignedIn || !hasAccess)) ? (
+                    {(!isFree && !hasAccess) ? (
                       <Lock size={18} />
                     ) : imageDownloaded ? (
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -5416,9 +5403,7 @@ function ProductDetail({
                     )}
                   </span>
                   <span className="sc-detail-action-label">
-                    {(!isFree && !isSignedIn)
-                      ? 'Sign in to copy image'
-                      : !isFree && !hasAccess
+                    {(!isFree && !hasAccess)
                       ? `Unlock for $${productPrice.toFixed(2)}`
                       : imageDownloading
                       ? 'Working…'
@@ -5435,7 +5420,7 @@ function ProductDetail({
                   disabled={imageDownloading}
                 >
                   <span className="sc-detail-action-icon" aria-hidden="true">
-                    {(!isFree && (!isSignedIn || !hasAccess)) ? (
+                    {(!isFree && !hasAccess) ? (
                       <Lock size={18} />
                     ) : imageSavedDownload ? (
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -5450,9 +5435,7 @@ function ProductDetail({
                     )}
                   </span>
                   <span className="sc-detail-action-label">
-                    {(!isFree && !isSignedIn)
-                      ? 'Sign in to download'
-                      : !isFree && !hasAccess
+                    {(!isFree && !hasAccess)
                       ? `Unlock for $${productPrice.toFixed(2)}`
                       : imageDownloading
                       ? 'Working…'
