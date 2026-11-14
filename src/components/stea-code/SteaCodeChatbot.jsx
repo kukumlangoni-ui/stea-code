@@ -2,9 +2,11 @@
  * steacode Chatbot — "Stea" floating assistant.
  *
  * Premium white UI (Intercom / Vercel AI style):
- *   - white panel, subtle border + soft shadow, smooth open/close
+ *   - centered command-palette-style modal with a blurred backdrop
+ *   - white surfaces, hairline borders, layered soft shadows
  *   - user bubbles light gray, bot bubbles white with a hairline border
- *   - FAB: custom blue bubble icon on a white disc, soft blue shadow
+ *   - FAB: the bare blue bubble glyph (inline SVG) with a blue drop-shadow,
+ *     a gentle 3D bob and blinking eyes — no white disc behind it
  *
  * Brains:
  *   - resolveChat() → site FAQ + navigation + live catalog search
@@ -15,20 +17,19 @@
  * a message is sent.
  * =================================================================== */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useSteaCodeI18n } from "./useSteaCodeI18n.js";
 import { resolveChat, getWelcome, getSuggestions } from "../../services/steaChatbotBrain.js";
 import { searchProducts, getTrendingPrompts } from "../../services/steaChatbotSearch.js";
 import "./stea-chatbot.css";
 
-const CHATBOT_ICON = "/stea-chatbot-icon.png?v=3";
 const POS_KEY = "stea-code:chatbot-pos";
 const TEASER_KEY = "stea-code:chatbot-teaser-seen";
 
-const BUBBLE_SIZE = 62;
+const BUBBLE_SIZE = 64;
 const MARGIN = 16;
-const CLOSE_MS = 190;
+const CLOSE_MS = 220;
 
 function clampPos(x, y) {
   const w = typeof window !== "undefined" ? window.innerWidth : 1024;
@@ -51,6 +52,44 @@ function readStoredPos() {
     if (typeof p?.x === "number" && typeof p?.y === "number") return clampPos(p.x, p.y);
   } catch { /* ignore */ }
   return null;
+}
+
+/* ------------------------------------------------------------------ *
+ * The bubble glyph: inline SVG so the eyes can blink and the glow can
+ * live on the shape itself (drop-shadow, not a box-shadow on a disc).
+ * ------------------------------------------------------------------ */
+
+function BotGlyph({ className = "", blink = true }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const gradientId = `sc-glyph-${uid}`;
+
+  return (
+    <svg
+      className={`sc-chat-glyph ${className}`.trim()}
+      viewBox="0 0 64 64"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <linearGradient id={gradientId} x1="32" y1="6" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#63A0FF" />
+          <stop offset="0.5" stopColor="#2F7BFA" />
+          <stop offset="1" stopColor="#1D4ED8" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M18 8H46A14 14 0 0 1 60 22V34A14 14 0 0 1 46 48H32L19.8 57.1Q16.6 58.8 16.6 55.2L16.9 47.6A14 14 0 0 1 4 34V22A14 14 0 0 1 18 8Z"
+        fill={`url(#${gradientId})`}
+        stroke="rgba(255,255,255,0.3)"
+        strokeWidth="1.2"
+      />
+      <g className={blink ? "sc-chat-eyes" : undefined}>
+        <rect className="sc-chat-eye" x="18.4" y="21" width="8.2" height="14" rx="4.1" fill="#ffffff" />
+        <rect className="sc-chat-eye" x="37.4" y="21" width="8.2" height="14" rx="4.1" fill="#ffffff" />
+      </g>
+    </svg>
+  );
 }
 
 /** Markdown-lite: **bold**, `code`, *italic*. */
@@ -113,6 +152,7 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
   const closeTimerRef = useRef(null);
+  const openRafRef = useRef(0);
 
   const openChat = useCallback(() => {
     if (closeTimerRef.current) {
@@ -120,11 +160,20 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
       closeTimerRef.current = null;
     }
     setVisible(true);
-    // next frame so the open transition actually runs
-    window.requestAnimationFrame(() => setOpen(true));
+    // next frame so the open transition actually runs (cancelled if the
+    // user closes before it fires, otherwise a late frame would re-open)
+    if (openRafRef.current) window.cancelAnimationFrame(openRafRef.current);
+    openRafRef.current = window.requestAnimationFrame(() => {
+      openRafRef.current = 0;
+      setOpen(true);
+    });
   }, []);
 
   const closeChat = useCallback(() => {
+    if (openRafRef.current) {
+      window.cancelAnimationFrame(openRafRef.current);
+      openRafRef.current = 0;
+    }
     setOpen(false);
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     closeTimerRef.current = window.setTimeout(() => setVisible(false), CLOSE_MS);
@@ -165,12 +214,13 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
 
   useEffect(() => () => {
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    if (openRafRef.current) window.cancelAnimationFrame(openRafRef.current);
   }, []);
 
   /* ---------------- idle wander ---------------- */
   useEffect(() => {
     if (reduceMotion) return undefined;
-    const WANDER_MS = 11000;
+    const WANDER_MS = 13000;
     let paused = false;
     const onVis = () => { paused = document.hidden; };
     document.addEventListener("visibilitychange", onVis);
@@ -280,8 +330,21 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
   useEffect(() => { scrollToBottom(); }, [messages, typing, open]);
 
   useEffect(() => {
-    if (open) window.setTimeout(() => inputRef.current?.focus(), 180);
+    if (open) window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 200);
   }, [open]);
+
+  // Escape closes; the page behind the modal must not scroll.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") closeChat(); };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = prevOverflow;
+    };
+  }, [open, closeChat]);
 
   const runAction = useCallback((action) => {
     if (!action) return;
@@ -311,7 +374,7 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
     }
 
     // Keep the typing indicator visible long enough to feel deliberate.
-    const wait = Math.max(0, 520 - (Date.now() - started));
+    const wait = Math.max(0, 560 - (Date.now() - started));
     window.setTimeout(() => {
       setTyping(false);
       setMessages((prev) => [...prev, { id: ++msgUid, role: "bot", ...answer }]);
@@ -325,145 +388,154 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
     }
   };
 
-  /* ---------------- panel placement ---------------- */
+  /* ---------------- teaser placement ---------------- */
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 768;
-  const flipX = pos.x > vw / 2;
-  const flipY = pos.y > vh / 2;
-  const panelStyle = flipX
-    ? (flipY
-      ? { right: vw - pos.x - BUBBLE_SIZE + 4, bottom: vh - pos.y + 10 }
-      : { right: vw - pos.x - BUBBLE_SIZE + 4, top: pos.y - 10 })
-    : (flipY
-      ? { left: pos.x - 4, bottom: vh - pos.y + 10 }
-      : { left: pos.x - 4, top: pos.y - 10 });
+  const teaserAbove = pos.y > 74;
+  const teaserStyle = {
+    ...(pos.x > vw / 2 ? { right: Math.max(8, vw - pos.x - BUBBLE_SIZE) } : { left: pos.x }),
+    ...(teaserAbove
+      ? { top: pos.y - 46 }
+      : { top: pos.y + BUBBLE_SIZE + 8 }),
+    maxWidth: Math.min(260, vw - 32),
+  };
+
+  const rootClass = "sc-chat-root"
+    + (open ? " sc-chat-open" : "")
+    + (reduceMotion ? " sc-chat-reduced" : "");
 
   return (
-    <div className={"sc-chat-root" + (open ? " sc-chat-open" : "")}>
+    <div className={rootClass}>
       {visible && (
         <div
-          className={"sc-chat-panel" + (open ? " sc-chat-panel-in" : " sc-chat-panel-out")}
-          style={panelStyle}
-          role="dialog"
-          aria-label="steacode assistant"
-          aria-modal="false"
-          onPointerDown={(e) => e.stopPropagation()}
+          className={"sc-chat-overlay " + (open ? "sc-chat-overlay-in" : "sc-chat-overlay-out")}
+          onMouseDown={(e) => { if (e.target === e.currentTarget) closeChat(); }}
         >
-          <header className="sc-chat-head">
-            <span className="sc-chat-head-avatar-wrap">
-              <img className="sc-chat-head-avatar" src={CHATBOT_ICON} alt="" />
-            </span>
-            <div className="sc-chat-head-text">
-              <div className="sc-chat-head-name">Stea</div>
-              <div className="sc-chat-head-sub">
-                <span className="sc-chat-status-dot" aria-hidden="true" />
-                {t({ en: "AI assistant · online", zhCN: "AI 助手 · 在线" })}
+          <div
+            className={"sc-chat-panel " + (open ? "sc-chat-panel-in" : "sc-chat-panel-out")}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t({ en: "Stea — AI assistant", zhCN: "Stea —— AI 助手" })}
+          >
+            <header className="sc-chat-head">
+              <span className="sc-chat-head-avatar-wrap">
+                <BotGlyph className="sc-chat-head-avatar" />
+              </span>
+              <div className="sc-chat-head-text">
+                <div className="sc-chat-head-name">
+                  Stea
+                  <span className="sc-chat-head-badge">
+                    {t({ en: "AI Assistant", zhCN: "AI 助手" })}
+                  </span>
+                </div>
+                <div className="sc-chat-head-sub">
+                  <span className="sc-chat-status-dot" aria-hidden="true" />
+                  {t({ en: "Online · replies instantly", zhCN: "在线 · 即时回复" })}
+                </div>
               </div>
-            </div>
-            <button
-              className="sc-chat-head-close"
-              onClick={closeChat}
-              aria-label={t({ en: "Close chat", zhCN: "关闭聊天" })}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-            </button>
-          </header>
+              <button
+                className="sc-chat-head-close"
+                onClick={closeChat}
+                aria-label={t({ en: "Close chat", zhCN: "关闭聊天" })}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+            </header>
 
-          <div className="sc-chat-list" ref={listRef}>
-            {messages.map((m) => (
-              <div key={m.id} className={`sc-chat-msg sc-chat-msg-${m.role}`}>
-                {m.role === "bot" && (
-                  <img className="sc-chat-msg-avatar" src={CHATBOT_ICON} alt="" />
-                )}
-                <div className="sc-chat-msg-body">
-                  <div className="sc-chat-msg-bubble">
-                    <div className="sc-chat-msg-text">{renderMultiline(m.text)}</div>
-                  </div>
+            <div className="sc-chat-list" ref={listRef}>
+              {messages.map((m) => (
+                <div key={m.id} className={`sc-chat-msg sc-chat-msg-${m.role}`}>
+                  {m.role === "bot" && <BotGlyph className="sc-chat-msg-avatar" blink={false} />}
+                  <div className="sc-chat-msg-body">
+                    <div className="sc-chat-msg-bubble">
+                      <div className="sc-chat-msg-text">{renderMultiline(m.text)}</div>
+                    </div>
 
-                  {Array.isArray(m.products) && m.products.length > 0 && (
-                    <div className="sc-chat-products">
-                      {m.products.map((p) => (
-                        <button
-                          key={p.id || p.slug}
-                          className="sc-chat-card"
-                          onClick={() => runAction({ type: "product", slug: p.slug, id: p.id })}
-                        >
-                          <ProductThumb product={p} />
-                          <span className="sc-chat-card-body">
-                            <span className="sc-chat-card-title">{p.title}</span>
-                            <span className="sc-chat-card-meta">
-                              {p.category || p.tab}
-                              <span className="sc-chat-card-dot">·</span>
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" /></svg>
-                              {p.likes}
-                              <span className="sc-chat-card-dot">·</span>
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
-                              {p.views}
+                    {Array.isArray(m.products) && m.products.length > 0 && (
+                      <div className="sc-chat-products">
+                        {m.products.map((p) => (
+                          <button
+                            key={p.id || p.slug}
+                            className="sc-chat-card"
+                            onClick={() => runAction({ type: "product", slug: p.slug, id: p.id })}
+                          >
+                            <ProductThumb product={p} />
+                            <span className="sc-chat-card-body">
+                              <span className="sc-chat-card-title">{p.title}</span>
+                              <span className="sc-chat-card-meta">
+                                {p.category || p.tab}
+                                <span className="sc-chat-card-dot">·</span>
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" /></svg>
+                                {p.likes}
+                                <span className="sc-chat-card-dot">·</span>
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+                                {p.views}
+                              </span>
                             </span>
-                          </span>
-                          <span className="sc-chat-card-go" aria-hidden="true">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                            <span className="sc-chat-card-go" aria-hidden="true">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
-                  {Array.isArray(m.actions) && m.actions.length > 0 && (
-                    <div className="sc-chat-msg-actions">
-                      {m.actions.map((a, i) => (
-                        <button key={i} className="sc-chat-action-btn" onClick={() => runAction(a)}>
-                          {a.label}
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                    {Array.isArray(m.actions) && m.actions.length > 0 && (
+                      <div className="sc-chat-msg-actions">
+                        {m.actions.map((a, i) => (
+                          <button key={i} className="sc-chat-action-btn" onClick={() => runAction(a)}>
+                            {a.label}
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
-                  {Array.isArray(m.chips) && m.chips.length > 0 && (
-                    <div className="sc-chat-msg-chips">
-                      {m.chips.map((c, i) => (
-                        <button key={i} className="sc-chat-chip" onClick={() => send(c)}>{c}</button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-            {typing && (
-              <div className="sc-chat-msg sc-chat-msg-bot">
-                <img className="sc-chat-msg-avatar" src={CHATBOT_ICON} alt="" />
-                <div className="sc-chat-msg-body">
-                  <div className="sc-chat-msg-bubble sc-chat-typing" aria-label={t({ en: "Stea is typing", zhCN: "Stea 正在输入" })}>
-                    <span /><span /><span />
+                    {Array.isArray(m.chips) && m.chips.length > 0 && (
+                      <div className="sc-chat-msg-chips">
+                        {m.chips.map((c, i) => (
+                          <button key={i} className="sc-chat-chip" onClick={() => send(c)}>{c}</button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
+              ))}
+              {typing && (
+                <div className="sc-chat-msg sc-chat-msg-bot">
+                  <BotGlyph className="sc-chat-msg-avatar" blink />
+                  <div className="sc-chat-msg-body">
+                    <div className="sc-chat-msg-bubble sc-chat-typing" aria-label={t({ en: "Stea is typing", zhCN: "Stea 正在输入" })}>
+                      <span /><span /><span />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
-          <div className="sc-chat-inputrow">
-            <input
-              ref={inputRef}
-              className="sc-chat-input"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={onInputKey}
-              placeholder={t({ en: "Ask for anything — “pricing section for SaaS”", zhCN: "随便问——“SaaS 定价表”" })}
-              maxLength={500}
-              aria-label={t({ en: "Message Stea", zhCN: "给 Stea 发消息" })}
-            />
-            <button
-              className="sc-chat-send"
-              onClick={() => send(input)}
-              disabled={!input.trim()}
-              aria-label={t({ en: "Send", zhCN: "发送" })}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></svg>
-            </button>
-          </div>
-          <div className="sc-chat-footnote">
-            {t({ en: "Stea can search every product on steacode", zhCN: "Stea 可以搜索 steacode 上的所有产品" })}
+            <div className="sc-chat-inputrow">
+              <input
+                ref={inputRef}
+                className="sc-chat-input"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={onInputKey}
+                placeholder={t({ en: "Ask for anything — “pricing section for SaaS”", zhCN: "随便问——“SaaS 定价表”" })}
+                maxLength={500}
+                aria-label={t({ en: "Message Stea", zhCN: "给 Stea 发消息" })}
+              />
+              <button
+                className="sc-chat-send"
+                onClick={() => send(input)}
+                disabled={!input.trim()}
+                aria-label={t({ en: "Send", zhCN: "发送" })}
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></svg>
+              </button>
+            </div>
+            <div className="sc-chat-footnote">
+              {t({ en: "Stea can search every product on steacode", zhCN: "Stea 可以搜索 steacode 上的所有产品" })}
+            </div>
           </div>
         </div>
       )}
@@ -471,7 +543,7 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
       {teaserVisible && !open && (
         <button
           className="sc-chat-teaser"
-          style={{ left: pos.x + BUBBLE_SIZE - 8, top: pos.y - 4 }}
+          style={teaserStyle}
           onClick={() => { dismissTeaser(); openChat(); }}
         >
           {t({ en: "Hi! Need a hand? 👋", zhCN: "嗨！需要帮忙吗？👋" })}
@@ -481,8 +553,7 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
       <button
         className={
           "sc-chat-bubble" +
-          (dragging ? " sc-chat-dragging" : "") +
-          (reduceMotion ? " sc-chat-nomotion" : "")
+          (dragging ? " sc-chat-dragging" : "")
         }
         style={{ left: pos.x, top: pos.y, width: BUBBLE_SIZE, height: BUBBLE_SIZE }}
         onPointerDown={onPointerDown}
@@ -491,10 +562,13 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
         onPointerCancel={onPointerUp}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}
         aria-label="Open steacode assistant"
+        aria-expanded={open}
         title="Stea — steacode assistant"
       >
-        <img src={CHATBOT_ICON} alt="" draggable={false} />
-        <span className="sc-chat-dot" aria-hidden="true" />
+        <span className="sc-chat-bubble-fx">
+          <BotGlyph className="sc-chat-bubble-glyph" />
+          <span className="sc-chat-dot" aria-hidden="true" />
+        </span>
       </button>
     </div>
   );

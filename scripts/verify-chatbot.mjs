@@ -100,15 +100,34 @@ try {
   await page.waitForSelector(".sc-chat-bubble", { timeout: 15000 });
   check("floating bubble renders", true);
 
-  // White FAB styling
+  // FAB must be the bare glyph: no white disc, no box-shadow, glow on the SVG
   const fabStyle = await page.$eval(".sc-chat-bubble", (el) => {
     const cs = getComputedStyle(el);
-    return { bg: cs.backgroundColor, radius: cs.borderRadius, shadow: cs.boxShadow };
+    return { bg: cs.backgroundColor, shadow: cs.boxShadow, border: cs.borderTopWidth };
   });
   check(
-    "FAB is a white disc with soft shadow",
-    /255,\s*255,\s*255/.test(fabStyle.bg) && parseFloat(fabStyle.radius) >= 30 && fabStyle.shadow !== "none",
-    fabStyle.bg
+    "FAB has no white disc / box-shadow",
+    /rgba\(0,\s*0,\s*0,\s*0\)|transparent/.test(fabStyle.bg) && fabStyle.shadow === "none",
+    `${fabStyle.bg} shadow=${fabStyle.shadow}`
+  );
+
+  const glyphFilter = await page.$eval(".sc-chat-bubble-glyph", (el) => getComputedStyle(el).filter);
+  check("blue glow is a drop-shadow on the glyph", /drop-shadow/.test(glyphFilter), glyphFilter.slice(0, 46));
+
+  const bob = await page.$eval(".sc-chat-bubble-fx", (el) => {
+    const cs = getComputedStyle(el);
+    return { name: cs.animationName, dur: cs.animationDuration };
+  });
+  check("glyph bobs continuously", bob.name !== "none" && /^\d/.test(bob.dur), `${bob.name} ${bob.dur}`);
+
+  const eyeAnimation = await page.$eval(".sc-chat-eye", (el) => {
+    const cs = getComputedStyle(el);
+    return { name: cs.animationName, dur: cs.animationDuration };
+  });
+  check(
+    "eyes blink on a 4s loop",
+    eyeAnimation.name !== "none" && Math.abs(parseFloat(eyeAnimation.dur) - 4.2) < 0.6,
+    `${eyeAnimation.name} ${eyeAnimation.dur}`
   );
 
   await new Promise((r) => setTimeout(r, 5000));
@@ -123,14 +142,59 @@ try {
   await page.waitForSelector(".sc-chat-panel", { timeout: 5000 });
   check("panel opens on click", true);
 
+  // let the open animation settle before measuring geometry
+  await new Promise((r) => setTimeout(r, 450));
+
   const panelStyle = await page.$eval(".sc-chat-panel", (el) => {
     const cs = getComputedStyle(el);
-    return { bg: cs.backgroundColor, radius: cs.borderRadius, shadow: cs.boxShadow };
+    const r = el.getBoundingClientRect();
+    return {
+      bg: cs.backgroundColor,
+      radius: cs.borderRadius,
+      shadow: cs.boxShadow,
+      w: r.width,
+      h: r.height,
+      cx: r.x + r.width / 2,
+      cy: r.y + r.height / 2,
+    };
   });
   check(
     "panel is white with rounded corners + shadow",
-    /255,\s*255,\s*255/.test(panelStyle.bg) && parseFloat(panelStyle.radius) >= 16 && panelStyle.shadow !== "none",
+    /255,\s*255,\s*255/.test(panelStyle.bg) && parseFloat(panelStyle.radius) >= 20 && panelStyle.shadow !== "none",
     panelStyle.radius
+  );
+
+  const centered = Math.abs(panelStyle.cx - 700) < 3 && Math.abs(panelStyle.cy - 450) < 3;
+  check(
+    "chat opens as a large centered modal",
+    centered && panelStyle.w >= 640 && panelStyle.h >= 560,
+    `${Math.round(panelStyle.w)}x${Math.round(panelStyle.h)} @ ${Math.round(panelStyle.cx)},${Math.round(panelStyle.cy)}`
+  );
+
+  const overlayBlur = await page.$eval(".sc-chat-overlay", (el) => {
+    const cs = getComputedStyle(el);
+    return cs.backdropFilter || cs.webkitBackdropFilter || "";
+  });
+  check("backdrop blur behind the modal", /blur\((?!0px)/.test(overlayBlur), overlayBlur);
+
+  const headName = await page.$eval(".sc-chat-head-name", (el) => el.textContent.trim());
+  const statusDot = await page.$eval(".sc-chat-status-dot", (el) => getComputedStyle(el).backgroundColor);
+  check(
+    "header reads 'Stea — AI Assistant' with a green dot",
+    /Stea/.test(headName) && /AI assistant/i.test(headName) && /34,\s*197,\s*94/.test(statusDot),
+    `${headName} | ${statusDot}`
+  );
+
+  await page.focus(".sc-chat-input");
+  await new Promise((r) => setTimeout(r, 350));
+  const inputFocus = await page.$eval(".sc-chat-input", (el) => {
+    const cs = getComputedStyle(el);
+    return { border: cs.borderColor, ring: cs.boxShadow };
+  });
+  check(
+    "input focus ring uses the brand blue",
+    /47,\s*123,\s*250/.test(inputFocus.border) && /47,\s*123,\s*250/.test(inputFocus.ring),
+    `${inputFocus.border} | ${inputFocus.ring.slice(0, 34)}`
   );
 
   await page.waitForFunction(() => document.querySelectorAll(".sc-chat-msg").length >= 1, { timeout: 6000 });
@@ -152,8 +216,15 @@ try {
   const firstTitle = await page.$eval(".sc-chat-card-title", (el) => el.textContent);
   check("card shows product title", /Pricing|Pricing Table/i.test(firstTitle), firstTitle);
 
-  // Site FAQ should answer without hitting the catalog
-  await askAndAwait("How do I copy code?", 5);
+  // Site FAQ should answer without hitting the catalog, with a typing
+  // indicator (three bouncing dots) before the text lands.
+  await page.type(".sc-chat-input", "How do I copy code?");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".sc-chat-typing", { timeout: 3000 });
+  const dotCount = await page.evaluate(() => document.querySelectorAll(".sc-chat-typing span").length);
+  check("typing indicator (3 dots) shows before reply", dotCount === 3, `${dotCount} dots`);
+  await page.waitForFunction(() => !document.querySelector(".sc-chat-typing"), { timeout: 12000 });
+
   const faqReply = await page.evaluate(() => {
     const msgs = document.querySelectorAll(".sc-chat-msg-bot .sc-chat-msg-text");
     return msgs[msgs.length - 1].textContent;
@@ -191,6 +262,16 @@ try {
   await new Promise((r) => setTimeout(r, 500));
   const afterX = await page.$eval(".sc-chat-bubble", (el) => parseInt(el.style.left, 10));
   check("bubble is draggable", Math.abs(afterX - beforeX) > 60, `${beforeX}px → ${afterX}px`);
+
+  // Modal closes on Escape and the bubble comes back
+  await page.click(".sc-chat-bubble");
+  await page.waitForSelector(".sc-chat-panel", { timeout: 5000 });
+  await new Promise((r) => setTimeout(r, 500));
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector(".sc-chat-panel"), { timeout: 3000 });
+  await new Promise((r) => setTimeout(r, 300));
+  const bubbleBack = await page.$eval(".sc-chat-bubble", (el) => getComputedStyle(el).opacity);
+  check("Escape closes the modal + bubble returns", bubbleBack === "1", `opacity ${bubbleBack}`);
 } catch (err) {
   check("unexpected failure", false, String(err).slice(0, 300));
 } finally {
