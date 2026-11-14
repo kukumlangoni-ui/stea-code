@@ -105,8 +105,8 @@ const FAQ = [
     id: "what-is",
     kw: ["what is this", "about this app", "about this site", "what does this app do", "steacode 是什么", "这是什么", "这是哪个网站", "关于"],
     answer: {
-      en: "**SteaCode** is a marketplace for **387+ premium React and Tailwind UI components**, all free to use.\n\nIt's organised into **Components** (copy-paste buttons, cards, modals…), **Templates** (heroes, landing pages, dashboards), **Kits** (full apps, websites, games), **Library** (ebooks, courses, cheat sheets), **Icons** (free SVG gallery) and a **Blog** — plus **My Purchases** for everything you've unlocked.\n\nWhat would you like to explore first?",
-      zhCN: "**SteaCode** 是一个提供 **387+ 个高质量 React 与 Tailwind UI 组件**的市场，全部免费使用。\n\n分为 **组件**（复制即用的按钮、卡片、弹窗……）、**模板**（Hero 区、着陆页、仪表盘）、**套件**（完整应用、网站、游戏）、**资源库**（电子书、课程、速查表）、**图标**（免费 SVG 库）和**博客**——另有**我的购买**存放你已解锁的内容。\n\n想先看看什么？",
+      en: "**SteaCode** is a marketplace for **387+ premium React and Tailwind UI components**, all free to use.\n\nIt's organised into **Components** (copy-paste buttons, cards, modals…), **Templates** (heroes, landing pages, dashboards), **Kits** (full apps, websites, games), **Library** (ebooks, courses, cheat sheets), **Icons** (free SVG gallery) and a **Blog** — and everything is **100% free**.\n\nWhat would you like to explore first?",
+      zhCN: "**SteaCode** 是一个提供 **387+ 个高质量 React 与 Tailwind UI 组件**的市场，全部免费使用。\n\n分为 **组件**（复制即用的按钮、卡片、弹窗……）、**模板**（Hero 区、着陆页、仪表盘）、**套件**（完整应用、网站、游戏）、**资源库**（电子书、课程、速查表）、**图标**（免费 SVG 库）和**博客**——而且一切都 **100% 免费**。\n\n想先看看什么？",
     },
     chips: { en: ["What are the tabs?", "How do I get code?", "Show me components"], zhCN: ["有哪些板块？", "怎么获取代码？", "看看组件"] },
   },
@@ -117,17 +117,17 @@ const FAQ = [
       en: "Getting code takes under a minute:\n\n1. Open any product (click its card to see the live preview, What's Included and How to Use)\n2. Hit **Get Code** — free products copy instantly\n3. If you're not signed in yet, a quick **email sign-in** pops up — that's the key to the full source\n4. Copy the source and ship it 🚀\n\nEverything on steacode is **free**, so no payment steps — just sign in and copy.",
       zhCN: "获取代码一分钟内搞定：\n\n1. 打开任意产品（点卡片可看实时预览、包含内容和用法说明）\n2. 点击 **获取代码（Get Code）**——免费产品立即复制\n3. 如果还没登录，会弹出快速的**邮箱登录**——这是获取完整源码的钥匙\n4. 复制源码，直接开写 🚀\n\nsteacode 上的一切都**免费**，没有支付环节——登录后直接复制。",
     },
-    chips: { en: ["Where are my purchases?", "How do likes work?", "Show me components"], zhCN: ["我的购买在哪？", "点赞怎么用？", "看看组件"] },
+    chips: { en: ["Is everything free?", "How do likes work?", "Show me components"], zhCN: ["真的免费吗？", "点赞怎么用？", "看看组件"] },
     actions: [{ label: { en: "Browse Components", zhCN: "浏览组件" }, type: "tab", tab: "components" }],
   },
   {
     id: "site-map",
     kw: ["what buttons", "which buttons", "buttons are there", "buttons does", "what links", "where is the", "where do i find", "where can i find", "map of the site", "everything on the site", "show me around", "what can i click", "有哪些按钮", "有哪些链接", "按钮在哪", "链接在哪", "网站地图", "功能入口"],
     answer: {
-      en: "Here's the full map of steacode's buttons & links:\n\n• **Tab bar** — Components · Templates · Kits · Library · Icons · Blog\n• **Get Code / Copy Source Code** — inside every product modal\n• **Heart ❤ / Bookmark 🔖 / Eye 👁** — like, save and view counters on each card\n• **Hero search** — top of the homepage, filters the grid live\n• **Language selector** — English / 中文 / Kiswahili\n• **Sign in** — quick email gate when you copy source or open My Purchases\n• **Newsletter subscribe** — in the footer\n• **Contact · Book a Call · About · Licensing · Terms · Privacy** — footer links\n\nTell me which one you need and I'll take you straight there!",
-      zhCN: "这是 steacode 所有按钮和链接的完整地图：\n\n• **顶部板块栏** — 组件 · 模板 · 套件 · 资源库 · 图标 · 博客\n• **Get Code / Copy Source Code** — 每个产品弹窗内\n• **红心 ❤ / 书签 🔖 / 眼睛 👁** — 每张卡片上的点赞、收藏和浏览数\n• **搜索框** — 首页顶部，输入即时过滤\n• **语言选择器** — English / 中文 / Kiswahili\n• **登录** — 复制源码或打开我的购买时的邮箱快捷登录\n• **订阅邮件** — 页脚\n• **联系 · 预约通话 · 关于 · 许可 · 条款 · 隐私** — 页脚链接\n\n告诉我你要哪个，我马上带你过去！",
+      en: "Here's the full map of steacode's buttons & links:\n\n• **Tab bar** — Components · Templates · Kits · Library · Icons · Blog\n• **Get Code / Copy Source Code** — inside every product modal\n• **Heart ❤ / Bookmark 🔖 / Eye 👁** — like, save and view counters on each card\n• **Hero search** — top of the homepage, filters the grid live\n• **Language selector** — English / 中文 / Kiswahili\n• **Sign in** — quick email gate when you copy the full source\n• **Newsletter subscribe** — in the footer\n• **Contact · Book a Call · About · Licensing · Terms · Privacy** — footer links\n\nTell me which one you need and I'll take you straight there!",
+      zhCN: "这是 steacode 所有按钮和链接的完整地图：\n\n• **顶部板块栏** — 组件 · 模板 · 套件 · 资源库 · 图标 · 博客\n• **Get Code / Copy Source Code** — 每个产品弹窗内\n• **红心 ❤ / 书签 🔖 / 眼睛 👁** — 每张卡片上的点赞、收藏和浏览数\n• **搜索框** — 首页顶部，输入即时过滤\n• **语言选择器** — English / 中文 / Kiswahili\n• **登录** — 复制完整源码时的邮箱快捷登录\n• **订阅邮件** — 页脚\n• **联系 · 预约通话 · 关于 · 许可 · 条款 · 隐私** — 页脚链接\n\n告诉我你要哪个，我马上带你过去！",
     },
-    chips: { en: ["Open Components", "Where are my purchases?", "Go to Contact"], zhCN: ["打开组件", "我的购买在哪？", "打开联系页"] },
+    chips: { en: ["Open Components", "How do I sign in?", "Go to Contact"], zhCN: ["打开组件", "怎么登录？", "打开联系页"] },
   },
   {
     id: "free",
@@ -136,16 +136,16 @@ const FAQ = [
       en: "Yes! Every component, template, and e-book on SteaCode is 100% free. No paywalls, no forced sign-ups.\n\nYou only add your email when you copy the full source — that's the whole flow.",
       zhCN: "是的！SteaCode 上的每个组件、模板和电子书都 **100% 免费**——没有付费墙，也不强制注册。\n\n只有在复制完整源码时填一次邮箱，流程就这么简单。",
     },
-    chips: { en: ["How do I get code?", "Where are my purchases?"], zhCN: ["怎么获取代码？", "我的购买在哪？"] },
+    chips: { en: ["How do I get code?", "Is everything free?"], zhCN: ["怎么获取代码？", "真的免费吗？"] },
   },
   {
     id: "purchases",
     kw: ["my purchases", "my purchase", "purchases", "order history", "saved items", "library of mine", "我的购买", "订单", "买过的", "我的库"],
     answer: {
-      en: "**My Purchases** is your personal library — every product you've unlocked lives there with its source, ready to copy again anytime. Find it under the **Library** area, or ask me and I'll take you straight there.",
-      zhCN: "**我的购买**是你的个人库——你解锁过的每个产品都保存在那里，随时可以再次复制源码。在 **Library** 区域可以找到，或者直接让我带你过去。",
+      en: "Good news — **everything on steacode is 100% free**, so there's no purchase history at all! Nothing to buy, no cart, no checkout.\n\nThe products you copy and unlock live in the **Library** tab. Want me to open it for you?",
+      zhCN: "好消息——**steacode 上的一切都 100% 免费**，所以根本没有购买记录！不用买、没有购物车、没有结账。\n\n你复制和解锁过的产品都在 **Library（资源库）** 板块里。要我帮你打开吗？",
     },
-    actions: [{ label: { en: "Open My Purchases", zhCN: "打开我的购买" }, type: "url", url: "/?view=purchases" }],
+    actions: [{ label: { en: "Open Library", zhCN: "打开资源库" }, type: "tab", tab: "library" }],
   },
   {
     id: "like",
@@ -174,7 +174,7 @@ const FAQ = [
   },
   {
     id: "search",
-    kw: ["search", "find a product", "find me", "look for", "how do i find", "cmd+k", "ctrl+k", "shortcut", "搜索", "查找", "搜索框", "快捷键"],
+    kw: ["search", "search box", "where is the search", "find a product", "find me", "look for", "how do i find", "cmd+k", "ctrl+k", "shortcut", "搜索", "查找", "搜索框", "快捷键"],
     answer: {
       en: "The **search box** sits right in the hero on the homepage — type a name, category or keyword and the grid filters live as you type.\n\nYou can also just tell me what you're looking for — I'll take you to the right tab or run the search for you!",
       zhCN: "**搜索框**就在首页 Hero 区域——输入名字、分类或关键词，网格会随着输入实时过滤。\n\n你也可以直接告诉我你在找什么——我帮你跳到对应板块，或者直接帮你搜！",
@@ -185,13 +185,13 @@ const FAQ = [
     id: "login",
     kw: ["login", "log in", "sign in", "signin", "sign up", "account", "register", "email", "password", "登录", "注册", "账号", "账户", "邮箱"],
     answer: {
-      en: "steacode uses a lightweight **email sign-in gate**: when you try to copy full source or open My Purchases, a login window appears — enter your email and you're in. No long forms.\n\nAnything you were doing (like copying a product) is automatically resumed right after you sign in.",
-      zhCN: "steacode 使用轻量的**邮箱登录**：当你复制完整源码或打开我的购买时，会出现登录窗口——输入邮箱即可。不用填长表单。\n\n你之前的操作（比如复制产品）会在登录后**自动继续**。",
+      en: "steacode uses a lightweight **email sign-in gate**: when you try to copy the full source, a login window appears — enter your email and you're in. No long forms.\n\nAnything you were doing (like copying a product) is automatically resumed right after you sign in.",
+      zhCN: "steacode 使用轻量的**邮箱登录**：当你复制完整源码时，会出现登录窗口——输入邮箱即可。不用填长表单。\n\n你之前的操作（比如复制产品）会在登录后**自动继续**。",
     },
   },
   {
     id: "license",
-    kw: ["license", "licensing", "commercial use", "attribution", "can i use in my project", "usage rights", "copyright", "许可", "商用", "版权", "授权"],
+    kw: ["license", "licensing", "commercial use", "attribution", "can i use", "can i use in my project", "can i use them", "usage rights", "copyright", "许可", "商用", "版权", "授权", "可以用在"],
     answer: {
       en: "Licensing details for every product type (personal vs commercial use, attribution, redistribution) live on the **Licensing** page. In short: get it free → use it in your projects; don't resell the files themselves. Check the page for your specific product type.",
       zhCN: "每种产品类型的许可详情（个人 vs 商用、署名、再分发）都在**许可（Licensing）**页面。简单说：免费获取后可在你的项目中使用；但不要转售文件本身。具体请查看对应产品类型的许可页面。",
@@ -278,8 +278,8 @@ const FAQ = [
     id: "who-are-you",
     kw: ["who are you", "are you ai", "are you a bot", "your name", "你是谁", "你是机器人吗", "你叫什么"],
     answer: {
-      en: "I'm **Stea** — the steacode assistant. I live right here in the app and I'm trained on *everything* in it: all tabs, every category, the get-code flow, purchases, licensing, search… Ask me anything about steacode, or tell me what you want and I'll take you there.",
-      zhCN: "我是 **Stea**——steacode 的助手。我就住在这个应用里，并且了解它的*一切*：所有板块、每个分类、获取代码流程、购买库、许可、搜索……关于 steacode 的问题都可以问我，或者告诉我你想要什么，我带你去。",
+      en: "I'm **Stea** — the steacode assistant. I live right here in the app and I'm trained on *everything* in it: all tabs, every category, the get-code flow, licensing, search… Ask me anything about steacode, or tell me what you want and I'll take you there.",
+      zhCN: "我是 **Stea**——steacode 的助手。我就住在这个应用里，并且了解它的*一切*：所有板块、每个分类、获取代码流程、许可、搜索……关于 steacode 的问题都可以问我，或者告诉我你想要什么，我带你去。",
     },
   },
   {
@@ -289,16 +289,25 @@ const FAQ = [
       en: "Here's what I can do:\n\n• **Explain** any part of steacode — tabs, products, likes, get-code, licensing\n• **Take you anywhere** — \"show me cards\", \"open kits\", \"go to my purchases\"\n• **Run a search** for you in the hero search box\n• **Answer** how-to questions (copying, signing in, downloads, support)\n\nTry: *\"find me a hero section\"* or *\"how do likes work?\"*",
       zhCN: "我能做的事：\n\n• **讲解** steacode 的任何部分——板块、产品、点赞、获取代码、许可\n• **带你去任何地方**——“看看卡片”、“打开套件”、“去我的购买”\n• **帮你搜索**——直接在首页搜索框执行\n• **回答**各种使用问题（复制、登录、下载、支持）\n\n试试：*“帮我找 hero 区”* 或 *“点赞怎么用？”*",
     },
-    chips: { en: ["What is steacode?", "How do I get code?", "Where are my purchases?"], zhCN: ["steacode 是什么？", "怎么获取代码？", "我的购买在哪？"] },
+    chips: { en: ["What is steacode?", "How do I get code?", "How do I search for products?"], zhCN: ["steacode 是什么？", "怎么获取代码？", "怎么搜索产品？"] },
   },
   {
     id: "tabs-overview",
-    kw: ["tabs", "sections", "categories", "what does the app have", "features", "what can i find", "板块", "分类", "有什么", "功能"],
+    kw: ["tabs", "sections", "categories", "what does the app have", "what do i get", "what do i get here", "features", "what can i find", "获得什么", "板块", "分类", "有什么", "功能"],
     answer: {
-      en: "steacode is organized into **6 tabs**:\n\n1. **Components** — copy-paste buttons, cards, modals, forms…\n2. **Templates** — heroes, landing pages, dashboards, e-commerce\n3. **Kits** — full apps, websites and games\n4. **Library** — ebooks, courses, cheat sheets\n5. **Icons** — free SVG icon gallery\n6. **Blog** — guides & articles\n\nPlus **My Purchases** for everything you've unlocked. Which one shall I open?",
-      zhCN: "steacode 分为 **6 个板块**：\n\n1. **Components（组件）** — 复制即用的按钮、卡片、弹窗、表单……\n2. **Templates（模板）** — Hero 区、着陆页、仪表盘、电商\n3. **Kits（组合包）** — 完整应用、网站和游戏\n4. **Library（资源库）** — 电子书、课程、速查表\n5. **Icons（图标）** — 免费 SVG 图标库\n6. **Blog（博客）** — 指南与文章\n\n另外还有存放你已解锁内容的**我的购买**。要我打开哪一个？",
+      en: "steacode is organized into **6 tabs**:\n\n1. **Components** — copy-paste buttons, cards, modals, forms…\n2. **Templates** — heroes, landing pages, dashboards, e-commerce\n3. **Kits** — full apps, websites and games\n4. **Library** — ebooks, courses, cheat sheets\n5. **Icons** — free SVG icon gallery\n6. **Blog** — guides & articles\n\nYou get all of it **free** — copy the source of anything and use it in your projects. Which one shall I open?",
+      zhCN: "steacode 分为 **6 个板块**：\n\n1. **Components（组件）** — 复制即用的按钮、卡片、弹窗、表单……\n2. **Templates（模板）** — Hero 区、着陆页、仪表盘、电商\n3. **Kits（组合包）** — 完整应用、网站和游戏\n4. **Library（资源库）** — 电子书、课程、速查表\n5. **Icons（图标）** — 免费 SVG 图标库\n6. **Blog（博客）** — 指南与文章\n\n这一切都**免费**——复制任何源码，用到你的项目里。要我打开哪一个？",
     },
     chips: { en: ["Open Components", "Open Templates", "Open Kits"], zhCN: ["打开组件", "打开模板", "打开套件"] },
+  },
+  {
+    id: "kits-info",
+    kw: ["what are kits", "what is a kit", "what is kits", "kits", "套件", "什么是套件"],
+    answer: {
+      en: "**Kits** are complete, ready-to-run products — full **Apps**, **Websites** and **Games** you can copy and run instantly, not just single UI pieces.\n\nIf you need a whole working project instead of one button or card, Kits is where to look. Everything there is free too!",
+      zhCN: "**套件（Kits）**是完整的、开箱即用的产品——完整的**应用**、**网站**和**游戏**，可以直接复制运行，而不只是单个 UI 组件。\n\n如果你需要的是整个能跑的项目，而不是一个按钮或卡片，就来 Kits 板块。这里的一切也都免费！",
+    },
+    actions: [{ label: { en: "Open Kits", zhCN: "打开套件" }, type: "tab", tab: "kits" }],
   },
 ];
 
@@ -371,7 +380,7 @@ const EXACT_INTENTS = [
       en: "Click any component, click **Copy Source Code** inside the modal, and paste it into your project.\n\nIf you're not signed in yet, a quick email sign-in appears first — then the full source copies instantly.",
       zhCN: "打开任意组件，在弹窗里点击 **Copy Source Code（复制源码）**，然后粘贴到你的项目里。\n\n如果还没登录，会先弹出邮箱登录——登录后完整源码立刻复制。",
     },
-    chips: { en: ["Is everything free?", "Where are my purchases?"], zhCN: ["都免费吗？", "我的购买在哪？"] },
+    chips: { en: ["Is everything free?", "How do I sign in?"], zhCN: ["都免费吗？", "怎么登录？"] },
     actions: [{ label: { en: "Browse Components", zhCN: "浏览组件" }, type: "tab", tab: "components" }],
   },
   {
@@ -408,13 +417,13 @@ const NAV_INTENTS = [
     ],
   })),
   { type: "tab", tab: "components", kw: ["open components", "go to components", "show me components", "打开组件", "去组件", "看看组件"] },
-  { type: "tab", tab: "layouts", kw: ["open templates", "go to templates", "show me templates", "打开模板", "去模板", "看看模板"] },
+  { type: "tab", tab: "layouts", kw: ["open templates", "go to templates", "show me templates", "where are the templates", "where is the templates tab", "where are templates", "打开模板", "去模板", "看看模板", "模板在哪", "模板在哪里"] },
   { type: "tab", tab: "kits", kw: ["open kits", "go to kits", "show me kits", "打开套件", "去套件", "看看套件"] },
   { type: "tab", tab: "library", kw: ["open library", "go to library", "show me library", "打开资源库", "去资源库"] },
   { type: "tab", tab: "icons", kw: ["open icons", "go to icons", "show me icons", "打开图标", "去图标", "看看图标"] },
   { type: "tab", tab: "blog", kw: ["open blog", "go to blog", "show me blog", "打开博客", "去博客"] },
   { type: "url", url: "/", kw: ["open homepage", "go to homepage", "go home", "take me home", "back to home", "回首页", "打开首页", "去首页"] },
-  { type: "url", url: "/?view=purchases", kw: ["open purchases", "go to purchases", "my purchases", "打开我的购买", "去我的购买"] },
+  { type: "url", url: "/?view=purchases", kw: ["open purchases", "go to purchases", "open my purchases", "打开购买记录", "打开我的购买"] },
   { type: "url", url: "/contact", kw: ["open contact", "go to contact", "打开联系", "去联系"] },
   { type: "url", url: "/about", kw: ["open about", "go to about", "打开关于", "去关于"] },
   { type: "url", url: "/licensing", kw: ["open licensing", "go to licensing", "打开许可", "去许可"] },
@@ -444,6 +453,7 @@ const TOPIC_ROUTES = [
   { tab: "layouts", category: "Dashboards", kw: ["dashboard", "admin panel", "仪表盘", "后台"] },
   { tab: "layouts", category: "E-commerce", kw: ["e-commerce", "ecommerce", "shop page", "store layout", "电商"] },
   { tab: "layouts", category: "Portfolios", kw: ["portfolio", "作品集"] },
+  { tab: "layouts", kw: ["template", "templates", "模板"] },
   { tab: "layouts", category: "Testimonials", kw: ["testimonial", "review section", "评价"] },
   { tab: "layouts", category: "FAQ Blocks", kw: ["faq", "问题区块"] },
   { tab: "layouts", category: "Footers", kw: ["footer", "页脚"] },
@@ -459,6 +469,120 @@ const TOPIC_ROUTES = [
 /* ------------------------- small helpers ---------------------------- */
 
 const norm = (s) => (s || "").toLowerCase().trim();
+
+/* ------------------------- typo autocorrect -------------------------- *
+ * People type fast: "navigtion", "templetes", "buton". Before any
+ * matching runs, every latin token (≥4 chars) that is NOT in the site
+ * vocabulary gets replaced by its nearest vocabulary word (edit distance
+ * ≤1 for short words, ≤2 for long ones). Words that already match (or
+ * genuinely unknown-but-plausible tokens like product names) are kept.
+ * -------------------------------------------------------------------- */
+
+/** Small Levenshtein distance — vocab is small, this is plenty fast. */
+function editDistance(a, b) {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const m = a.length;
+  const n = b.length;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+/** Site vocabulary — union of every keyword the brain knows, so a typo can
+ * only ever be corrected INTO a word the assistant actually understands. */
+const VOCAB = (() => {
+  const words = new Set();
+  const addPhrase = (p) => {
+    norm(p).split(/[^a-z0-9+#]+/).forEach((w) => {
+      if (w.length >= 4) words.add(w);
+    });
+  };
+  TABS.forEach((tab) => {
+    addPhrase(tab.label);
+    addPhrase(tab.id);
+    addPhrase(tab.what || "");
+    (tab.categories || []).forEach((c) => addPhrase(c.id));
+    tab.kw.forEach(addPhrase);
+  });
+  FAQ.forEach((f) => { f.kw.forEach(addPhrase); addPhrase(f.id); });
+  EXACT_INTENTS.forEach((i) => { i.keywords.forEach(addPhrase); addPhrase(i.id); });
+  TOPIC_ROUTES.forEach((r) => {
+    r.kw.forEach(addPhrase);
+    if (r.category) addPhrase(r.category);
+  });
+  NAV_INTENTS.forEach((n) => n.kw.forEach(addPhrase));
+  // The domain words people actually search for (mirrors the Worker's
+  // synonym table) — keeps product-name typos on-topic too.
+  [
+    "button", "navbar", "navigation", "menu", "modal", "dialog", "popup", "drawer",
+    "tooltip", "pricing", "plans", "hero", "banner", "landing", "dashboard", "analytics",
+    "login", "signup", "subscribe", "newsletter", "portfolio", "ecommerce", "shop",
+    "checkout", "loader", "spinner", "skeleton", "toast", "particles", "gradient",
+    "typography", "input", "select", "checkbox", "toggle", "switch", "footer", "accordion",
+    "testimonial", "review", "game", "arcade", "puzzle", "ebook", "course", "tutorial",
+    "cheatsheet", "notes", "icon", "dark", "light", "glassmorphism", "saas", "template",
+    "component", "kit", "library", "blog", "steacode", "free", "download", "copy",
+    "source", "code", "search", "likes", "views", "bookmark", "license", "support",
+    "mobile", "install", "pwa", "language", "chinese", "swahili", "isaya", "masika",
+    "templates", "components", "kits", "ebooks", "icons", "contacts", "navigation",
+  ].forEach((w) => words.add(w));
+  return words;
+})();
+
+const autocorrectCache = new Map();
+
+/**
+ * Correct obvious typos in a query against the site vocabulary.
+ * @param {string} raw
+ * @returns {{text: string, fixed: boolean}}
+ */
+export function autocorrect(raw) {
+  const input = String(raw || "").trim();
+  if (!input || /[\u4e00-\u9fff]/.test(input)) return { text: input, fixed: false };
+
+  const cached = autocorrectCache.get(input);
+  if (cached) return cached;
+
+  const tokens = input.split(/(\s+|[.,!?;:]+)/); // keep separators intact
+  let fixed = false;
+  const out = tokens.map((tok) => {
+    const lower = tok.toLowerCase();
+    // Only standalone latin words of 4+ chars get corrected.
+    if (!/^[a-z][a-z0-9+#-]{3,}$/.test(lower)) return tok;
+    if (VOCAB.has(lower)) return tok;
+    const maxDist = lower.length >= 7 ? 2 : 1;
+    let best = null;
+    let bestDist = maxDist + 1;
+    for (const w of VOCAB) {
+      if (Math.abs(w.length - lower.length) > maxDist) continue;
+      const d = editDistance(lower, w);
+      if (d < bestDist) { bestDist = d; best = w; if (d === 0) break; }
+      else if (d === bestDist && best && w < best) best = w; // stable tie-break
+    }
+    if (best && bestDist <= maxDist) {
+      fixed = true;
+      // Preserve the original capitalisation of the first letter.
+      return tok === lower ? best : best.charAt(0).toUpperCase() + best.slice(1);
+    }
+    return tok;
+  }).join("");
+
+  const result = { text: out.replace(/\s+/g, " ").trim() || input, fixed };
+  if (autocorrectCache.size > 300) autocorrectCache.clear();
+  autocorrectCache.set(input, result);
+  return result;
+}
 
 function scoreKeywords(text, kws) {
   const t = norm(text);
@@ -496,7 +620,7 @@ function matchNav(raw) {
       bestScore = s;
     }
   }
-  const wantsNav = /open|go to|show|take me|打开|去|带我去|看看/.test(norm(raw));
+  const wantsNav = /open|go to|show|take me|where (is|are)|打开|去|带我去|看看|在哪/.test(norm(raw));
   return best && (wantsNav || bestScore >= 6) ? { nav: best, score: bestScore } : null;
 }
 
@@ -563,7 +687,7 @@ function intentAnswer(intent, locale) {
   const out = { text: t(intent.answer) };
   if (intent.chips) out.chips = (intent.chips[locale] || intent.chips.en).map(t);
   if (intent.actions) out.actions = intent.actions.map((a) => ({ ...a, label: t(a.label) }));
-  return out;
+  return withFollowUps(out, intent.id, locale);
 }
 
 /** Best "find me X" topic route, if any. */
@@ -583,7 +707,7 @@ function matchTopic(raw) {
 function navAnswer(nav, locale) {
   const t = pick(locale);
   const tabDef = nav.tab ? TABS.find((w) => w.urlTab === nav.tab) : null;
-  return {
+  const out = {
     text: t(tabDef
       ? {
         en: `Opening **${tabDef.label}** now. ${tabDef.what}\n\nAnything else — just ask!`,
@@ -592,6 +716,7 @@ function navAnswer(nav, locale) {
       : { en: "Opening it for you now — one tap away! 👇", zhCN: "马上为你打开——就在下面！👇" }),
     actions: [{ label: t({ en: "Go", zhCN: "前往" }), type: nav.type, tab: nav.tab, url: nav.url }],
   };
+  return withFollowUps(out, nav.tab ? `nav:${nav.tab}` : "fallback", locale);
 }
 
 function faqAnswer(faq, locale) {
@@ -599,7 +724,7 @@ function faqAnswer(faq, locale) {
   const out = { text: t(faq.answer) };
   if (faq.chips) out.chips = (faq.chips[locale] || faq.chips.en).map(t);
   if (faq.actions) out.actions = faq.actions.map((a) => ({ ...a, label: t(a.label) }));
-  return out;
+  return withFollowUps(out, faq.id, locale);
 }
 
 function topicAnswer(topic, locale) {
@@ -608,7 +733,7 @@ function topicAnswer(topic, locale) {
   const catText = topic.category ? ` → **${topic.category}**` : "";
   // Short and action-first: the user asked for a thing, the answer is the
   // button that takes them there — not a paragraph about the tab.
-  return {
+  const out = {
     text: t({
       en: `Found it — that's in **${tabDef.label}**${catText}. Opening it for you now 👇`,
       zhCN: `找到了——就在 **${tabDef.label}**${topic.category ? ` → **${topic.category}**` : ""}。马上为你打开 👇`,
@@ -622,6 +747,7 @@ function topicAnswer(topic, locale) {
       category: topic.category || undefined,
     }],
   };
+  return withFollowUps(out, `topic:${topic.tab}`, locale);
 }
 
 /** Wrap catalog hits into a chat answer with clickable product cards. */
@@ -641,44 +767,126 @@ function productAnswer(products, query, locale) {
     ? categories.map((c) => (locale === "zhCN" ? `更多 ${c}` : `More ${c}`))
     : undefined;
 
-  return { text, products, chips };
+  return withFollowUps({ text, products, chips }, "products", locale);
+}
+
+/* ---------------- follow-up suggestions ------------------------------ *
+ * After EVERY answer the widget shows 5 more questions a user commonly
+ * asks next — beginner-first, and every one of them resolves cleanly
+ * through the brain (no dead chips). Answers with their own chips (like
+ * "More Buttons" after a product search) are topped up to 5.
+ * -------------------------------------------------------------------- */
+
+const FOLLOWUP_POOL = {
+  en: [
+    "Is it really free?",
+    "How do I get the code?",
+    "What do I get here?",
+    "Where are the templates?",
+    "Show me hero sections",
+    "What are kits?",
+    "How do I search for products?",
+    "Can I use them in my projects?",
+    "How do likes work?",
+    "Who made SteaCode?",
+  ],
+  zhCN: [
+    "真的免费吗？",
+    "怎么获取代码？",
+    "这里能获得什么？",
+    "模板在哪？",
+    "帮我找 Hero 区",
+    "什么是套件？",
+    "怎么搜索产品？",
+    "可以用在自己的项目里吗？",
+    "点赞怎么用？",
+    "SteaCode 是谁做的？",
+  ],
+};
+
+/* Tailored next questions for the most common answers. */
+const FOLLOWUP_BY_KEY = {
+  free: {
+    en: ["How do I get the code?", "What do I get here?", "Can I use them in my projects?", "Show me buttons", "Who made SteaCode?"],
+    zhCN: ["怎么获取代码？", "这里能获得什么？", "可以用在自己的项目里吗？", "看看按钮", "SteaCode 是谁做的？"],
+  },
+  "get-code": {
+    en: ["Is it really free?", "How do I sign in?", "What do I get here?", "Show me buttons", "Where are the templates?"],
+    zhCN: ["真的免费吗？", "怎么登录？", "这里能获得什么？", "看看按钮", "模板在哪？"],
+  },
+  "what-is": {
+    en: ["Is it really free?", "What do I get here?", "How do I get the code?", "Show me buttons", "Who made SteaCode?"],
+    zhCN: ["真的免费吗？", "这里能获得什么？", "怎么获取代码？", "看看按钮", "SteaCode 是谁做的？"],
+  },
+  author: {
+    en: ["What is SteaCode?", "Is it really free?", "What do I get here?", "Show me components", "How do I get the code?"],
+    zhCN: ["SteaCode 是什么？", "真的免费吗？", "这里能获得什么？", "看看组件", "怎么获取代码？"],
+  },
+  "site-map": {
+    en: ["Where is the search box?", "How do I sign in?", "How do likes work?", "How do I install the app on my phone?", "What are kits?"],
+    zhCN: ["搜索框在哪？", "怎么登录？", "点赞怎么用？", "手机上怎么安装？", "什么是套件？"],
+  },
+  "tabs-overview": {
+    en: ["What do I get here?", "Show me buttons", "Where are the templates?", "What are kits?", "Is it really free?"],
+    zhCN: ["这里能获得什么？", "看看按钮", "模板在哪？", "什么是套件？", "真的免费吗？"],
+  },
+};
+
+function withFollowUps(answer, key, locale) {
+  if (!answer) return answer;
+  const base = Array.isArray(answer.chips) ? answer.chips.filter(Boolean) : [];
+  if (base.length >= 5) return answer;
+  const source = FOLLOWUP_BY_KEY[key] || FOLLOWUP_POOL;
+  const t = pick(locale);
+  const pool = (source[locale] || source.en).map(t);
+  const existing = new Set(base.map((c) => norm(c)));
+  const extras = pool.filter((c) => !existing.has(norm(c)));
+  return { ...answer, chips: [...base, ...extras].slice(0, 5) };
 }
 
 /* ------------------------- public brain API ------------------------- */
 
 const WELCOME = {
-  en: "Hi! 👋 I'm **Stea**, your steacode assistant. I know everything in this app — components, templates, kits, the library, icons, the get-code flow, purchases…\n\nAsk me anything, or pick a topic below:",
-  zhCN: "嗨！👋 我是 **Stea**，你的 steacode 助手。这个应用里的一切我都知道——组件、模板、套件、资源库、图标、获取代码流程、我的购买……\n\n随便问我，或在下面选一个话题：",
+  en: "Hi! 👋 I'm **Stea**, your steacode assistant. I know everything in this app — components, templates, kits, ebooks, icons and the get-code flow.\n\nAsk me anything, or start with a question below:",
+  zhCN: "嗨！👋 我是 **Stea**，你的 steacode 助手。这个应用里的一切我都知道——组件、模板、套件、电子书、图标、获取代码流程……\n\n随便问我，或从下面的问题开始：",
 };
 
+/* 10 beginner starter questions — shown as the first thing people see
+ * when they open the assistant. Every one resolves cleanly offline. */
 const SUGGESTIONS = {
   en: [
-    "What is steacode?",
-    "How do I get code?",
-    "Is everything free?",
-    "Find me a card component",
-    "Find me a hero section",
-    "Where are my purchases?",
-    "How do likes work?",
+    "What is SteaCode?",
+    "What do I get here?",
+    "Is it really free?",
+    "How do I get the code?",
+    "Where are the templates?",
+    "Where is the navigation menu?",
+    "Show me buttons",
+    "What are kits?",
+    "Can I use them in my projects?",
+    "Who made SteaCode?",
   ],
   zhCN: [
-    "steacode 是什么？",
+    "SteaCode 是什么？",
+    "这里能获得什么？",
+    "真的免费吗？",
     "怎么获取代码？",
-    "都免费吗？",
-    "帮我找卡片组件",
-    "帮我找 Hero 区",
-    "我的购买在哪？",
-    "点赞怎么用？",
+    "模板在哪？",
+    "导航菜单在哪？",
+    "看看按钮",
+    "什么是套件？",
+    "可以用在自己的项目里吗？",
+    "SteaCode 是谁做的？",
   ],
 };
 
 const FALLBACK = {
   en: {
-    text: "Hmm, I'm not sure I caught that — but I know *everything* about steacode, so try rephrasing! For example:\n\n• \"How do I get code?\"\n• \"Find me a card component\"\n• \"Open kits\"\n• \"Where are my purchases?\"",
+    text: "Hmm, I'm not sure I caught that — but I know *everything* about steacode, so try rephrasing! For example:\n\n• \"How do I get code?\"\n• \"Find me a card component\"\n• \"Open kits\"\n• \"Is everything free?\"",
     chips: { en: ["What can you do?", "What is steacode?", "How do I get code?"], zhCN: ["你能做什么？", "steacode 是什么？", "怎么获取代码？"] },
   },
   zhCN: {
-    text: "嗯，我没太听懂——但我了解 steacode 的*一切*，换个说法试试？比如：\n\n• “怎么获取代码？”\n• “帮我找卡片组件”\n• “打开套件”\n• “我的购买在哪？”",
+    text: "嗯，我没太听懂——但我了解 steacode 的*一切*，换个说法试试？比如：\n\n• “怎么获取代码？”\n• “帮我找卡片组件”\n• “打开套件”\n• “都免费吗？”",
     chips: { en: ["What can you do?", "What is steacode?", "How do I get code?"], zhCN: ["你能做什么？", "steacode 是什么？", "怎么获取代码？"] },
   },
 };
@@ -715,23 +923,26 @@ function answerQueryRaw(raw, locale) {
   const t = pick(locale);
   if (!norm(raw)) return null;
 
-  const intent = matchIntent(raw);
+  // Typo tolerance runs first — every matcher below sees corrected text.
+  const corrected = autocorrect(raw).text;
+
+  const intent = matchIntent(corrected);
   if (intent) return intentAnswer(intent.intent, locale);
 
-  const nav = matchNav(raw);
+  const nav = matchNav(corrected);
   if (nav) return navAnswer(nav.nav, locale);
 
-  const faq = matchFaq(raw);
+  const faq = matchFaq(corrected);
   if (faq) return faqAnswer(faq.faq, locale);
 
-  const topic = matchTopic(raw);
+  const topic = matchTopic(corrected);
   if (topic) return topicAnswer(topic.topic, locale);
 
   const fb = FALLBACK[locale] || FALLBACK.en;
-  return {
+  return withFollowUps({
     text: t(fb.text),
     chips: fb.chips ? (fb.chips[locale] || fb.chips.en).map(t) : undefined,
-  };
+  }, "fallback", locale);
 }
 
 export function answerQuery(raw, locale = "en") {
@@ -758,45 +969,53 @@ export function answerQuery(raw, locale = "en") {
  */
 async function resolveChatRaw(raw, locale = "en", deps = {}) {
   const t = pick(locale);
-  const text = norm(raw);
-  if (!text) return answerQuery(raw, locale);
+  if (!norm(raw)) return answerQuery(raw, locale);
 
-  const wantsProducts = isProductRequest(raw);
+  // Typo tolerance first — "navigtion" becomes "navigation" before any
+  // matching or searching, so a misspelled request still lands.
+  const fixed = autocorrect(raw);
+  const query = fixed.text;
+  const text = norm(query);
+
+  const wantsProducts = isProductRequest(query);
 
   /* A bare category lookup ("pricing", "hero section", "cards") is a search,
    * not a question — even when an FAQ keyword happens to overlap. */
-  const bareProductLookup = !isQuestion(raw)
+  const bareProductLookup = !isQuestion(query)
     && !wantsProducts
-    && String(raw).trim().split(/\s+/).length <= 2
+    && String(query).trim().split(/\s+/).length <= 2
     && PRODUCT_NOUN_RE.test(text);
 
   /* 1. Exact intent dictionary — consulted BEFORE any database search.
    *    A product request only overrides it when the intent match is weak. */
-  const intent = matchIntent(raw);
+  const intent = matchIntent(query);
   if (intent && (!wantsProducts || intent.score >= 12) && !bareProductLookup) {
     return intentAnswer(intent.intent, locale);
   }
 
-  /* 2. Navigation commands are unambiguous — never cost a request. */
-  const nav = matchNav(raw);
-  if (nav && nav.score >= 5) return navAnswer(nav.nav, locale);
+  /* 2. Navigation commands are unambiguous — never cost a request.
+   *    "where are the templates?" style questions count as navigation too. */
+  const nav = matchNav(query);
+  const asksWhere = /where (is|are)|在哪/.test(text);
+  if (nav && (nav.score >= 5 || (nav.score >= 3 && asksWhere))) return navAnswer(nav.nav, locale);
 
   /* 3. Strong site FAQ hit (several keywords, or combined with nav). */
-  const faq = matchFaq(raw);
+  const faq = matchFaq(query);
   if (faq && !bareProductLookup && (faq.score >= 5 || nav)) return faqAnswer(faq.faq, locale);
 
   /* 4. A question that the FAQ can answer better than a catalog lookup
    *    ("how much does it cost?"). Bare nouns like "pricing" fall through
    *    to the search below. */
-  if (faq && !bareProductLookup && isQuestion(raw) && !wantsProducts) return faqAnswer(faq.faq, locale);
+  if (faq && !bareProductLookup && isQuestion(query) && !wantsProducts) return faqAnswer(faq.faq, locale);
 
-  /* 5. Catalog search over the live product database. */
+  /* 5. Catalog search over the live product database (search the CORRECTED
+   *    query so misspellings still hit the index). */
   const search = deps.search;
   if (search) {
     try {
-      const products = await search(raw, { locale, limit: 6 });
+      const products = await search(query, { locale, limit: 6 });
       if (Array.isArray(products) && products.length) {
-        return productAnswer(products, String(raw).trim().slice(0, 60), locale);
+        return productAnswer(products, String(query).trim().slice(0, 60), locale);
       }
     } catch { /* fall through to the offline layers */ }
   }
@@ -805,15 +1024,15 @@ async function resolveChatRaw(raw, locale = "en", deps = {}) {
   if (faq && !bareProductLookup) return faqAnswer(faq.faq, locale);
 
   /* 7. Topic routing → open the right tab. */
-  const topic = matchTopic(raw);
+  const topic = matchTopic(query);
   if (topic) return topicAnswer(topic.topic, locale);
 
   /* 8. Fallback. */
   const fb = FALLBACK[locale] || FALLBACK.en;
-  return {
+  return withFollowUps({
     text: t(fb.text),
     chips: fb.chips ? (fb.chips[locale] || fb.chips.en).map(t) : undefined,
-  };
+  }, "fallback", locale);
 }
 
 export async function resolveChat(raw, locale = "en", deps = {}) {

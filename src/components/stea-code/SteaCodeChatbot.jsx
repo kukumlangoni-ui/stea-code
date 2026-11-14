@@ -21,7 +21,8 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 
 import { useSteaCodeI18n } from "./useSteaCodeI18n.js";
 import { resolveChat, getWelcome, getSuggestions } from "../../services/steaChatbotBrain.js";
-import { searchProducts, getTrendingPrompts } from "../../services/steaChatbotSearch.js";
+import { searchProducts } from "../../services/steaChatbotSearch.js";
+import { getSteaCodeProductCardPreview } from "../../services/steaCodeCommerce.js";
 import "./stea-chatbot.css";
 
 const POS_KEY = "stea-code:chatbot-pos";
@@ -122,6 +123,45 @@ function renderMultiline(text) {
   ));
 }
 
+/**
+ * Live component thumbnail — for products that have no poster image
+ * (most Components are code-only). Fetches the sanitized card preview
+ * (HTML+CSS, no JS) and renders the REAL component in a sandboxed iframe,
+ * zoom-cropped so the design's center fills the 48px tile.
+ */
+function LiveComponentThumb({ productId, title }) {
+  const [doc, setDoc] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!productId) { setFailed(true); return undefined; }
+    getSteaCodeProductCardPreview(productId)
+      .then((data) => {
+        if (cancelled) return;
+        const full = data?.preview?.fullDocument || "";
+        if (full) setDoc(full);
+        else setFailed(true);
+      })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [productId]);
+
+  if (!doc || failed) {
+    return (
+      <span className="sc-chat-card-thumb sc-chat-card-thumb-fallback" aria-hidden="true">
+        {(title || "?").trim().charAt(0).toUpperCase()}
+      </span>
+    );
+  }
+
+  return (
+    <span className="sc-chat-card-thumb sc-chat-live-thumb" aria-hidden="true">
+      <iframe srcDoc={doc} sandbox="" title="" tabIndex={-1} loading="lazy" />
+    </span>
+  );
+}
+
 function ProductThumb({ product }) {
   // 0 → optimized thumb, 1 → original full poster, 2 → initials placeholder
   const [stage, setStage] = useState(0);
@@ -130,6 +170,10 @@ function ProductThumb({ product }) {
   const initial = (product.title || "?").trim().charAt(0).toUpperCase();
 
   if (!src || stage >= 2) {
+    // No poster at all? Show the live component itself, not a letter.
+    if (product.id && !full) {
+      return <LiveComponentThumb productId={product.id} title={product.title} />;
+    }
     return (
       <span className="sc-chat-card-thumb sc-chat-card-thumb-fallback" aria-hidden="true">
         {initial}
@@ -205,7 +249,6 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
   const inputRef = useRef(null);
   const welcomeSentRef = useRef(false);
   const welcomeIdRef = useRef(null);
-  const trendingLoadedRef = useRef(false);
 
   /* ---------------- position + drag ---------------- */
   const [pos, setPos] = useState(() => readStoredPos() || defaultPos());
@@ -314,31 +357,24 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
     if (el) el.scrollTop = el.scrollHeight;
   };
 
-  // Welcome on first open + dynamic trending prompts (hidden until the chat
-  // is opened, so they never touch the page or the initial load).
+  // Welcome on first open: 10 beginner starter questions in a clean grid.
+  // Every one of them is answered offline by the brain — they can never
+  // dead-end or hit the network on first click.
   useEffect(() => {
     if (!open) return undefined;
     if (!welcomeSentRef.current) {
       welcomeSentRef.current = true;
       const id = ++msgUid;
       welcomeIdRef.current = id;
-      setMessages([{ id, role: "bot", text: getWelcome(locale), chips: getSuggestions(locale).slice(0, 4) }]);
+      setMessages([{
+        id,
+        role: "bot",
+        text: getWelcome(locale),
+        chips: getSuggestions(locale),
+        chipsGrid: true,
+      }]);
     }
-    let cancelled = false;
-    if (!trendingLoadedRef.current) {
-      trendingLoadedRef.current = true;
-      getTrendingPrompts(locale)
-        .then((prompts) => {
-          if (cancelled || !Array.isArray(prompts) || !prompts.length) return;
-          setMessages((prev) => prev.map((m) => (
-            m.id === welcomeIdRef.current
-              ? { ...m, chips: prompts.map((p) => ({ label: p.label, query: p.query || p.label })) }
-              : m
-          )));
-        })
-        .catch(() => { /* keep static chips */ });
-    }
-    return () => { cancelled = true; };
+    return undefined;
   }, [open, locale]);
 
   useEffect(() => { scrollToBottom(); }, [messages, typing, open]);
@@ -554,7 +590,7 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
                     )}
 
                     {Array.isArray(m.chips) && m.chips.length > 0 && !consumedChips.has(m.id) && (
-                      <div className="sc-chat-msg-chips">
+                      <div className={"sc-chat-msg-chips" + (m.chipsGrid ? " sc-chat-msg-chips-grid" : "")}>
                         {m.chips.map((c, i) => {
                           const label = typeof c === "object" && c !== null ? (c.label || c.query) : c;
                           const query = typeof c === "object" && c !== null ? (c.query || c.label) : c;

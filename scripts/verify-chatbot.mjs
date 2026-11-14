@@ -228,13 +228,17 @@ try {
   const welcome = await page.$eval(".sc-chat-msg-bot .sc-chat-msg-text", (el) => el.textContent);
   check("welcome message from bot", /Stea|steacode/i.test(welcome), welcome.slice(0, 50));
 
-  // Dynamic trending prompts replace the static chips
+  // 10 beginner starter questions render as a grid — first thing people see
   await page.waitForFunction(
-    () => [...document.querySelectorAll(".sc-chat-chip")].some((c) => /Aurora|Pricing Tables/.test(c.textContent)),
+    () => document.querySelectorAll(".sc-chat-msg-chips-grid .sc-chat-chip").length >= 10,
     { timeout: 8000 }
   );
-  const chipCount = await page.evaluate(() => document.querySelectorAll(".sc-chat-chip").length);
-  check("dynamic trending prompts render", chipCount >= 3, `${chipCount} chips`);
+  const starterCount = await page.evaluate(
+    () => document.querySelectorAll(".sc-chat-msg-chips-grid .sc-chat-chip").length
+  );
+  check("10 starter questions render in a grid", starterCount >= 10, `${starterCount} starters`);
+  const welcomeText = await page.$eval(".sc-chat-msg-bot .sc-chat-msg-text", (el) => el.textContent);
+  check("welcome no longer mentions purchases", !/purchas/i.test(welcomeText), welcomeText.slice(0, 60));
 
   // ---- intent dictionary: answers, never product cards ----
   // The mock returns product hits for EVERY search call, so any query that

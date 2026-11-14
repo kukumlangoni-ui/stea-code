@@ -9,7 +9,7 @@
  *
  * Run: node scripts/verify-chatbot-brain.mjs   (npm run test:chatbot:brain)
  * =================================================================== */
-import { resolveChat } from "../src/services/steaChatbotBrain.js";
+import { resolveChat, getSuggestions, getWelcome, autocorrect } from "../src/services/steaChatbotBrain.js";
 
 const results = [];
 const check = (name, ok, extra = "") => {
@@ -178,6 +178,76 @@ check(
   "'where is the Get Code button?' → Copy Source Code steps, no search",
   /Copy Source Code/i.test(gcb.text) && searchCalls.length === 0,
   brief(gcb)
+);
+
+/* ---------------- 7. typo autocorrect ------------------- */
+/* "navigtion" must be corrected to "navigation" before matching AND
+ * before the catalog search — no more fallback dead-ends on typos. */
+
+searchCalls = [];
+const typo = await resolveChat("show me navigtion", "en", deps);
+check(
+  "typo 'show me navigtion' → corrected query hits the catalog",
+  searchCalls.length === 1 && searchCalls[0] === "show me navigation" && Array.isArray(typo.products),
+  JSON.stringify(searchCalls)
+);
+
+searchCalls = [];
+const typoBare = await resolveChat("navigtion", "en", deps);
+check(
+  "bare typo 'navigtion' → searched as 'navigation'",
+  searchCalls.length === 1 && searchCalls[0] === "navigation" && typoBare.products?.length === 1,
+  JSON.stringify(searchCalls)
+);
+
+const ac = autocorrect("where are the templetes");
+check("autocorrect fixes 'templetes' → 'templates'", ac.text === "where are the templates" && ac.fixed, ac.text);
+
+/* ---------------- 8. starter questions & follow-ups ------------------- */
+
+check("10 starter questions on first open", getSuggestions("en").length === 10);
+check(
+  "welcome + starters never mention purchases",
+  !/purchas/i.test(getWelcome("en")) && !/purchas/i.test(getSuggestions("en").join(" ")),
+  getWelcome("en").slice(0, 50)
+);
+
+const kits = await ask("What are kits?");
+check(
+  "'What are kits?' → kits answer, no search",
+  /kits/i.test(kits.text) && searchCalls.length === 0,
+  brief(kits)
+);
+
+const wTemplates = await ask("where are the templates?");
+check(
+  "'where are the templates?' → Templates tab action, no search",
+  Array.isArray(wTemplates.actions) && wTemplates.actions[0]?.tab === "layouts" && searchCalls.length === 0,
+  brief(wTemplates)
+);
+
+const freeAns = await ask("Is everything free?");
+check(
+  "answers carry 5 follow-up question chips",
+  Array.isArray(freeAns.chips) && freeAns.chips.length >= 5,
+  JSON.stringify(freeAns.chips)
+);
+
+const navAns = await ask("open kits");
+check("nav answers carry 5 follow-up chips", Array.isArray(navAns.chips) && navAns.chips.length >= 5);
+
+const prodAns = await ask("show me buttons");
+check(
+  "product answers topped up to 5 chips (category + follow-ups)",
+  Array.isArray(prodAns.chips) && prodAns.chips.length >= 5,
+  JSON.stringify(prodAns.chips)
+);
+
+const purAns = await ask("my purchases");
+check(
+  "'my purchases' → free-centric answer, no purchase advertising",
+  /100% free|free/i.test(purAns.text),
+  brief(purAns)
 );
 
 const passed = results.filter((r) => r.ok).length;

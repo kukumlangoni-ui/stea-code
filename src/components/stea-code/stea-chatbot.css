@@ -584,6 +584,74 @@
   color: #1d4ed8;
 }
 
+/* ---------------- starter-question grid (welcome) ----------------
+ * The 10 beginner questions open the assistant — a clean 2-column
+ * card grid instead of loose pills. */
+
+.sc-chat-msg-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sc-chat-msg-chips-grid .sc-chat-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--sc-line);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+  text-align: left;
+}
+
+.sc-chat-msg-chips-grid .sc-chat-chip::after {
+  content: "→";
+  flex: none;
+  color: #2f7bfa;
+  font-weight: 700;
+}
+
+.sc-chat-msg-chips-grid .sc-chat-chip:hover {
+  border-color: #93c5fd;
+  background: var(--sc-blue-soft);
+  color: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 560px) {
+  .sc-chat-msg-chips-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------------- live component thumbnail ----------------
+ * Posterless products (most Components) render their REAL
+ * preview HTML in a sandboxed iframe, zoom-cropped so the
+ * design's center fills the 48px tile. */
+
+.sc-chat-live-thumb {
+  position: relative;
+  overflow: hidden;
+  background: #f4f6f9;
+}
+
+.sc-chat-live-thumb iframe {
+  width: 1600px;
+  height: 1100px;
+  border: 0;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.12);
+  transform-origin: center;
+  pointer-events: none;
+  background: #ffffff;
+}
+
 /* ---------------- typing indicator ---------------- */
 
 .sc-chat-typing {
