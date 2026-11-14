@@ -329,7 +329,9 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
         .then((prompts) => {
           if (cancelled || !Array.isArray(prompts) || !prompts.length) return;
           setMessages((prev) => prev.map((m) => (
-            m.id === welcomeIdRef.current ? { ...m, chips: prompts.map((p) => p.label) } : m
+            m.id === welcomeIdRef.current
+              ? { ...m, chips: prompts.map((p) => ({ label: p.label, query: p.query || p.label })) }
+              : m
           )));
         })
         .catch(() => { /* keep static chips */ });
@@ -356,11 +358,40 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
     };
   }, [open, closeChat]);
 
+  // Navigation actions must be VISIBLE: close the modal first so the user
+  // actually sees the tab / page / search the button just opened. Otherwise
+  // the page changes behind the overlay and the button looks broken — the
+  // #1 reason people kept re-clicking (and the chat kept stacking up).
   const runAction = useCallback((action) => {
     if (!action) return;
-    if (action.type === "product") closeChat();
+    if (["tab", "url", "search", "product"].includes(action.type)) closeChat();
     if (typeof onCommand === "function") onCommand(action);
   }, [onCommand, closeChat]);
+
+  // Actions already executed in a message get disabled ("Opened ✓") so the
+  // same blue button can't be clicked twice and pile up the conversation.
+  const [usedActions, setUsedActions] = useState(() => new Set());
+  const markActionUsed = useCallback((msgId, index) => {
+    setUsedActions((prev) => {
+      const key = `${msgId}:${index}`;
+      if (prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+  }, []);
+
+  // Chips are one-shot suggestions: once one is tapped, collapse the whole
+  // chip row of that message so the list stays clean instead of stacking.
+  const [consumedChips, setConsumedChips] = useState(() => new Set());
+  const consumeChips = useCallback((msgId) => {
+    setConsumedChips((prev) => {
+      if (prev.has(msgId)) return prev;
+      const next = new Set(prev);
+      next.add(msgId);
+      return next;
+    });
+  }, []);
 
   const send = useCallback(async (raw) => {
     const q = String(raw || "").trim();
@@ -382,14 +413,21 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
     } catch {
       answer = { text: getWelcome(answerLocale), chips: getSuggestions(answerLocale) };
     }
+    // Defence in depth: the brain should always return a string, but if any
+    // future code path leaks a bilingual object, resolve it instead of
+    // printing "[object Object]" into the conversation.
+    if (answer && typeof answer.text !== "string") {
+      answer = { ...answer, text: t(answer.text) };
+    }
 
-    // Keep the typing indicator visible long enough to feel deliberate.
-    const wait = Math.max(0, 560 - (Date.now() - started));
+    // Keep the typing indicator visible long enough to feel deliberate —
+    // but snappy: offline answers should land almost instantly.
+    const wait = Math.max(0, 300 - (Date.now() - started));
     window.setTimeout(() => {
       setTyping(false);
       setMessages((prev) => [...prev, { id: ++msgUid, role: "bot", ...answer }]);
     }, wait);
-  }, [locale]);
+  }, [locale, t]);
 
   const onInputKey = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -492,20 +530,42 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
 
                     {Array.isArray(m.actions) && m.actions.length > 0 && (
                       <div className="sc-chat-msg-actions">
-                        {m.actions.map((a, i) => (
-                          <button key={i} className="sc-chat-action-btn" onClick={() => runAction(a)}>
-                            {a.label}
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                          </button>
-                        ))}
+                        {m.actions.map((a, i) => {
+                          const used = usedActions.has(`${m.id}:${i}`);
+                          return (
+                            <button
+                              key={i}
+                              className={"sc-chat-action-btn" + (used ? " sc-chat-action-btn-used" : "")}
+                              disabled={used}
+                              onClick={() => { markActionUsed(m.id, i); runAction(a); }}
+                            >
+                              {a.label}
+                              {used ? (
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                              ) : (
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
 
-                    {Array.isArray(m.chips) && m.chips.length > 0 && (
+                    {Array.isArray(m.chips) && m.chips.length > 0 && !consumedChips.has(m.id) && (
                       <div className="sc-chat-msg-chips">
-                        {m.chips.map((c, i) => (
-                          <button key={i} className="sc-chat-chip" onClick={() => send(c)}>{c}</button>
-                        ))}
+                        {m.chips.map((c, i) => {
+                          const label = typeof c === "object" && c !== null ? (c.label || c.query) : c;
+                          const query = typeof c === "object" && c !== null ? (c.query || c.label) : c;
+                          return (
+                            <button
+                              key={i}
+                              className="sc-chat-chip"
+                              onClick={() => { consumeChips(m.id); send(query); }}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

@@ -121,6 +121,15 @@ const FAQ = [
     actions: [{ label: { en: "Browse Components", zhCN: "浏览组件" }, type: "tab", tab: "components" }],
   },
   {
+    id: "site-map",
+    kw: ["what buttons", "which buttons", "buttons are there", "buttons does", "what links", "where is the", "where do i find", "where can i find", "map of the site", "everything on the site", "show me around", "what can i click", "有哪些按钮", "有哪些链接", "按钮在哪", "链接在哪", "网站地图", "功能入口"],
+    answer: {
+      en: "Here's the full map of steacode's buttons & links:\n\n• **Tab bar** — Components · Templates · Kits · Library · Icons · Blog\n• **Get Code / Copy Source Code** — inside every product modal\n• **Heart ❤ / Bookmark 🔖 / Eye 👁** — like, save and view counters on each card\n• **Hero search** — top of the homepage, filters the grid live\n• **Language selector** — English / 中文 / Kiswahili\n• **Sign in** — quick email gate when you copy source or open My Purchases\n• **Newsletter subscribe** — in the footer\n• **Contact · Book a Call · About · Licensing · Terms · Privacy** — footer links\n\nTell me which one you need and I'll take you straight there!",
+      zhCN: "这是 steacode 所有按钮和链接的完整地图：\n\n• **顶部板块栏** — 组件 · 模板 · 套件 · 资源库 · 图标 · 博客\n• **Get Code / Copy Source Code** — 每个产品弹窗内\n• **红心 ❤ / 书签 🔖 / 眼睛 👁** — 每张卡片上的点赞、收藏和浏览数\n• **搜索框** — 首页顶部，输入即时过滤\n• **语言选择器** — English / 中文 / Kiswahili\n• **登录** — 复制源码或打开我的购买时的邮箱快捷登录\n• **订阅邮件** — 页脚\n• **联系 · 预约通话 · 关于 · 许可 · 条款 · 隐私** — 页脚链接\n\n告诉我你要哪个，我马上带你过去！",
+    },
+    chips: { en: ["Open Components", "Where are my purchases?", "Go to Contact"], zhCN: ["打开组件", "我的购买在哪？", "打开联系页"] },
+  },
+  {
     id: "free",
     kw: ["free products", "anything free", "cost", "price", "pricing", "pay", "payment", "buy", "purchase", "checkout", "order", "免费的", "价格", "付费", "购买", "付款", "结账"],
     answer: {
@@ -575,12 +584,12 @@ function navAnswer(nav, locale) {
   const t = pick(locale);
   const tabDef = nav.tab ? TABS.find((w) => w.urlTab === nav.tab) : null;
   return {
-    text: tabDef
+    text: t(tabDef
       ? {
         en: `Opening **${tabDef.label}** now. ${tabDef.what}\n\nAnything else — just ask!`,
         zhCN: `正在为你打开 **${tabDef.label}**。${tabDef.what}\n\n还有别的需要——尽管问！`,
       }
-      : { en: "Opening it for you now — one tap away! 👇", zhCN: "马上为你打开——就在下面！👇" },
+      : { en: "Opening it for you now — one tap away! 👇", zhCN: "马上为你打开——就在下面！👇" }),
     actions: [{ label: t({ en: "Go", zhCN: "前往" }), type: nav.type, tab: nav.tab, url: nav.url }],
   };
 }
@@ -596,12 +605,14 @@ function faqAnswer(faq, locale) {
 function topicAnswer(topic, locale) {
   const t = pick(locale);
   const tabDef = TABS.find((w) => w.urlTab === topic.tab);
-  const catText = topic.category ? ` **${topic.category}** inside` : "";
+  const catText = topic.category ? ` → **${topic.category}**` : "";
+  // Short and action-first: the user asked for a thing, the answer is the
+  // button that takes them there — not a paragraph about the tab.
   return {
-    text: {
-      en: `Great — that lives in the **${tabDef.label}** tab${catText}. I'll open it for you; the grid filters as you browse.`,
-      zhCN: `好嘞——这在 **${tabDef.label}** 板块里${topic.category ? `的 **${topic.category}** 分类` : ""}。我马上帮你打开，进去就能直接浏览。`,
-    },
+    text: t({
+      en: `Found it — that's in **${tabDef.label}**${catText}. Opening it for you now 👇`,
+      zhCN: `找到了——就在 **${tabDef.label}**${topic.category ? ` → **${topic.category}**` : ""}。马上为你打开 👇`,
+    }),
     actions: [{
       label: t(topic.category
         ? { en: `Open ${tabDef.label} → ${topic.category}`, zhCN: `打开${tabDef.label} → ${topic.category}` }
@@ -690,7 +701,17 @@ function isQuestion(raw) {
  * @param {string} raw user message
  * @param {string} locale "en" | "zhCN" | "sw"
  */
-export function answerQuery(raw, locale = "en") {
+/**
+ * Belt-and-braces: an answer's `text` must ALWAYS be a plain string before
+ * it reaches the widget. Bilingual {en, zhCN} objects are resolved here so
+ * a missed pick() can never render as "[object Object]" in the chat.
+ */
+function ensureTextAnswer(answer, locale) {
+  if (!answer || typeof answer.text === "string") return answer;
+  return { ...answer, text: pick(locale)(answer.text) };
+}
+
+function answerQueryRaw(raw, locale) {
   const t = pick(locale);
   if (!norm(raw)) return null;
 
@@ -713,6 +734,10 @@ export function answerQuery(raw, locale = "en") {
   };
 }
 
+export function answerQuery(raw, locale = "en") {
+  return ensureTextAnswer(answerQueryRaw(raw, locale), locale);
+}
+
 /**
  * Full assistant pipeline (async). Order matters:
  *
@@ -731,7 +756,7 @@ export function answerQuery(raw, locale = "en") {
  * @param {string} locale
  * @param {{search?: (q: string, opts: {locale: string, limit: number}) => Promise<any[]>}} [deps]
  */
-export async function resolveChat(raw, locale = "en", deps = {}) {
+async function resolveChatRaw(raw, locale = "en", deps = {}) {
   const t = pick(locale);
   const text = norm(raw);
   if (!text) return answerQuery(raw, locale);
@@ -789,6 +814,10 @@ export async function resolveChat(raw, locale = "en", deps = {}) {
     text: t(fb.text),
     chips: fb.chips ? (fb.chips[locale] || fb.chips.en).map(t) : undefined,
   };
+}
+
+export async function resolveChat(raw, locale = "en", deps = {}) {
+  return ensureTextAnswer(await resolveChatRaw(raw, locale, deps), locale);
 }
 
 export function getWelcome(locale = "en") {

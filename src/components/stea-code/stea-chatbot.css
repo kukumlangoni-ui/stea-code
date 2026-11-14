@@ -556,6 +556,22 @@
   box-shadow: 0 8px 20px rgba(47, 123, 250, 0.36);
 }
 
+/* Already-executed action: dimmed, disabled — the chat never stacks up
+ * with the same blue button being clicked over and over. */
+.sc-chat-action-btn-used,
+.sc-chat-action-btn-used:hover {
+  background: #eef2f7;
+  color: #64748b;
+  cursor: default;
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+
+.sc-chat-action-btn-used svg {
+  color: #16a34a;
+}
+
 .sc-chat-msg-chips {
   display: flex;
   flex-wrap: wrap;

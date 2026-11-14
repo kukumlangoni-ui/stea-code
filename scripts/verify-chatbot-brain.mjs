@@ -130,6 +130,56 @@ check(
   brief(nav)
 );
 
+/* ---------------- 5. answers must NEVER be "[object Object]" ----------- */
+/* Regression: navAnswer()/topicAnswer() used to leak bilingual
+ * {en, zhCN} objects as text, which rendered as "[object Object]". */
+
+const emptyDeps = { search: async () => [] };
+const failDeps = {
+  search: async () => { throw new Error("network down"); },
+};
+
+const pf = await resolveChat("i need portfolio", "en", emptyDeps);
+check(
+  "'i need portfolio' (no hits) → Templates → Portfolios action",
+  Array.isArray(pf.actions)
+    && pf.actions[0]?.type === "tab"
+    && pf.actions[0]?.tab === "layouts"
+    && pf.actions[0]?.category === "Portfolios"
+    && typeof pf.text === "string",
+  brief(pf)
+);
+
+const pfFail = await resolveChat("i need portfolio", "en", failDeps);
+check(
+  "'i need portfolio' (search throws) → still a topic action, string text",
+  Array.isArray(pfFail.actions) && pfFail.actions[0]?.tab === "layouts" && typeof pfFail.text === "string",
+  brief(pfFail)
+);
+
+const navTpl = await resolveChat("open templates", "en", emptyDeps);
+check(
+  "'open templates' → string text + working tab action",
+  typeof navTpl.text === "string" && navTpl.text.length > 0 && navTpl.actions?.[0]?.tab === "layouts",
+  brief(navTpl)
+);
+
+/* ---------------- 6. site buttons / links knowledge -------------------- */
+
+const sm = await ask("what buttons does this site have?");
+check(
+  "'what buttons does this site have?' → site map, no search",
+  /map of steacode|Tab bar/i.test(sm.text) && searchCalls.length === 0,
+  brief(sm)
+);
+
+const gcb = await ask("where is the Get Code button?");
+check(
+  "'where is the Get Code button?' → Copy Source Code steps, no search",
+  /Copy Source Code/i.test(gcb.text) && searchCalls.length === 0,
+  brief(gcb)
+);
+
 const passed = results.filter((r) => r.ok).length;
 console.log(`\n${passed}/${results.length} passed`);
 process.exit(passed === results.length ? 0 : 1);

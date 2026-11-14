@@ -13,8 +13,8 @@
 
 const API_BASE = "";
 
-const SEARCH_TIMEOUT_MS = 7000;
-const TRENDING_TIMEOUT_MS = 6000;
+const SEARCH_TIMEOUT_MS = 4500;
+const TRENDING_TIMEOUT_MS = 4500;
 
 const searchCache = new Map(); // key → { at, data }
 const SEARCH_TTL = 60_000; // 1 min in-memory

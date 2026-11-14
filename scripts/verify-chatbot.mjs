@@ -324,6 +324,64 @@ try {
   });
   check("replies in Chinese", /[\u4e00-\u9fff]/.test(zhReply), zhReply.slice(0, 40));
 
+  // ---- chips are one-shot: tapping one collapses that chip row ----
+  const welcomeHadChips = await page.evaluate(() => {
+    const first = document.querySelector(".sc-chat-msg-bot");
+    return Boolean(first?.querySelector(".sc-chat-msg-chips"));
+  });
+  if (welcomeHadChips) {
+    await page.click(".sc-chat-msg-chips .sc-chat-chip");
+    await page.waitForFunction(() => !document.querySelector(".sc-chat-typing"), { timeout: 12000 });
+    const welcomeChipsGone = await page.evaluate(() => {
+      const first = document.querySelector(".sc-chat-msg-bot");
+      return !first.querySelector(".sc-chat-msg-chips");
+    });
+    check("chip row collapses after a tap (no stacking)", welcomeChipsGone);
+  } else {
+    check("chip row collapses after a tap (no stacking)", false, "welcome chips missing");
+  }
+
+  // ---- action buttons: visible navigation + no re-click stacking ----
+  // "open kits" → nav answer with a "Go" action button. Clicking it MUST
+  // close the modal (so the user actually sees the tab change) — this used
+  // to navigate behind the open overlay, which read as a broken button.
+  await askAndAwait("open kits", 0);
+  const actionLabel = await page.evaluate(() => {
+    const msgs = [...document.querySelectorAll(".sc-chat-msg-bot")];
+    return msgs[msgs.length - 1]?.querySelector(".sc-chat-action-btn")?.textContent.trim() || "";
+  });
+  check("nav answer includes an action button", /go/i.test(actionLabel), actionLabel || "none");
+
+  await page.evaluate(() => {
+    const btns = [...document.querySelectorAll(".sc-chat-action-btn")];
+    btns[btns.length - 1].click();
+  });
+  await page.waitForFunction(() => !document.querySelector(".sc-chat-panel"), { timeout: 3000 });
+  await new Promise((r) => setTimeout(r, 400));
+  check(
+    "action button closes the modal and navigates to the tab",
+    page.url().includes("tab=kits"),
+    page.url().replace(BASE, "")
+  );
+
+  // Re-open: the executed button is disabled + marked "Opened ✓" so the
+  // conversation can't stack up with repeated clicks.
+  await page.click(".sc-chat-bubble");
+  await page.waitForSelector(".sc-chat-panel", { timeout: 5000 });
+  await new Promise((r) => setTimeout(r, 450));
+  const usedState = await page.evaluate(() => {
+    const btns = [...document.querySelectorAll(".sc-chat-action-btn")];
+    return {
+      total: btns.length,
+      used: btns.filter((b) => b.classList.contains("sc-chat-action-btn-used") && b.disabled).length,
+    };
+  });
+  check(
+    "executed action is disabled + marked as opened",
+    usedState.total >= 1 && usedState.used >= 1,
+    `${usedState.used}/${usedState.total} used`
+  );
+
   // Clicking a product card deep-links to the product route
   await askAndAwait("pricing table", 9);
   const card = await page.$(".sc-chat-card");
