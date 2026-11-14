@@ -11,6 +11,7 @@
 
 import { corsHeaders, isPreflight, preflightResponse } from "./cors";
 import { handleCatalog, handleProduct } from "./routes/catalog";
+import { handleChatSearch, handleChatTrending } from "./routes/chatbot";
 import { handleBlogList, handleBlogPost } from "./routes/blog";
 import { handlePreview, handleFreeContent, handleContent, handleProductPreviewCard, handleSalesPage, handleBookContent } from "./routes/content";
 import { handleEntitlementsMe, handlePurchases, handleProductAccess } from "./routes/entitlements";
@@ -217,6 +218,15 @@ export default {
 
       if (apiPath === "/stea-code/catalog" && method === "GET") {
         return handleCatalog(request, env, ctx);
+      }
+
+      // Chatbot: natural-language product search + dynamic trending prompts.
+      // Public, cached, no auth — fetched lazily by the assistant widget.
+      if (apiPath === "/stea-code/chat/search" && method === "GET") {
+        return handleChatSearch(request, env);
+      }
+      if (apiPath === "/stea-code/chat/trending" && method === "GET") {
+        return handleChatTrending(request, env);
       }
 
       const productMatch = apiPath.match(/^\/stea-code\/products\/([^/]+)$/);

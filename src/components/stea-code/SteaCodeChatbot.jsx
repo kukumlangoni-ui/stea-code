@@ -1,39 +1,41 @@
 /* ======================================================================
- * steacode Chatbot — floating assistant widget.
+ * steacode Chatbot — "Stea" floating assistant.
  *
- * Behavior:
- *   - Uses the user's custom icon (blue bubble with two eyes).
- *   - Floats and gently "hangs around" the app: idle bobbing + occasional
- *     drift to a new spot near the screen edges (pure CSS transition).
- *   - Fully draggable with pointer events; drag vs click distinguished by
- *     a movement threshold.
- *   - Click → opens the chat panel; bot powered by steaChatbotBrain.
- *   - Honors prefers-reduced-motion (no bob, no wander).
- *   - Position persisted in localStorage.
+ * Premium white UI (Intercom / Vercel AI style):
+ *   - white panel, subtle border + soft shadow, smooth open/close
+ *   - user bubbles light gray, bot bubbles white with a hairline border
+ *   - FAB: custom blue bubble icon on a white disc, soft blue shadow
+ *
+ * Brains:
+ *   - resolveChat() → site FAQ + navigation + live catalog search
+ *   - searchProducts() hits /api/stea-code/chat/search (lazy, cached)
+ *   - getTrendingPrompts() fills the chips with what's popular right now
+ *
+ * The widget never blocks page load: no fetch until the chat is opened or
+ * a message is sent.
  * =================================================================== */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useSteaCodeI18n } from "./useSteaCodeI18n.js";
-import { answerQuery, getWelcome, getSuggestions } from "../../services/steaChatbotBrain.js";
+import { resolveChat, getWelcome, getSuggestions } from "../../services/steaChatbotBrain.js";
+import { searchProducts, getTrendingPrompts } from "../../services/steaChatbotSearch.js";
 import "./stea-chatbot.css";
 
-const CHATBOT_ICON = "/stea-chatbot-icon.png?v=2";
+const CHATBOT_ICON = "/stea-chatbot-icon.png?v=3";
 const POS_KEY = "stea-code:chatbot-pos";
 const TEASER_KEY = "stea-code:chatbot-teaser-seen";
 
 const BUBBLE_SIZE = 62;
 const MARGIN = 16;
+const CLOSE_MS = 190;
 
 function clampPos(x, y) {
   const w = typeof window !== "undefined" ? window.innerWidth : 1024;
   const h = typeof window !== "undefined" ? window.innerHeight : 768;
   const maxX = Math.max(MARGIN, w - BUBBLE_SIZE - MARGIN);
   const maxY = Math.max(MARGIN, h - BUBBLE_SIZE - MARGIN);
-  return {
-    x: Math.min(Math.max(MARGIN, x), maxX),
-    y: Math.min(Math.max(MARGIN, y), maxY),
-  };
+  return { x: Math.min(Math.max(MARGIN, x), maxX), y: Math.min(Math.max(MARGIN, y), maxY) };
 }
 
 function defaultPos() {
@@ -51,7 +53,7 @@ function readStoredPos() {
   return null;
 }
 
-/** Render **bold** and `code` markdown-lite into spans. */
+/** Markdown-lite: **bold**, `code`, *italic*. */
 function renderRich(text) {
   const parts = [];
   const regex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g;
@@ -79,6 +81,27 @@ function renderMultiline(text) {
   ));
 }
 
+function ProductThumb({ product }) {
+  const [failed, setFailed] = useState(false);
+  const initial = (product.title || "?").trim().charAt(0).toUpperCase();
+  if (!product.thumb || failed) {
+    return (
+      <span className="sc-chat-card-thumb sc-chat-card-thumb-fallback" aria-hidden="true">
+        {initial}
+      </span>
+    );
+  }
+  return (
+    <img
+      className="sc-chat-card-thumb"
+      src={product.thumb}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 let msgUid = 0;
 
 export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
@@ -86,8 +109,33 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
   const locale = uiLocale === "zhCN" ? "zhCN" : "en";
   const t = useMemo(() => (v) => (v && typeof v === "object" ? (v[locale] || v.en || "") : v), [locale]);
 
-  /* ---------------- open state + messages ---------------- */
+  /* ---------------- open / mounted (for close animation) ---------------- */
+  const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
+  const closeTimerRef = useRef(null);
+
+  const openChat = useCallback(() => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setVisible(true);
+    // next frame so the open transition actually runs
+    window.requestAnimationFrame(() => setOpen(true));
+  }, []);
+
+  const closeChat = useCallback(() => {
+    setOpen(false);
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => setVisible(false), CLOSE_MS);
+  }, []);
+
+  const toggle = useCallback(() => {
+    if (open) closeChat();
+    else openChat();
+  }, [open, openChat, closeChat]);
+
+  /* ---------------- messages ---------------- */
   const [messages, setMessages] = useState([]);
   const [typing, setTyping] = useState(false);
   const [input, setInput] = useState("");
@@ -95,11 +143,13 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
   const listRef = useRef(null);
   const inputRef = useRef(null);
   const welcomeSentRef = useRef(false);
+  const welcomeIdRef = useRef(null);
+  const trendingLoadedRef = useRef(false);
 
   /* ---------------- position + drag ---------------- */
   const [pos, setPos] = useState(() => readStoredPos() || defaultPos());
   const [dragging, setDragging] = useState(false);
-  const dragState = useRef(null); // { startX, startY, origX, origY, moved }
+  const dragState = useRef(null);
   const openRef = useRef(open);
   openRef.current = open;
 
@@ -107,14 +157,17 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
     try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* ignore */ }
   }, [pos]);
 
-  // Clamp on resize (window could shrink, mobile rotate).
   useEffect(() => {
     const onResize = () => setPos((p) => clampPos(p.x, p.y));
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  /* ---------------- idle wander ("hanging around") ---------------- */
+  useEffect(() => () => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+  }, []);
+
+  /* ---------------- idle wander ---------------- */
   useEffect(() => {
     if (reduceMotion) return undefined;
     const WANDER_MS = 11000;
@@ -128,7 +181,6 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
         const h = window.innerHeight;
         const maxX = Math.max(MARGIN, w - BUBBLE_SIZE - MARGIN);
         const maxY = Math.max(MARGIN, h - BUBBLE_SIZE - MARGIN);
-        // Pick a new spot near the edges, at least 140px away.
         let nx = 0;
         let ny = 0;
         for (let i = 0; i < 12; i++) {
@@ -148,11 +200,11 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
     };
   }, [reduceMotion]);
 
-  /* ---------------- teaser bubble ---------------- */
+  /* ---------------- teaser ---------------- */
   useEffect(() => {
-    let shown = false;
-    try { shown = localStorage.getItem(TEASER_KEY) === "1"; } catch { /* ignore */ }
-    if (shown) return undefined;
+    let seen = false;
+    try { seen = localStorage.getItem(TEASER_KEY) === "1"; } catch { /* ignore */ }
+    if (seen) return undefined;
     const showTimer = window.setTimeout(() => setTeaserVisible(true), 4200);
     const hideTimer = window.setTimeout(() => setTeaserVisible(false), 11000);
     return () => {
@@ -169,13 +221,7 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
   /* ---------------- drag handlers ---------------- */
   const onPointerDown = useCallback((e) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
-    dragState.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: pos.x,
-      origY: pos.y,
-      moved: false,
-    };
+    dragState.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y, moved: false };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   }, [pos.x, pos.y]);
 
@@ -195,56 +241,82 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
     dragState.current = null;
     setDragging(false);
     if (ds && !ds.moved) {
-      // Treated as a click → toggle the chat.
       dismissTeaser();
-      setOpen((v) => !v);
+      toggle();
     }
-  }, []);
+  }, [toggle]);
 
   /* ---------------- chat core ---------------- */
-  const pushBot = useCallback((answer, delay = 480) => {
-    setTyping(true);
-    window.setTimeout(() => {
-      setTyping(false);
-      setMessages((prev) => [...prev, { id: ++msgUid, role: "bot", ...answer }]);
-    }, delay + Math.min(500, String(answer.text || "").length * 4));
-  }, []);
-
-  // Welcome message when opened the first time.
-  useEffect(() => {
-    if (!open || welcomeSentRef.current) return;
-    welcomeSentRef.current = true;
-    setMessages([{ id: ++msgUid, role: "bot", text: getWelcome(locale), chips: getSuggestions(locale) }]);
-  }, [open, locale]);
-
-  // Scroll to bottom on new messages / typing.
-  useEffect(() => {
+  const scrollToBottom = () => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, typing, open]);
+  };
 
-  // Focus input when opened.
+  // Welcome on first open + dynamic trending prompts (hidden until the chat
+  // is opened, so they never touch the page or the initial load).
+  useEffect(() => {
+    if (!open) return undefined;
+    if (!welcomeSentRef.current) {
+      welcomeSentRef.current = true;
+      const id = ++msgUid;
+      welcomeIdRef.current = id;
+      setMessages([{ id, role: "bot", text: getWelcome(locale), chips: getSuggestions(locale).slice(0, 4) }]);
+    }
+    let cancelled = false;
+    if (!trendingLoadedRef.current) {
+      trendingLoadedRef.current = true;
+      getTrendingPrompts(locale)
+        .then((prompts) => {
+          if (cancelled || !Array.isArray(prompts) || !prompts.length) return;
+          setMessages((prev) => prev.map((m) => (
+            m.id === welcomeIdRef.current ? { ...m, chips: prompts.map((p) => p.label) } : m
+          )));
+        })
+        .catch(() => { /* keep static chips */ });
+    }
+    return () => { cancelled = true; };
+  }, [open, locale]);
+
+  useEffect(() => { scrollToBottom(); }, [messages, typing, open]);
+
   useEffect(() => {
     if (open) window.setTimeout(() => inputRef.current?.focus(), 180);
   }, [open]);
 
   const runAction = useCallback((action) => {
     if (!action) return;
+    if (action.type === "product") closeChat();
     if (typeof onCommand === "function") onCommand(action);
-  }, [onCommand]);
+  }, [onCommand, closeChat]);
 
-  const send = useCallback((raw) => {
+  const send = useCallback(async (raw) => {
     const q = String(raw || "").trim();
     if (!q) return;
     setInput("");
     setTeaserVisible(false);
     setMessages((prev) => [...prev, { id: ++msgUid, role: "user", text: q }]);
-    // Reply in the language the user wrote: CJK input → Chinese, otherwise
-    // follow the UI locale (sw falls back to en, matching the app).
+    setTyping(true);
+
+    // Reply in the language the user writes (CJK → Chinese).
     const answerLocale = /[\u4e00-\u9fff]/.test(q) ? "zhCN" : locale;
-    const answer = answerQuery(q, answerLocale) || { text: getWelcome(answerLocale), chips: getSuggestions(answerLocale) };
-    pushBot(answer);
-  }, [locale, pushBot]);
+    const started = Date.now();
+
+    let answer;
+    try {
+      answer = await resolveChat(q, answerLocale, {
+        search: (query, opts) => searchProducts(query, opts),
+      });
+    } catch {
+      answer = { text: getWelcome(answerLocale), chips: getSuggestions(answerLocale) };
+    }
+
+    // Keep the typing indicator visible long enough to feel deliberate.
+    const wait = Math.max(0, 520 - (Date.now() - started));
+    window.setTimeout(() => {
+      setTyping(false);
+      setMessages((prev) => [...prev, { id: ++msgUid, role: "bot", ...answer }]);
+    }, wait);
+  }, [locale]);
 
   const onInputKey = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -253,45 +325,49 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
     }
   };
 
-  const suggestions = useMemo(() => getSuggestions(locale), [locale]);
-
   /* ---------------- panel placement ---------------- */
-  // Panel flips left/side so it never leaves the viewport.
-  const flipX = pos.x > (typeof window !== "undefined" ? window.innerWidth : 1024) / 2;
-  const flipY = pos.y > (typeof window !== "undefined" ? window.innerHeight : 768) / 2;
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+  const flipX = pos.x > vw / 2;
+  const flipY = pos.y > vh / 2;
   const panelStyle = flipX
     ? (flipY
-      ? { right: (typeof window !== "undefined" ? window.innerWidth : 1024) - pos.x - BUBBLE_SIZE + 4, bottom: (typeof window !== "undefined" ? window.innerHeight : 768) - pos.y + 10 }
-      : { right: (typeof window !== "undefined" ? window.innerWidth : 1024) - pos.x - BUBBLE_SIZE + 4, top: pos.y - 10 })
+      ? { right: vw - pos.x - BUBBLE_SIZE + 4, bottom: vh - pos.y + 10 }
+      : { right: vw - pos.x - BUBBLE_SIZE + 4, top: pos.y - 10 })
     : (flipY
-      ? { left: pos.x - 4, bottom: (typeof window !== "undefined" ? window.innerHeight : 768) - pos.y + 10 }
+      ? { left: pos.x - 4, bottom: vh - pos.y + 10 }
       : { left: pos.x - 4, top: pos.y - 10 });
 
   return (
     <div className={"sc-chat-root" + (open ? " sc-chat-open" : "")}>
-      {/* Chat panel */}
-      {open && (
+      {visible && (
         <div
-          className="sc-chat-panel"
+          className={"sc-chat-panel" + (open ? " sc-chat-panel-in" : " sc-chat-panel-out")}
           style={panelStyle}
           role="dialog"
           aria-label="steacode assistant"
+          aria-modal="false"
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <div className="sc-chat-head">
-            <img className="sc-chat-head-avatar" src={CHATBOT_ICON} alt="" />
+          <header className="sc-chat-head">
+            <span className="sc-chat-head-avatar-wrap">
+              <img className="sc-chat-head-avatar" src={CHATBOT_ICON} alt="" />
+            </span>
             <div className="sc-chat-head-text">
               <div className="sc-chat-head-name">Stea</div>
-              <div className="sc-chat-head-sub">{t({ en: "steacode assistant · online", zhCN: "steacode 助手 · 在线" })}</div>
+              <div className="sc-chat-head-sub">
+                <span className="sc-chat-status-dot" aria-hidden="true" />
+                {t({ en: "AI assistant · online", zhCN: "AI 助手 · 在线" })}
+              </div>
             </div>
             <button
               className="sc-chat-head-close"
-              onClick={() => setOpen(false)}
+              onClick={closeChat}
               aria-label={t({ en: "Close chat", zhCN: "关闭聊天" })}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
-          </div>
+          </header>
 
           <div className="sc-chat-list" ref={listRef}>
             {messages.map((m) => (
@@ -299,8 +375,40 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
                 {m.role === "bot" && (
                   <img className="sc-chat-msg-avatar" src={CHATBOT_ICON} alt="" />
                 )}
-                <div className="sc-chat-msg-bubble">
-                  <div className="sc-chat-msg-text">{renderMultiline(m.text)}</div>
+                <div className="sc-chat-msg-body">
+                  <div className="sc-chat-msg-bubble">
+                    <div className="sc-chat-msg-text">{renderMultiline(m.text)}</div>
+                  </div>
+
+                  {Array.isArray(m.products) && m.products.length > 0 && (
+                    <div className="sc-chat-products">
+                      {m.products.map((p) => (
+                        <button
+                          key={p.id || p.slug}
+                          className="sc-chat-card"
+                          onClick={() => runAction({ type: "product", slug: p.slug, id: p.id })}
+                        >
+                          <ProductThumb product={p} />
+                          <span className="sc-chat-card-body">
+                            <span className="sc-chat-card-title">{p.title}</span>
+                            <span className="sc-chat-card-meta">
+                              {p.category || p.tab}
+                              <span className="sc-chat-card-dot">·</span>
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" /></svg>
+                              {p.likes}
+                              <span className="sc-chat-card-dot">·</span>
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+                              {p.views}
+                            </span>
+                          </span>
+                          <span className="sc-chat-card-go" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   {Array.isArray(m.actions) && m.actions.length > 0 && (
                     <div className="sc-chat-msg-actions">
                       {m.actions.map((a, i) => (
@@ -311,6 +419,7 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
                       ))}
                     </div>
                   )}
+
                   {Array.isArray(m.chips) && m.chips.length > 0 && (
                     <div className="sc-chat-msg-chips">
                       {m.chips.map((c, i) => (
@@ -324,8 +433,10 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
             {typing && (
               <div className="sc-chat-msg sc-chat-msg-bot">
                 <img className="sc-chat-msg-avatar" src={CHATBOT_ICON} alt="" />
-                <div className="sc-chat-msg-bubble sc-chat-typing">
-                  <span /><span /><span />
+                <div className="sc-chat-msg-body">
+                  <div className="sc-chat-msg-bubble sc-chat-typing" aria-label={t({ en: "Stea is typing", zhCN: "Stea 正在输入" })}>
+                    <span /><span /><span />
+                  </div>
                 </div>
               </div>
             )}
@@ -338,8 +449,9 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onInputKey}
-              placeholder={t({ en: "Ask me anything about steacode…", zhCN: "关于 steacode 随便问我…" })}
+              placeholder={t({ en: "Ask for anything — “pricing section for SaaS”", zhCN: "随便问——“SaaS 定价表”" })}
               maxLength={500}
+              aria-label={t({ en: "Message Stea", zhCN: "给 Stea 发消息" })}
             />
             <button
               className="sc-chat-send"
@@ -347,24 +459,25 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
               disabled={!input.trim()}
               aria-label={t({ en: "Send", zhCN: "发送" })}
             >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></svg>
             </button>
+          </div>
+          <div className="sc-chat-footnote">
+            {t({ en: "Stea can search every product on steacode", zhCN: "Stea 可以搜索 steacode 上的所有产品" })}
           </div>
         </div>
       )}
 
-      {/* Teaser bubble */}
       {teaserVisible && !open && (
         <button
           className="sc-chat-teaser"
-          style={{ left: pos.x + BUBBLE_SIZE - 8, top: pos.y - 6 }}
-          onClick={() => { dismissTeaser(); setOpen(true); }}
+          style={{ left: pos.x + BUBBLE_SIZE - 8, top: pos.y - 4 }}
+          onClick={() => { dismissTeaser(); openChat(); }}
         >
           {t({ en: "Hi! Need a hand? 👋", zhCN: "嗨！需要帮忙吗？👋" })}
         </button>
       )}
 
-      {/* Floating bubble */}
       <button
         className={
           "sc-chat-bubble" +
@@ -376,7 +489,7 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen((v) => !v); } }}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}
         aria-label="Open steacode assistant"
         title="Stea — steacode assistant"
       >

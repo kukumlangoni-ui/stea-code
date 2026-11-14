@@ -365,8 +365,11 @@ function scoreKeywords(text, kws) {
   for (const kw of kws) {
     const k = norm(kw);
     if (!k) continue;
+    // CJK keywords carry a full word in 2 characters — weight them like a
+    // long latin keyword so "怎么搜索" matches instead of falling through.
+    const strong = k.length >= 4 || /[\u4e00-\u9fff]/.test(k);
     if (t === k) score += 6;
-    else if (t.includes(k)) score += k.length >= 4 ? 3 : 2;
+    else if (t.includes(k)) score += strong ? 3 : 2;
   }
   return score;
 }
@@ -377,6 +380,113 @@ function pick(locale) {
     if (typeof value === "string") return value;
     return value[locale] || value.en || Object.values(value)[0] || "";
   };
+}
+
+/* ------------------------- intent matchers --------------------------- */
+
+/** Strongest navigation command, if any. */
+function matchNav(raw) {
+  let best = null;
+  let bestScore = 0;
+  for (const nav of NAV_INTENTS) {
+    const s = scoreKeywords(raw, nav.kw);
+    if (s >= 3 && s > bestScore) {
+      best = nav;
+      bestScore = s;
+    }
+  }
+  const wantsNav = /open|go to|show|take me|打开|去|带我去|看看/.test(norm(raw));
+  return best && (wantsNav || bestScore >= 6) ? { nav: best, score: bestScore } : null;
+}
+
+/** Best FAQ entry, if any. */
+function matchFaq(raw) {
+  let best = null;
+  let bestScore = 0;
+  for (const faq of FAQ) {
+    const s = scoreKeywords(raw, faq.kw);
+    if (s > bestScore) {
+      best = faq;
+      bestScore = s;
+    }
+  }
+  return best && bestScore >= 3 ? { faq: best, score: bestScore } : null;
+}
+
+/** Best "find me X" topic route, if any. */
+function matchTopic(raw) {
+  let best = null;
+  let bestScore = 0;
+  for (const route of TOPIC_ROUTES) {
+    const s = scoreKeywords(raw, route.kw);
+    if (s > bestScore) {
+      best = route;
+      bestScore = s;
+    }
+  }
+  return best && bestScore >= 3 ? { topic: best, score: bestScore } : null;
+}
+
+function navAnswer(nav, locale) {
+  const t = pick(locale);
+  const tabDef = nav.tab ? TABS.find((w) => w.urlTab === nav.tab) : null;
+  return {
+    text: tabDef
+      ? {
+        en: `Opening **${tabDef.label}** now. ${tabDef.what}\n\nAnything else — just ask!`,
+        zhCN: `正在为你打开 **${tabDef.label}**。${tabDef.what}\n\n还有别的需要——尽管问！`,
+      }
+      : { en: "Opening it for you now — one tap away! 👇", zhCN: "马上为你打开——就在下面！👇" },
+    actions: [{ label: t({ en: "Go", zhCN: "前往" }), type: nav.type, tab: nav.tab, url: nav.url }],
+  };
+}
+
+function faqAnswer(faq, locale) {
+  const t = pick(locale);
+  const out = { text: t(faq.answer) };
+  if (faq.chips) out.chips = (faq.chips[locale] || faq.chips.en).map(t);
+  if (faq.actions) out.actions = faq.actions.map((a) => ({ ...a, label: t(a.label) }));
+  return out;
+}
+
+function topicAnswer(topic, locale) {
+  const t = pick(locale);
+  const tabDef = TABS.find((w) => w.urlTab === topic.tab);
+  const catText = topic.category ? ` **${topic.category}** inside` : "";
+  return {
+    text: {
+      en: `Great — that lives in the **${tabDef.label}** tab${catText}. I'll open it for you; the grid filters as you browse.`,
+      zhCN: `好嘞——这在 **${tabDef.label}** 板块里${topic.category ? `的 **${topic.category}** 分类` : ""}。我马上帮你打开，进去就能直接浏览。`,
+    },
+    actions: [{
+      label: t(topic.category
+        ? { en: `Open ${tabDef.label} → ${topic.category}`, zhCN: `打开${tabDef.label} → ${topic.category}` }
+        : { en: `Open ${tabDef.label}`, zhCN: `打开${tabDef.label}` }),
+      type: "tab",
+      tab: topic.tab,
+      category: topic.category || undefined,
+    }],
+  };
+}
+
+/** Wrap catalog hits into a chat answer with clickable product cards. */
+function productAnswer(products, query, locale) {
+  const top = products[0];
+  const n = products.length;
+  const text = locale === "zhCN"
+    ? (n === 1
+      ? `我找到了 **${top.title}**${top.category ? `（${top.category}）` : ""}——点开就能看预览和源码：`
+      : `为你找到 ${n} 个匹配“${query}”的产品——点任意一个直接打开：`)
+    : (n === 1
+      ? `I found **${top.title}**${top.category ? ` — ${top.category}` : ""}. Open it for the live preview and full source:`
+      : `Here are the ${n} closest matches for “${query}” — tap any one to open it:`);
+
+  const categories = [...new Set(products.map((p) => p.category).filter(Boolean))].slice(0, 2);
+  const chips = categories.length
+    ? categories.map((c) => (locale === "zhCN" ? `更多 ${c}` : `More ${c}`))
+    : undefined;
+
+  return { text, products, chips };
 }
 
 /* ------------------------- public brain API ------------------------- */
@@ -419,84 +529,83 @@ const FALLBACK = {
 };
 
 /**
- * Main entry: query the brain.
+ * Synchronous brain — answers site questions, navigation and topic routing
+ * without touching the network. Used for instant replies and as the base
+ * layer under resolveChat().
+ *
  * @param {string} raw user message
  * @param {string} locale "en" | "zhCN" | "sw"
- * @returns {{ text: string, chips?: string[], actions?: Array } | null}
  */
 export function answerQuery(raw, locale = "en") {
   const t = pick(locale);
+  if (!norm(raw)) return null;
+
+  const nav = matchNav(raw);
+  if (nav) return navAnswer(nav.nav, locale);
+
+  const faq = matchFaq(raw);
+  if (faq) return faqAnswer(faq.faq, locale);
+
+  const topic = matchTopic(raw);
+  if (topic) return topicAnswer(topic.topic, locale);
+
+  const fb = FALLBACK[locale] || FALLBACK.en;
+  return {
+    text: t(fb.text),
+    chips: fb.chips ? (fb.chips[locale] || fb.chips.en).map(t) : undefined,
+  };
+}
+
+/**
+ * Full assistant pipeline (async). Order matters:
+ *
+ *   1. explicit navigation ("open kits")     → instant, no network
+ *   2. confident site FAQ ("how do I copy")  → instant, no network
+ *   3. catalog search (natural language)     → product cards, deep links
+ *   4. topic routing ("pricing stuff")       → open the right tab
+ *   5. fallback with examples
+ *
+ * The catalog search is what turns "I need a pricing section for a SaaS"
+ * into real product cards. It only runs when the intent is *not* already
+ * answered by a FAQ, so the assistant stays instant for site questions.
+ *
+ * @param {string} raw
+ * @param {string} locale
+ * @param {{search?: (q: string, opts: {locale: string, limit: number}) => Promise<any[]>}} [deps]
+ */
+export async function resolveChat(raw, locale = "en", deps = {}) {
+  const t = pick(locale);
   const text = norm(raw);
-  if (!text) return null;
+  if (!text) return answerQuery(raw, locale);
 
-  /* 1. Explicit navigation commands ("open kits", 帮我打开图标) */
-  let bestNav = null;
-  let bestNavScore = 0;
-  for (const nav of NAV_INTENTS) {
-    const s = scoreKeywords(raw, nav.kw);
-    if (s >= 3 && s > bestNavScore) {
-      bestNav = nav;
-      bestNavScore = s;
-    }
-  }
-  const wantsNav = /open|go to|show|take me|打开|去|带我去|看看/.test(text);
-  if (bestNav && (wantsNav || bestNavScore >= 6)) {
-    const tabDef = bestNav.tab ? TABS.find((w) => w.urlTab === bestNav.tab) : null;
-    return {
-      text: tabDef
-        ? { en: `Opening **${tabDef.label}** now. ${tabDef.what}\n\nAnything else — just ask!`, zhCN: `正在为你打开 **${tabDef.label}**。${tabDef.what}\n\n还有别的需要——尽管问！` }
-        : { en: "Opening it for you now — one tap away! 👇", zhCN: "马上为你打开——就在下面！👇" },
-      actions: [{ label: t({ en: "Go", zhCN: "前往" }), type: bestNav.type, tab: bestNav.tab, url: bestNav.url }],
-    };
-  }
+  /* 1. Navigation commands are unambiguous — never cost a request. */
+  const nav = matchNav(raw);
+  if (nav && nav.score >= 5) return navAnswer(nav.nav, locale);
 
-  /* 2. FAQ intents */
-  let best = null;
-  let bestScore = 0;
-  for (const faq of FAQ) {
-    const s = scoreKeywords(raw, faq.kw);
-    if (s > bestScore) {
-      best = faq;
-      bestScore = s;
-    }
-  }
-  if (best && bestScore >= 3) {
-    const out = { text: t(best.answer) };
-    if (best.chips) out.chips = (best.chips[locale] || best.chips.en).map(t);
-    if (best.actions) out.actions = best.actions.map((a) => ({ ...a, label: t(a.label) }));
-    return out;
+  /* 2. Site questions that we can answer better than a product search.
+   *    Strong FAQ hits (multiple keywords, or a greeting/thanks) win. */
+  const faq = matchFaq(raw);
+  if (faq && (faq.score >= 5 || nav)) return faqAnswer(faq.faq, locale);
+
+  /* 3. Catalog search over the live product database. */
+  const search = deps.search;
+  if (search) {
+    try {
+      const products = await search(raw, { locale, limit: 6 });
+      if (Array.isArray(products) && products.length) {
+        return productAnswer(products, String(raw).trim().slice(0, 60), locale);
+      }
+    } catch { /* fall through to the offline layers */ }
   }
 
-  /* 3. Topic routing ("find me a card component") */
-  let topic = null;
-  let topicScore = 0;
-  for (const route of TOPIC_ROUTES) {
-    const s = scoreKeywords(raw, route.kw);
-    if (s > topicScore) {
-      topic = route;
-      topicScore = s;
-    }
-  }
-  if (topic && topicScore >= 3) {
-    const tabDef = TABS.find((w) => w.urlTab === topic.tab);
-    const catText = topic.category ? ` **${topic.category}** inside` : "";
-    return {
-      text: {
-        en: `Great — that lives in the **${tabDef.label}** tab${catText}. I'll open it for you; the grid filters as you browse.`,
-        zhCN: `好嘞——这在 **${tabDef.label}** 板块里${topic.category ? `的 **${topic.category}** 分类` : ""}。我马上帮你打开，进去就能直接浏览。`,
-      },
-      actions: [{
-        label: t(topic.category
-          ? { en: `Open ${tabDef.label} → ${topic.category}`, zhCN: `打开${tabDef.label} → ${topic.category}` }
-          : { en: `Open ${tabDef.label}`, zhCN: `打开${tabDef.label}` }),
-        type: "tab",
-        tab: topic.tab,
-        category: topic.category || undefined,
-      }],
-    };
-  }
+  /* 4. Weaker FAQ hit still beats guessing. */
+  if (faq) return faqAnswer(faq.faq, locale);
 
-  /* 4. Fallback */
+  /* 5. Topic routing → open the right tab. */
+  const topic = matchTopic(raw);
+  if (topic) return topicAnswer(topic.topic, locale);
+
+  /* 6. Fallback. */
   const fb = FALLBACK[locale] || FALLBACK.en;
   return {
     text: t(fb.text),

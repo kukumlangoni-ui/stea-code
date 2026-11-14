@@ -268,6 +268,9 @@ export default function App() {
                       } else if (action.type === "url" && action.url) {
                         navigate(action.url);
                         window.setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 0);
+                      } else if (action.type === "product" && (action.slug || action.id)) {
+                        // Product cards in the chat deep-link to the product modal.
+                        navigate(`/products/${encodeURIComponent(action.slug || action.id)}`);
                       } else if (action.type === "search") {
                         // Ensure the homepage (with its hero search) is mounted,
                         // then let HomeV2 focus + prefill the search box.
