@@ -60,6 +60,7 @@ import {
   getSteaCodeFavorites,
 } from "../../services/steaCodeCommerce.js";
 import { copyImageToClipboard, downloadImageFile } from "../../utils/downloadImage.js";
+import { buildProductArticle } from "../../services/productArticle.js";
 import { trackUserEvent } from "../../services/analytics.js";
 import SteaCodeFooter from "../../components/stea-code/SteaCodeFooter.jsx";
 import SponsoredCard from "../../components/stea-code/SponsoredCard.jsx";
@@ -2319,6 +2320,16 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                 <div className="sc-hero-content">
                 <h1 className="sc-hero-title"><strong>Code faster.</strong><span className="sc-hero-title-accent">Build better.</span></h1>
                 <p className="sc-home-hero-subtitle">{tLocal(COPY.sub)}</p>
+                {/* Text-rich intro — real prose Google and visitors read first */}
+                <p className="sc-home-hero-intro">
+                  SteaCode is a free marketplace of 387+ premium React and
+                  Tailwind CSS components, templates, and full kits — buttons,
+                  cards, pricing tables, hero sections, dashboards, and
+                  interactive ebooks. Preview any piece live, copy the source
+                  code with one click, and paste it straight into your project.
+                  Everything is free for personal and commercial use, curated
+                  by developers, and served fast on the edge worldwide.
+                </p>
                 <form className="sc-market-search" onSubmit={submit} role="search">
                   <Search size={18} aria-hidden="true" />
                   <input
@@ -4448,6 +4459,9 @@ function ProductDetail({
     product.shortDescription ||
     "";
 
+  // Long-form "About this component" article (see productArticle.js).
+  const productArticle = useMemo(() => buildProductArticle(product), [product]);
+
   const craftNote =
     tLocal(label(product, "craftNoteEn", "craftNoteZh")) ||
     product.craftNoteEn ||
@@ -5200,6 +5214,19 @@ function ProductDetail({
           <p className="sc-product-detail-description">
             {description}
           </p>
+
+          {/* "About this component" — 200+ words of real per-product prose.
+              Google AdSense rejected the site for low-value text content;
+              this section gives every product page substantial, crawlable
+              writing that actually explains the component. */}
+          {productArticle.paragraphs.length > 0 && (
+            <div className="sc-product-article">
+              <h3 className="sc-product-article-heading">{productArticle.heading}</h3>
+              {productArticle.paragraphs.map((para, i) => (
+                <p key={i} className="sc-product-article-para">{para}</p>
+              ))}
+            </div>
+          )}
 
           {craftNote && (!isPremium || hasAccess) && (
             <div className="sc-product-craft-note">

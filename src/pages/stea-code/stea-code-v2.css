@@ -23034,3 +23034,38 @@ header nav a:hover {
   overflow: hidden;
   visibility: hidden;
 }
+
+/* ── "About this component" article (AdSense content quality) ───────── */
+.sc-product-article {
+  margin-top: 18px !important;
+  padding: 18px 20px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e5e9f0 !important;
+  border-radius: 14px !important;
+  max-width: 60ch !important;
+}
+.sc-product-article-heading {
+  margin: 0 0 10px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  letter-spacing: .01em !important;
+}
+.sc-product-article-para {
+  margin: 0 0 12px !important;
+  font-size: 15px !important;
+  line-height: 1.68 !important;
+  color: #3b4656 !important;
+}
+.sc-product-article-para:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* ── Homepage hero SEO intro paragraph ──────────────────────────────── */
+.sc-home-hero-intro {
+  margin: 10px 0 0 !important;
+  max-width: 58ch !important;
+  font-size: 14.5px !important;
+  line-height: 1.66 !important;
+  color: rgba(100, 116, 139, 0.95) !important;
+}
