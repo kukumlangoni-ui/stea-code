@@ -59,7 +59,7 @@ import {
   toggleSteaCodeFavorite,
   getSteaCodeFavorites,
 } from "../../services/steaCodeCommerce.js";
-import { copyImageToClipboard, downloadImageFile } from "../../utils/downloadImage.js";
+import { copyImageToClipboard, downloadImageFile, fetchImageBlob } from "../../utils/downloadImage.js";
 import { buildProductArticle } from "../../services/productArticle.js";
 import { trackUserEvent } from "../../services/analytics.js";
 import SteaCodeFooter from "../../components/stea-code/SteaCodeFooter.jsx";
@@ -4071,7 +4071,13 @@ function ProductDetail({
   const [copied, setCopied] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [imageDownloaded, setImageDownloaded] = useState(false);
-  const [imageDownloading, setImageDownloading] = useState(false);
+  // Independent busy flags — Copy Image and Download Image are separate
+  // buttons: clicking one must NEVER show "Working…" on the other.
+  const [copyImageBusy, setCopyImageBusy] = useState(false);
+  // Download is near-instant, so its busy flag only guards double-clicks
+  // and is never rendered as a loading label — the user just gets the
+  // "Image saved to your downloads!" notification.
+  const [downloadImageBusy, setDownloadImageBusy] = useState(false);
   // Separate flag for the explicit "Download Image" button so its "Saved ✓"
   // state never changes the Copy Image button's label.
   const [imageSavedDownload, setImageSavedDownload] = useState(false);
@@ -4717,6 +4723,10 @@ function ProductDetail({
   // download because the browser blocked the async clipboard write. Used to
   // pick the right toast ("Image Copied!" vs "Image saved to downloads!").
   const [copyImageFellBack, setCopyImageFellBack] = useState(false);
+  // Warm cache of the raw image bytes: after the first successful copy the
+  // blob stays in memory, so the NEXT "Copy Image" click writes to the
+  // clipboard instantly with zero network wait.
+  const imageBlobCacheRef = useRef({ url: "", raw: null });
 
   const handleCopyImageSuccess = useCallback((fellBack = false) => {
     setImageDownloaded(true);
@@ -4751,9 +4761,20 @@ function ProductDetail({
       return;
     }
     const baseName = product?.titleEn || product?.title || product?.slug || "steacode-image";
-    setImageDownloading(true);
+    setCopyImageBusy(true);
     try {
-      await copyImageToClipboard(imageUrl);
+      const cached = imageBlobCacheRef.current;
+      if (cached.url === imageUrl && cached.raw) {
+        // Cache hit — bytes are already in memory, clipboard write is instant.
+        await copyImageToClipboard(imageUrl, cached.raw);
+      } else {
+        // Cache miss — copyImageToClipboard starts the fetch synchronously
+        // (keeps Safari's user gesture alive), then warms the cache below.
+        await copyImageToClipboard(imageUrl);
+        fetchImageBlob(imageUrl)
+          .then((raw) => { imageBlobCacheRef.current = { url: imageUrl, raw }; })
+          .catch(() => {});
+      }
       handleCopyImageSuccess(false);
     } catch (err) {
       // Clipboard blocked (cross-origin R2, permissions, or missing API).
@@ -4771,7 +4792,7 @@ function ProductDetail({
         setTimeout(() => setToast(null), 3600);
       }
     } finally {
-      setImageDownloading(false);
+      setCopyImageBusy(false);
     }
   }, [product, handleCopyImageSuccess]);
 
@@ -4805,7 +4826,10 @@ function ProductDetail({
     }
     const user = currentUser;
     const baseName = product?.titleEn || product?.title || product?.slug || "steacode-image";
-    setImageDownloading(true);
+    // No "Working…" label here on purpose: the save is near-instant, so the
+    // user should go straight to the "Image saved to your downloads!" toast.
+    // The flag only swallows accidental double-clicks mid-fetch.
+    setDownloadImageBusy(true);
     try {
       await downloadImageFile(imageUrl, baseName);
       setImageSavedDownload(true);
@@ -4826,7 +4850,7 @@ function ProductDetail({
       });
       setTimeout(() => setToast(null), 3600);
     } finally {
-      setImageDownloading(false);
+      setDownloadImageBusy(false);
     }
   }, [currentUser, isFree, hasAccess, onOpenUnlockModal, product, setToast]);
 
@@ -5416,7 +5440,7 @@ function ProductDetail({
                   type="button"
                   className={`sc-detail-action sc-detail-action--image ${imageDownloaded ? 'is-copied' : ''}`}
                   onClick={handleCopyImageClick}
-                  disabled={imageDownloading}
+                  disabled={copyImageBusy}
                 >
                   <span className="sc-detail-action-icon" aria-hidden="true">
                     {(!isFree && !hasAccess) ? (
@@ -5432,8 +5456,8 @@ function ProductDetail({
                   <span className="sc-detail-action-label">
                     {(!isFree && !hasAccess)
                       ? `Unlock for $${productPrice.toFixed(2)}`
-                      : imageDownloading
-                      ? 'Working…'
+                      : copyImageBusy
+                      ? 'Copying…'
                       : imageDownloaded && copyImageFellBack
                       ? 'Saved to Downloads!'
                       : imageDownloaded ? 'Image Copied!' : 'Copy Image'}
@@ -5444,7 +5468,7 @@ function ProductDetail({
                   type="button"
                   className={`sc-detail-action sc-detail-action--download ${imageSavedDownload ? 'is-copied' : ''}`}
                   onClick={handleDownloadImageClick}
-                  disabled={imageDownloading}
+                  disabled={downloadImageBusy}
                 >
                   <span className="sc-detail-action-icon" aria-hidden="true">
                     {(!isFree && !hasAccess) ? (
@@ -5464,8 +5488,6 @@ function ProductDetail({
                   <span className="sc-detail-action-label">
                     {(!isFree && !hasAccess)
                       ? `Unlock for $${productPrice.toFixed(2)}`
-                      : imageDownloading
-                      ? 'Working…'
                       : imageSavedDownload
                       ? 'Saved ✓'
                       : 'Download Image'}

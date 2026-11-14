@@ -121,13 +121,32 @@ async function execCommandCopyBlob(blob) {
 }
 
 /**
+ * Fetch the raw image bytes as a Blob. Exported so callers can warm a cache:
+ * the SECOND copy/download of the same image then needs zero network time.
+ * @returns {Promise<Blob>}
+ */
+export async function fetchImageBlob(imageUrl) {
+  const response = await fetch(imageUrl, {
+    credentials: "same-origin",
+    redirect: "follow",
+    mode: "cors",
+  });
+  if (!response.ok) throw new Error(`FETCH_FAILED ${response.status}`);
+  return response.blob();
+}
+
+/**
  * Copy an image to the system clipboard as PNG.
  *
  * @param {string} imageUrl - full URL or same-origin media path to the image.
+ * @param {Blob} [prefetchedBlob] - optional already-fetched bytes. When given,
+ *   no network request happens at all — the clipboard write starts instantly
+ *   (useful for repeat clicks). When omitted the fetch starts synchronously
+ *   inside this call, which keeps Safari's user-gesture chain alive.
  * @returns {Promise<string>} the MIME type that was copied (always image/png).
  * @throws {Error} when the image can't be fetched or the clipboard is blocked.
  */
-export function copyImageToClipboard(imageUrl) {
+export function copyImageToClipboard(imageUrl, prefetchedBlob) {
   if (!imageUrl || typeof imageUrl !== "string") {
     return Promise.reject(new Error("No image URL provided"));
   }
@@ -135,16 +154,9 @@ export function copyImageToClipboard(imageUrl) {
   // Start the fetch NOW (still inside the user gesture) and convert to PNG.
   // Safari requires the ClipboardItem to be built synchronously with this
   // promise — awaiting anything before the write loses the permission.
-  const pngPromise = fetch(imageUrl, {
-    credentials: "same-origin",
-    redirect: "follow",
-    mode: "cors",
-  })
-    .then((response) => {
-      if (!response.ok) throw new Error(`FETCH_FAILED ${response.status}`);
-      return response.blob();
-    })
-    .then((raw) => toPngBlob(raw));
+  const pngPromise = prefetchedBlob
+    ? Promise.resolve(toPngBlob(prefetchedBlob))
+    : fetchImageBlob(imageUrl).then((raw) => toPngBlob(raw));
 
   const asyncClipboardReady =
     typeof ClipboardItem !== "undefined" &&
@@ -184,14 +196,7 @@ export async function downloadImageFile(imageUrl, baseName) {
   let objectUrl = null;
 
   try {
-    const response = await fetch(imageUrl, {
-      credentials: "same-origin",
-      redirect: "follow",
-      mode: "cors",
-    });
-    if (!response.ok) throw new Error(`FETCH_FAILED ${response.status}`);
-
-    const blob = await response.blob();
+    const blob = await fetchImageBlob(imageUrl);
     const extension =
       MIME_EXT[blob.type] || extensionFromUrl(imageUrl) || "png";
     const fileName = `${base}.${extension}`;
