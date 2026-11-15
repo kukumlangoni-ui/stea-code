@@ -77,14 +77,14 @@ const DESIGN_NOTES = [
 
 const HOW_TO = [
   "Using it takes under a minute: open the product page, hit Copy Source Code, and paste the snippet into any React component in your project. If your app already runs Tailwind CSS there is nothing else to configure — every class the component uses is standard utility markup. You can then rename classes, swap the palette, or extract sub-components as your design demands.",
-  "To get the code, sign in with just an email address, press the Copy Source Code button, and paste the result into your codebase. The snippet is self-contained: no hidden dependencies, no private npm packages, no external CSS imports beyond Tailwind itself. Most developers customize the copy, colors, and rounded corners within their first five minutes.",
+  "To get the code, press the Copy Source Code button and paste the result straight into your codebase — no account needed, no email wall. The snippet is self-contained: no hidden dependencies, no private npm packages, no external CSS imports beyond Tailwind itself. Most developers customize the copy, colors, and rounded corners within their first five minutes.",
   "The fastest path is the one-click flow: click Get Code on this page, paste the component into your React tree, and preview it live. Because the styles are Tailwind utilities, overriding anything is as simple as editing the class list — change a font weight, adjust a gradient, or replace the icon set without touching a stylesheet.",
 ];
 
 const CLOSERS = [
   "SteaCode exists because great interface work should not be locked behind subscriptions. Every component on the platform — thousands of buttons, cards, heroes, dashboards, and full kits — is free to copy and use in personal and commercial projects. The catalog is maintained by Isaya Hans Masika, a developer building the resource he wished existed as a student: premium-quality code, zero paywalls.",
   "All SteaCode components are free to use, including in commercial client work — no attribution required and no license keys to manage. The library is curated by Isaya Hans Masika, who built SteaCode to give every developer the same head start that premium design teams enjoy. New components and full kits are added to the marketplace regularly.",
-  "Like everything on SteaCode, this component is free — no trial, no watermark, no forced sign-up wall beyond a quick email check to copy source code. It sits inside a catalog of hundreds of React and Tailwind patterns curated by Isaya Hans Masika, so once this one lands in your project, the matching cards, heroes, and forms are one search away.",
+  "Like everything on SteaCode, this component is free — no trial, no watermark, no sign-up wall of any kind. It sits inside a catalog of hundreds of React and Tailwind patterns curated by Isaya Hans Masika, so once this one lands in your project, the matching cards, heroes, and forms are one search away.",
 ];
 
 const PAIRINGS = [

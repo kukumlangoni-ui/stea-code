@@ -23035,37 +23035,86 @@ header nav a:hover {
   visibility: hidden;
 }
 
-/* ── "About this component" article (AdSense content quality) ───────── */
+/* ── "About this component" article (AdSense content quality) ─────────
+   Full-width premium card: gold accent spine, magazine-style 2-column
+   prose on wide screens so it fills the info sheet instead of leaving
+   a narrow strip with dead space on the right. */
 .sc-product-article {
-  margin-top: 18px !important;
-  padding: 18px 20px !important;
-  background: #f8fafc !important;
+  margin-top: 26px !important;
+  padding: 24px 28px 26px !important;
+  background: linear-gradient(180deg, #fbfcfe 0%, #f6f8fb 100%) !important;
   border: 1px solid #e5e9f0 !important;
-  border-radius: 14px !important;
-  max-width: 60ch !important;
+  border-radius: 18px !important;
+  max-width: none !important;
+  position: relative !important;
+  overflow: hidden !important;
+  box-shadow: 0 1px 2px rgba(15, 18, 27, 0.04), 0 8px 28px rgba(15, 18, 27, 0.05) !important;
+}
+.sc-product-article::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 3px !important;
+  background: linear-gradient(90deg, #f5a623 0%, #f97316 45%, rgba(249, 115, 22, 0) 90%) !important;
+  border-radius: 18px 18px 0 0 !important;
 }
 .sc-product-article-heading {
-  margin: 0 0 10px !important;
-  font-size: 15px !important;
-  font-weight: 700 !important;
-  color: #0f172a !important;
-  letter-spacing: .01em !important;
+  margin: 0 0 16px !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  color: #0b0f1a !important;
+  letter-spacing: -.01em !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+.sc-product-article-heading::before {
+  content: "" !important;
+  flex: none !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: #f5a623 !important;
+  box-shadow: 0 0 0 4px rgba(245, 166, 35, 0.16) !important;
+}
+.sc-product-article-body {
+  max-width: none !important;
+}
+/* Magazine columns on wide screens: prose fills the sheet edge-to-edge */
+@media (min-width: 860px) {
+  .sc-product-article-body {
+    column-count: 2 !important;
+    column-gap: 44px !important;
+    column-rule: 1px solid rgba(15, 18, 27, 0.07) !important;
+  }
 }
 .sc-product-article-para {
-  margin: 0 0 12px !important;
+  margin: 0 0 13px !important;
   font-size: 15px !important;
-  line-height: 1.68 !important;
+  line-height: 1.7 !important;
   color: #3b4656 !important;
+  break-inside: avoid !important;
 }
 .sc-product-article-para:last-child {
   margin-bottom: 0 !important;
 }
 
-/* ── Homepage hero SEO intro paragraph ──────────────────────────────── */
+/* ── Homepage hero SEO intro paragraph ────────────────────────────────
+   Styled as a refined glass accent card so the prose reads as a
+   deliberate design element, not a bare text blob. */
 .sc-home-hero-intro {
-  margin: 10px 0 0 !important;
-  max-width: 58ch !important;
+  margin: 16px 0 0 !important;
+  max-width: 64ch !important;
   font-size: 14.5px !important;
-  line-height: 1.66 !important;
-  color: rgba(100, 116, 139, 0.95) !important;
+  line-height: 1.7 !important;
+  color: rgba(71, 85, 105, 0.95) !important;
+  padding: 14px 18px !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+  border: 1px solid rgba(15, 23, 42, 0.07) !important;
+  border-left: 3px solid #f5a623 !important;
+  border-radius: 12px !important;
+  backdrop-filter: blur(8px) !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05) !important;
 }

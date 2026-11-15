@@ -4728,6 +4728,23 @@ function ProductDetail({
   // clipboard instantly with zero network wait.
   const imageBlobCacheRef = useRef({ url: "", raw: null });
 
+  // Pre-warm the cache as soon as the detail view opens (background fetch).
+  // By the time the user clicks Copy Image the bytes are already in memory,
+  // so the very FIRST copy is instant too — no "Working…" spinner wait.
+  const detailImageUrl = getProductImageUrl(product);
+  useEffect(() => {
+    if (!detailImageUrl) return;
+    const cached = imageBlobCacheRef.current;
+    if (cached.url === detailImageUrl && cached.raw) return;
+    let alive = true;
+    fetchImageBlob(detailImageUrl)
+      .then((raw) => {
+        if (alive) imageBlobCacheRef.current = { url: detailImageUrl, raw };
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [detailImageUrl]);
+
   const handleCopyImageSuccess = useCallback((fellBack = false) => {
     setImageDownloaded(true);
     setCopyImageFellBack(fellBack);
@@ -5246,9 +5263,11 @@ function ProductDetail({
           {productArticle.paragraphs.length > 0 && (
             <div className="sc-product-article">
               <h3 className="sc-product-article-heading">{productArticle.heading}</h3>
-              {productArticle.paragraphs.map((para, i) => (
-                <p key={i} className="sc-product-article-para">{para}</p>
-              ))}
+              <div className="sc-product-article-body">
+                {productArticle.paragraphs.map((para, i) => (
+                  <p key={i} className="sc-product-article-para">{para}</p>
+                ))}
+              </div>
             </div>
           )}
 
