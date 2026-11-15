@@ -648,16 +648,6 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
         </div>
       )}
 
-      {teaserVisible && !open && (
-        <button
-          className="sc-chat-teaser"
-          style={teaserStyle}
-          onClick={() => { dismissTeaser(); openChat(); }}
-        >
-          {t({ en: "Hi! Need a hand? 👋", zhCN: "嗨！需要帮忙吗？👋" })}
-        </button>
-      )}
-
       <button
         className={
           "sc-chat-bubble" +

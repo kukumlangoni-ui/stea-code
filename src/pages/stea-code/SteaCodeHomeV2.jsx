@@ -1041,37 +1041,99 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Hero v4 — cursor parallax: tracks normalized cursor position (-0.5..0.5)
-  // inside the hero as CSS vars (--nx/--ny). Language tiles + card stack use
-  // them to drift/tilt with the mouse, springing back on leave. Skipped for
+  // Hero v4 — cursor physics: moving the cursor through the hero THROWS the
+  // language stickers away from the pointer; they wobble and spring back home
+  // (spring + damping), and scale up slightly as the cursor approaches.
+  // Also feeds --nx/--ny for the card-stack 3D tilt. Skipped for
   // prefers-reduced-motion.
   const heroV4Ref = useRef(null);
   useEffect(() => {
     const el = heroV4Ref.current;
     if (!el) return undefined;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
+
+    const tiles = Array.from(el.querySelectorAll(".sc-v4-tile"));
+    const state = tiles.map((t) => ({
+      el: t, baseCX: 0, baseCY: 0, x: 0, y: 0, vx: 0, vy: 0, rot: 0, sc: 1,
+    }));
+    const measure = () => {
+      const hr = el.getBoundingClientRect();
+      for (const s of state) {
+        const r = s.el.getBoundingClientRect();
+        s.baseCX = r.left - hr.left + r.width / 2 - s.x;
+        s.baseCY = r.top - hr.top + r.height / 2 - s.y;
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+
+    let mx = -1e5;
+    let my = -1e5;
     let raf = 0;
+    const RADIUS = 210;   // px — sticker influence radius around the cursor
+    const FORCE = 34;     // impulse strength per frame inside the radius
+    const MAX_DRIFT = 190; // px — how far a sticker may travel from home
+
+    const tick = () => {
+      raf = 0;
+      let energy = 0;
+      for (const s of state) {
+        const cx = s.baseCX + s.x;
+        const cy = s.baseCY + s.y;
+        const dx = cx - mx;
+        const dy = cy - my;
+        const d = Math.hypot(dx, dy);
+        let targetScale = 1;
+        if (d < RADIUS && d > 0.5) {
+          const prox = 1 - d / RADIUS;
+          const f = FORCE * prox;
+          s.vx += (dx / d) * f;
+          s.vy += (dy / d) * f;
+          targetScale = 1 + 0.16 * prox;
+        }
+        s.sc += (targetScale - s.sc) * 0.18;
+        // spring home + damping
+        s.vx += -s.x * 0.04;
+        s.vy += -s.y * 0.04;
+        s.vx *= 0.9;
+        s.vy *= 0.9;
+        s.x += s.vx;
+        s.y += s.vy;
+        if (s.x > MAX_DRIFT) { s.x = MAX_DRIFT; s.vx *= -0.4; }
+        if (s.x < -MAX_DRIFT) { s.x = -MAX_DRIFT; s.vx *= -0.4; }
+        if (s.y > MAX_DRIFT) { s.y = MAX_DRIFT; s.vy *= -0.4; }
+        if (s.y < -MAX_DRIFT) { s.y = -MAX_DRIFT; s.vy *= -0.4; }
+        // wobble rotation follows horizontal velocity
+        s.rot += s.vx * 0.5 - s.rot * 0.08;
+        s.el.style.transform =
+          `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0) ` +
+          `rotate(calc(var(--rot, 0deg) + ${s.rot.toFixed(2)}deg)) ` +
+          `scale(${s.sc.toFixed(3)})`;
+        energy += Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.sc - 1);
+      }
+      if (energy > 0.5) raf = requestAnimationFrame(tick);
+    };
     const onMove = (e) => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const r = el.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        const nx = (e.clientX - r.left) / r.width - 0.5;
-        const ny = (e.clientY - r.top) / r.height - 0.5;
-        el.style.setProperty("--nx", nx.toFixed(4));
-        el.style.setProperty("--ny", ny.toFixed(4));
-      });
+      const hr = el.getBoundingClientRect();
+      mx = e.clientX - hr.left;
+      my = e.clientY - hr.top;
+      el.style.setProperty("--nx", (mx / hr.width - 0.5).toFixed(4));
+      el.style.setProperty("--ny", (my / hr.height - 0.5).toFixed(4));
+      if (!raf) raf = requestAnimationFrame(tick);
     };
     const onLeave = () => {
+      mx = -1e5;
+      my = -1e5;
       el.style.setProperty("--nx", "0");
       el.style.setProperty("--ny", "0");
+      if (!raf) raf = requestAnimationFrame(tick);
     };
     el.addEventListener("mousemove", onMove, { passive: true });
     el.addEventListener("mouseleave", onLeave, { passive: true });
     return () => {
       el.removeEventListener("mousemove", onMove);
       el.removeEventListener("mouseleave", onLeave);
+      window.removeEventListener("resize", measure);
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);
@@ -2365,7 +2427,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                     <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" />
                   </svg>
                 </span>
-                <span className="sc-v4-tile t2" style={{ "--depth": -1.1, "--rot": "7deg" }}>
+                <span className="sc-v4-tile dark t2" style={{ "--depth": -1.1, "--rot": "7deg" }}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round">
                     <path d="M3 9c2.5-3.4 5-3.4 7.5 0s5 3.4 7.5 0" />
                     <path d="M3 15c2.5-3.4 5-3.4 7.5 0s5 3.4 7.5 0" />
@@ -2389,18 +2451,17 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                     <path d="m15 4 4.5 8L15 20" />
                   </svg>
                 </span>
-                <span className="sc-v4-tile t6" style={{ "--depth": -1.3, "--rot": "-7deg" }}>
+                <span className="sc-v4-tile dark t6" style={{ "--depth": -1.3, "--rot": "-7deg" }}>
                   <svg viewBox="0 0 24 24">
-                    <rect x="2" y="2" width="20" height="20" rx="4" fill="#663399" />
-                    <text x="12" y="16.8" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#fff" fontFamily="ui-sans-serif, system-ui">#</text>
+                    <text x="12" y="17" textAnchor="middle" fontSize="14" fontWeight="800" fill="#a78bfa" fontFamily="ui-sans-serif, system-ui">#</text>
                   </svg>
                 </span>
-                <span className="sc-v4-tile t7" style={{ "--depth": 1.0, "--rot": "8deg" }}>
+                <span className="sc-v4-tile dark t7" style={{ "--depth": 1.0, "--rot": "8deg" }}>
                   <svg viewBox="0 0 24 24" fill="none" strokeLinejoin="round">
                     <path d="M13.5 2 5 13.5h5.5L9.5 22 19 10h-6z" fill="#facc15" stroke="#eab308" strokeWidth="1" />
                   </svg>
                 </span>
-                <span className="sc-v4-tile t8" style={{ "--depth": -0.9, "--rot": "-9deg" }}>
+                <span className="sc-v4-tile dark t8" style={{ "--depth": -0.9, "--rot": "-9deg" }}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="#f05133" strokeWidth="2" strokeLinecap="round">
                     <circle cx="7" cy="6" r="2.2" />
                     <circle cx="7" cy="18" r="2.2" />

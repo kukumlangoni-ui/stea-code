@@ -158,7 +158,9 @@ try {
   );
 
   await new Promise((r) => setTimeout(r, 5000));
-  check("teaser bubble shows", Boolean(await page.$(".sc-chat-teaser")));
+  // Teaser bubble removed per user request (it covered the hero card stack
+  // and had no effect on tap). Assert it stays gone.
+  check("teaser bubble removed", !(await page.$(".sc-chat-teaser")));
 
   const pos1 = await page.$eval(".sc-chat-bubble", (el) => el.style.left + el.style.top);
   await new Promise((r) => setTimeout(r, 12000));
