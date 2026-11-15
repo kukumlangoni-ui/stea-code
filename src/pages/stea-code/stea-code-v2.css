@@ -23105,7 +23105,7 @@ header nav a:hover {
    Styled as a refined glass accent card so the prose reads as a
    deliberate design element, not a bare text blob. */
 .sc-home-hero-intro {
-  margin: 16px 0 0 !important;
+  margin: 18px 0 30px !important;
   max-width: 64ch !important;
   font-size: 14.5px !important;
   line-height: 1.7 !important;
