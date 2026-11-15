@@ -7,6 +7,7 @@ import "./stea-code.css";
 import "./stea-code-v2.css";
 import "./sc-detail-actions-override.css";
 import "./premium-skin.css";
+import "./hero-scroll.css";
 import {
   ArrowLeft,
   ArrowRight,
@@ -1048,6 +1049,341 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   // Also feeds --nx/--ny for the card-stack 3D tilt. Skipped for
   // prefers-reduced-motion.
   const heroV4Ref = useRef(null);
+
+  // ── Hero scroll showcase (sc-v5) ── port of the "steacode Scroll Hero" mockup.
+  // A pinned 100svh stage inside a 600vh runway. Scroll progress p (0..1),
+  // smoothed in a rAF loop, drives four scenes: the existing hero flies toward
+  // the camera (s0) → "387+" counter + 3D component tunnel (s1) → live code
+  // build with self-typing code + copy toast (s2) → free-forever portal (s3).
+  // Then the stage unpins into the product grid. Reduced motion → static
+  // stacked layout (heroStatic), no engine, no canvas.
+  const heroRunwayRef = useRef(null);
+  const heroStageRef = useRef(null);
+  const [heroStatic] = useState(
+    () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+  );
+
+  useEffect(() => {
+    const runway = heroRunwayRef.current;
+    const stage = heroStageRef.current;
+    if (!runway || !stage || heroStatic) return undefined;
+
+    const $ = (sel) => stage.querySelector(sel);
+    const $$ = (sel) => Array.from(stage.querySelectorAll(sel));
+    const s0 = $(".sc-hero-v4");
+    const tilesBox = $(".sc-v4-tiles");
+    const s1 = $(".sc-v5-s1");
+    const s2 = $(".sc-v5-s2");
+    const s3 = $(".sc-v5-s3");
+    const cntEl = $(".sc-v5-cnt");
+    const count = $(".sc-v5-count");
+    const bigcap = $(".sc-v5-bigcap");
+    const bigsub = $(".sc-v5-bigsub");
+    const box = $(".sc-v5-box");
+    const cards = $$(".sc-v5-tc");
+    const lns = $$(".sc-v5-ln");
+    const pv = $(".sc-v5-pv");
+    const cue = $(".sc-v5-cue");
+    const orb = $(".sc-v5-orb");
+    const r1 = $(".sc-v5-r1");
+    const r2 = $(".sc-v5-r2");
+    const r3 = $(".sc-v5-r3");
+    const rvs = $$(".sc-v5-rv");
+    const rail = $(".sc-v5-rail");
+    const railDots = rail ? Array.from(rail.querySelectorAll("span")) : [];
+    const aurA = $(".sc-v5-aur.a");
+    const aurB = $(".sc-v5-aur.b");
+    const cpbtn = $(".sc-v5-cp");
+    if (!s0 || !s1 || !s2 || !s3) return undefined;
+
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const seg = (p, a, b) => clamp((p - a) / (b - a));
+    const eo = (t) => 1 - Math.pow(1 - t, 3);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+    let vw = window.innerWidth;
+    let vh = window.innerHeight;
+    let runTop = 0;
+    let runH = 1;
+    let target = 0;
+    let cur = 0;
+    let vel = 0;
+    let mx = 0;
+    let my = 0;
+    let pmx = 0;
+    let pmy = 0;
+    let cardData = [];
+    let lastRail = -1;
+    let lastCount = -1;
+    let lastLine = [];
+    let raf = 0;
+    let last = performance.now();
+
+    const layoutCards = () => {
+      const small = vw < 700;
+      const n = cards.length;
+      cardData = cards.map((el, i) => {
+        const a = i * 2.399963 + 0.6;
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        const side = c >= 0 ? 1 : -1;
+        return {
+          el,
+          side,
+          x: side * (vw * 0.16 + Math.abs(c) * vw * (small ? 0.24 : 0.3)),
+          y: s * vh * (small ? 0.36 : 0.32),
+          z0: -3300 + (i * 3300) / Math.max(1, n - 1),
+          ry: -side * 24,
+          rx: -s * 14,
+          rz: side * ((i % 3) - 1) * 4,
+          sc: small ? 0.7 : 1,
+        };
+      });
+    };
+
+    // star warp canvas
+    const cv = $(".sc-v5-fx");
+    const cx = cv ? cv.getContext("2d") : null;
+    let W = 0;
+    let H = 0;
+    let DPR = 1;
+    let stars = [];
+    const seedStars = () => {
+      const n = vw < 700 ? 220 : 520;
+      stars = [];
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 0.12 + Math.random() * 1.5;
+        stars.push({ x: Math.cos(ang) * rad, y: Math.sin(ang) * rad, z: Math.random(), h: Math.random() });
+      }
+    };
+    const resizeCanvas = () => {
+      if (!cv || !cx) return;
+      DPR = Math.min(2, window.devicePixelRatio || 1);
+      W = cv.clientWidth;
+      H = cv.clientHeight;
+      cv.width = Math.round(W * DPR);
+      cv.height = Math.round(H * DPR);
+      cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    };
+    const COLS = ["rgba(226,148,36,", "rgba(40,30,90,", "rgba(77,92,255,"];
+    const ALPHA = [".9)", ".4)", ".85)"];
+    const drawStars = (dt, p) => {
+      if (!cx) return;
+      cx.clearRect(0, 0, W, H);
+      const trap = (a, b, c, d) => seg(p, a, b) * (1 - seg(p, c, d));
+      const speed = 0.5 + 6 * trap(0.13, 0.22, 0.46, 0.52) + 5 * trap(0.76, 0.8, 0.82, 0.9) + Math.min(4, Math.abs(vel) * 25);
+      const f = Math.max(W, H) * 0.2;
+      const ox = W / 2 + pmx * -24;
+      const oy = H / 2 + pmy * -18;
+      const dz = speed * dt * 0.00035;
+      const trail = 2 + speed * 1.6;
+      cx.lineCap = "round";
+      cx.lineWidth = 1.3;
+      for (let k = 0; k < 3; k++) {
+        cx.beginPath();
+        cx.strokeStyle = COLS[k] + ALPHA[k];
+        for (const s of stars) {
+          if ((k === 0 && s.h > 0.22) || (k === 1 && (s.h <= 0.22 || s.h > 0.7)) || (k === 2 && s.h <= 0.7)) continue;
+          if (k === 0) { s.z -= dz; if (s.z < 0.035) s.z = 1; }
+          const x2 = ox + (s.x / s.z) * f;
+          const y2 = oy + (s.y / s.z) * f;
+          const z1 = Math.min(1.2, s.z + dz * trail);
+          const x1 = ox + (s.x / z1) * f;
+          const y1 = oy + (s.y / z1) * f;
+          if (x2 < -50 || x2 > W + 50 || y2 < -50 || y2 > H + 50) { s.z = 1; continue; }
+          cx.moveTo(x1, y1);
+          cx.lineTo(x2, y2);
+        }
+        cx.globalAlpha = 0.55 + 0.45 * clamp(speed / 5);
+        cx.stroke();
+      }
+      cx.globalAlpha = 1;
+    };
+
+    const setScene = (el, o, tf) => {
+      el.style.opacity = o.toFixed(3);
+      el.style.visibility = o > 0.01 ? "visible" : "hidden";
+      if (tf !== undefined) el.style.transform = tf;
+    };
+
+    const render = (p) => {
+      // scene 0: intro — flies toward the camera
+      const e0 = eo(seg(p, 0, 0.18));
+      setScene(s0, 1 - seg(p, 0.09, 0.19), `scale(${(1 + e0 * 0.5).toFixed(4)})`);
+      if (cue) cue.style.opacity = (1 - seg(p, 0, 0.04)).toFixed(2);
+      if (tilesBox) {
+        tilesBox.style.transform = `translate3d(0,${(e0 * -9 * vh * 0.12).toFixed(1)}px,0) scale(${(1 + e0 * 0.85).toFixed(3)})`;
+      }
+
+      // scene 1: tunnel of live components + counter
+      const o1 = Math.min(eo(seg(p, 0.13, 0.2)), 1 - seg(p, 0.46, 0.52));
+      setScene(s1, o1);
+      s1.classList.toggle("on", o1 > 0.5);
+      const t1 = seg(p, 0.15, 0.5);
+      const camZ = t1 * 3800;
+      box.style.transform = `rotateY(${(pmx * 6).toFixed(2)}deg) rotateX(${(-pmy * 5).toFixed(2)}deg)`;
+      if (o1 > 0.01) {
+        for (const c of cardData) {
+          const z = c.z0 + camZ;
+          const op = sm(-3000, -1700, z) * (1 - sm(150, 650, z));
+          c.el.style.opacity = op.toFixed(3);
+          if (op > 0.005) {
+            c.el.style.transform =
+              `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,${z.toFixed(1)}px) ` +
+              `rotateY(${c.ry}deg) rotateX(${c.rx.toFixed(1)}deg) rotateZ(${c.rz}deg) scale(${c.sc})`;
+          }
+        }
+      }
+      const n = Math.round(eo(seg(p, 0.17, 0.4)) * 387);
+      if (n !== lastCount && cntEl) { cntEl.textContent = n; lastCount = n; }
+      if (count) count.style.transform = `scale(${(0.82 + 0.3 * seg(p, 0.13, 0.5)).toFixed(3)})`;
+      const cap = eo(seg(p, 0.2, 0.28));
+      if (bigcap) {
+        bigcap.style.opacity = cap;
+        bigcap.style.transform = `translateY(${((1 - cap) * 24).toFixed(1)}px)`;
+      }
+      if (bigsub) {
+        bigsub.style.opacity = cap;
+        bigsub.style.transform = `translateY(${((1 - cap) * 24).toFixed(1)}px)`;
+      }
+
+      // scene 2: code writes itself while the preview builds
+      const a2 = eo(seg(p, 0.49, 0.56));
+      const x2 = seg(p, 0.79, 0.84);
+      const o2 = Math.min(a2, 1 - x2);
+      setScene(s2, o2, `translateY(${((1 - a2) * 70 - x2 * 50).toFixed(1)}px) scale(${(0.95 + 0.05 * a2 + x2 * 0.08).toFixed(4)})`);
+      s2.classList.toggle("on", o2 > 0.5);
+      const t2 = seg(p, 0.55, 0.68);
+      const f = t2 * lns.length;
+      lns.forEach((l, i) => {
+        const v = clamp(f - i);
+        const key = v >= 1 ? 1 : v <= 0 ? 0 : Math.round(v * 100) / 100;
+        if (lastLine[i] === key) return;
+        lastLine[i] = key;
+        l.style.clipPath = key >= 1 ? "none" : `inset(0 ${(100 - key * 100).toFixed(1)}% 0 0)`;
+      });
+      if (pv) pv.style.setProperty("--b", eo(t2).toFixed(3));
+      s2.classList.toggle("built", p >= 0.68);
+      s2.classList.toggle("copied", p >= 0.7);
+      s2.classList.toggle("shipped", p >= 0.735);
+      if (cpbtn) {
+        const press = seg(p, 0.685, 0.7) * (1 - seg(p, 0.7, 0.72));
+        cpbtn.style.transform = `scale(${(1 - 0.12 * press).toFixed(3)})`;
+      }
+
+      // scene 3: free-forever portal
+      const o3 = eo(seg(p, 0.8, 0.87));
+      const a3 = eo(seg(p, 0.8, 0.92));
+      setScene(s3, o3);
+      s3.classList.toggle("on", p > 0.88);
+      if (orb) {
+        orb.style.transform = `scale(${(0.25 + 0.75 * a3).toFixed(3)}) rotate(${(p * 520).toFixed(1)}deg)`;
+        orb.style.opacity = a3.toFixed(3);
+      }
+      if (r1) r1.style.transform = `scale(${1.16 + 0.1 * a3})`;
+      if (r2) r2.style.transform = `scale(${1.4 + 0.18 * a3})`;
+      if (r3) r3.style.transform = `scale(${1.72 + 0.3 * a3})`;
+      rvs.forEach((el, i) => {
+        const t = eo(seg(p, 0.86 + i * 0.022, 0.93 + i * 0.022));
+        el.style.opacity = t.toFixed(3);
+        el.style.transform = `translateY(${((1 - t) * 34).toFixed(1)}px)`;
+      });
+
+      // chrome
+      if (aurA) aurA.style.transform = `translate3d(${(p * -14).toFixed(2)}vw,${(p * 34).toFixed(2)}vh,0)`;
+      if (aurB) aurB.style.transform = `translate3d(${(p * 12).toFixed(2)}vw,${(p * -30).toFixed(2)}vh,0)`;
+      if (rail) rail.style.setProperty("--p", p.toFixed(3));
+      const idx = p < 0.13 ? 0 : p < 0.49 ? 1 : p < 0.8 ? 2 : 3;
+      if (idx !== lastRail) {
+        lastRail = idx;
+        railDots.forEach((d, i) => d.classList.toggle("act", i === idx));
+      }
+    };
+
+    const measure = () => {
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      const r = runway.getBoundingClientRect();
+      runTop = r.top + window.scrollY;
+      runH = Math.max(1, runway.offsetHeight - stage.offsetHeight);
+      layoutCards();
+      resizeCanvas();
+      seedStars();
+      readScroll();
+    };
+    const readScroll = () => {
+      target = clamp((window.scrollY - runTop) / runH);
+    };
+
+    const frame = (now) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(50, now - last);
+      last = now;
+      const prev = cur;
+      cur += (target - cur) * (1 - Math.exp(-dt / 110));
+      if (Math.abs(target - cur) < 1e-4) cur = target;
+      vel = lerp(vel, ((cur - prev) / Math.max(1, dt)) * 1000, 0.12);
+      pmx = lerp(pmx, mx, 0.06);
+      pmy = lerp(pmy, my, 0.06);
+      // Emulate the sticky pin (stage is position:fixed — see hero-scroll.css):
+      // sit at the runway top before it arrives, hold while inside, release after.
+      const y = window.scrollY - runTop;
+      const follow = y < 0 ? y : y > runH ? y - runH : 0;
+      stage.style.transform = `translate3d(0,${follow.toFixed(1)}px,0)`;
+      stage.style.visibility = y < -vh || y - runH > vh ? "hidden" : "visible";
+      render(cur);
+      drawStars(dt, cur);
+    };
+
+    const onScroll = () => readScroll();
+    const onResize = () => measure();
+    const onPointer = (e) => {
+      mx = e.clientX / window.innerWidth - 0.5;
+      my = e.clientY / window.innerHeight - 0.5;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    window.addEventListener("pointermove", onPointer, { passive: true });
+
+    measure();
+    cur = target;
+    {
+      const y0 = window.scrollY - runTop;
+      const follow0 = y0 < 0 ? y0 : y0 > runH ? y0 - runH : 0;
+      stage.style.transform = `translate3d(0,${follow0.toFixed(1)}px,0)`;
+      stage.style.visibility = y0 < -vh || y0 - runH > vh ? "hidden" : "visible";
+    }
+    render(cur);
+
+    // run the rAF loop only while the runway is on screen
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          if (!raf) {
+            last = performance.now();
+            raf = requestAnimationFrame(frame);
+          }
+        } else {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      },
+      { rootMargin: "100px" }
+    );
+    io.observe(runway);
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointermove", onPointer);
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroStatic]);
+
   useEffect(() => {
     const el = heroV4Ref.current;
     if (!el) return undefined;
@@ -2406,8 +2742,22 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
         ) : (
           /* ================= STOREFRONT HOMEPAGE SECTIONS ================= */
           <>
-            {/* 1. HERO — award-style dark showcase: centered huge headline,
-                floating live component demos, status pill, bold CTAs. */}
+            {/* 1. HERO — scroll showcase runway: a pinned 100svh stage inside a
+                tall runway. Scene 0 is the hero below; scrolling drives the
+                component tunnel (s1), the live code build (s2) and the
+                free-forever portal (s3) before the grid unpins into view.
+                Reduced motion renders everything statically instead. */}
+            <div
+              ref={heroRunwayRef}
+              className={`sc-v5-runway${heroStatic ? " sc-v5-rm" : ""}`}
+            >
+              <div ref={heroStageRef} className="sc-v5-stage">
+                {/* star-warp canvas + aurora blooms + vignette (behind scenes) */}
+                <canvas className="sc-v5-fx" aria-hidden="true" />
+                <div className="sc-v5-aur a" aria-hidden="true" />
+                <div className="sc-v5-aur b" aria-hidden="true" />
+                <div className="sc-v5-vig" aria-hidden="true" />
+
             <section
               ref={heroV4Ref}
               className={`sc-market-hero sc-home-hero sc-hero-v4 ${heroReady ? 'is-ready' : ''}`}
@@ -2576,6 +2926,148 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                 </div>
               </div>
             </section>
+
+            {/* ── scene 1: component tunnel — "387+" counter + live mini
+                components flying through 3D space while the counter fills ── */}
+            <section className="sc-v5-scene sc-v5-s1" aria-label="Component library">
+              <div className="sc-v5-count">
+                <div className="sc-v5-big">
+                  <span className="sc-v5-cnt">0</span>+
+                </div>
+                <p className="sc-v5-bigcap">
+                  {uiLocale === "zhCN" ? "个高级组件，复制即用" : "premium components, ready to copy"}
+                </p>
+                <p className="sc-v5-bigsub">
+                  {tLocal({
+                    en: "Buttons, cards, heroes, dashboards and full kits. Every one has a live preview.",
+                    zhCN: "按钮、卡片、Hero、仪表盘与完整套件，每个都有实时预览。",
+                  })}
+                </p>
+              </div>
+              <div className="sc-v5-world" aria-hidden="true">
+                <div className="sc-v5-box">
+                  <div className="sc-v5-tc"><h4>Buttons</h4><div className="sc-v5-row"><span className="sc-v5-mb amber">Get started</span><span className="sc-v5-mb ghost">Docs</span></div></div>
+                  <div className="sc-v5-tc"><h4>Toggle Switches</h4>
+                    <div className="sc-v5-swrow"><span className="sc-v5-lbl">Dark mode</span><span className="sc-v5-sw auto on" style={{ "--d": "0s" }}><i /></span></div>
+                    <div className="sc-v5-swrow"><span className="sc-v5-lbl">Notifications</span><span className="sc-v5-sw auto" style={{ "--d": "-1.2s" }}><i /></span></div>
+                    <div className="sc-v5-swrow"><span className="sc-v5-lbl">Auto-save</span><span className="sc-v5-sw auto" style={{ "--d": "-2.4s" }}><i /></span></div>
+                  </div>
+                  <div className="sc-v5-tc sc-v5-price"><h4>Cards</h4><b>Starter</b><div className="sc-v5-amt">$0<small>forever</small></div><ul><li>387+ components</li><li>React and Tailwind</li><li>Commercial use</li></ul><span className="sc-v5-mb amber">Start free</span></div>
+                  <div className="sc-v5-tc"><h4>Inputs</h4><div className="sc-v5-in"><label>Email address</label><span>maya@studio.dev</span></div></div>
+                  <div className="sc-v5-tc"><h4>Feedback</h4><div className="sc-v5-toastc"><span className="sc-v5-ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" width="18" height="18"><path d="m5 12 5 5 9-10" /></svg></span><span><b>Copied to clipboard</b><span>Paste it into your project.</span></span></div></div>
+                  <div className="sc-v5-tc"><h4>Loaders</h4><div className="sc-v5-load"><span className="sc-v5-ring" /><span><span className="sc-v5-lbl">Building preview</span><span className="sc-v5-bar"><i /></span></span></div></div>
+                  <div className="sc-v5-tc"><h4>Cards</h4><div className="sc-v5-note"><span className="sc-v5-av">M</span><span><b>Maya shipped a new kit</b><span>2 minutes ago</span></span></div></div>
+                  <div className="sc-v5-tc"><h4>Navigation</h4><div className="sc-v5-tabs"><span>Overview</span><span>Components</span><span>Kits</span></div></div>
+                  <div className="sc-v5-tc"><h4>Forms</h4><div className="sc-v5-cap"><span>Accent hue</span><span>Amber</span></div><div className="sc-v5-slider"><div className="tr"><div className="fl" /><div className="kn" /></div></div></div>
+                  <div className="sc-v5-tc sc-v5-spark"><h4>Dashboards</h4><svg viewBox="0 0 220 70"><defs><linearGradient id="scv5spg" x1="0" x2="1"><stop offset="0" stopColor="#4d5cff" /><stop offset="1" stopColor="#f0ac3e" /></linearGradient></defs><path className="sc-v5-dash" pathLength="1" d="M0 52C20 48 30 20 55 30S95 60 120 36 170 8 220 18" fill="none" stroke="url(#scv5spg)" strokeWidth="3" strokeLinecap="round" /></svg><div className="sc-v5-cap" style={{ margin: "8px 0 0" }}><span>Sample data</span><span>Last 7 days</span></div></div>
+                  <div className="sc-v5-tc"><h4>Cards</h4><div className="sc-v5-card-thumb" /><div className="sc-v5-cardrow"><span>Aurora Hero</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.3 5c2 0 3.2 1 3.7 2 .5-1 1.7-2 3.7-2 3.3 0 5.3 3.4 3.9 6.7C19.5 16.4 12 21 12 21z" /></svg></div></div>
+                  <div className="sc-v5-tc"><h4>Text</h4><div className="sc-v5-shim">Build stunning.</div></div>
+                </div>
+              </div>
+            </section>
+
+            {/* ── scene 2: live build — the preview materializes while the code
+                window types itself, the copy button presses and a toast fires ── */}
+            <section className="sc-v5-scene sc-v5-s2" aria-label="Live preview and copy">
+              <div className="sc-v5-s2in">
+                <h2 className="sc-v5-h2">See it live. Copy it. Ship it.</h2>
+                <p className="sc-v5-sub">
+                  {tLocal({
+                    en: "Preview any piece, copy the source with one click, and paste it into your project.",
+                    zhCN: "实时预览每个组件，一键复制源码，直接粘贴进你的项目。",
+                  })}
+                </p>
+                <div className="sc-v5-duo" aria-hidden="true">
+                  <div className="sc-v5-pv">
+                    <span className="sc-v5-tag"><i />Live preview</span>
+                    <div className="sc-v5-chrome"><i /><i /><i /><span className="sc-v5-url">yourapp.com</span><span className="sc-v5-live"><b />Live</span></div>
+                    <span className="sc-v5-glow">Get started</span>
+                  </div>
+                  <div className="sc-v5-cw">
+                    <div className="sc-v5-cw-bar"><i /><i /><i /><span>GlowButton.jsx</span><span className="sc-v5-cp"><span className="sc-v5-t1">Copy</span><span className="sc-v5-t2">Copied</span></span></div>
+                    <div className="sc-v5-code">
+                      <span className="sc-v5-ln"><span className="sc-v5-k">export function</span> <span className="sc-v5-f">GlowButton</span><span className="sc-v5-p">{"({ children }) {"}</span></span>
+                      <span className="sc-v5-ln">{"  "}<span className="sc-v5-k">return</span> <span className="sc-v5-p">(</span></span>
+                      <span className="sc-v5-ln">    <span className="sc-v5-p">{"<"}</span><span className="sc-v5-f">button</span> <span className="sc-v5-a">className</span><span className="sc-v5-p">=</span><span className="sc-v5-s">"rounded-full bg-amber-400</span></span>
+                      <span className="sc-v5-ln"><span className="sc-v5-s">{"      px-6 py-3 font-semibold text-black"}</span></span>
+                      <span className="sc-v5-ln"><span className="sc-v5-s">{"      shadow-[0_0_40px_-8px_#f0ac3e]"}</span></span>
+                      <span className="sc-v5-ln"><span className="sc-v5-s">{'      transition hover:-translate-y-0.5"'}</span><span className="sc-v5-p">{">"}</span></span>
+                      <span className="sc-v5-ln">      <span className="sc-v5-p">{"{children}"}</span></span>
+                      <span className="sc-v5-ln">    <span className="sc-v5-p">{"</"}</span><span className="sc-v5-f">button</span><span className="sc-v5-p">{">"}</span></span>
+                      <span className="sc-v5-ln">  <span className="sc-v5-p">)</span></span>
+                      <span className="sc-v5-ln"><span className="sc-v5-p">{"}"}</span></span>
+                    </div>
+                    <div className="sc-v5-code-toast"><span className="sc-v5-ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" width="13" height="13"><path d="m5 12 5 5 9-10" /></svg></span>Copied to clipboard</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* ── scene 3: free-forever portal — the identity statement ── */}
+            <section className="sc-v5-scene sc-v5-s3" aria-label="Free forever">
+              <div className="sc-v5-orb" aria-hidden="true">
+                <div className="sc-v5-halo" />
+                <i className="sc-v5-r sc-v5-r1" />
+                <i className="sc-v5-r sc-v5-r2" />
+                <i className="sc-v5-r sc-v5-r3" />
+                <div className="sc-v5-ringc" />
+              </div>
+              <div className="sc-v5-s3in">
+                <h2 className="sc-v5-h3 sc-v5-rv">
+                  Premium UI.
+                  <span>Free forever.</span>
+                </h2>
+                <p className="sc-v5-sub sc-v5-rv">
+                  {tLocal({
+                    en: "Free for personal and commercial use. Curated by developers and served fast on the edge, worldwide.",
+                    zhCN: "个人与商用完全免费，由开发者精心策划，全球边缘节点极速分发。",
+                  })}
+                </p>
+                <div className="sc-v5-cta sc-v5-rv">
+                  <a
+                    href="#trending"
+                    className="sc-market-primary sc-hero-cta-primary sc-v4-cta-primary"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById("trending")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  >
+                    {tLocal(COPY.browseFree)} <ArrowRight size={16} />
+                  </a>
+                  <a
+                    href="#trending"
+                    className="sc-v4-cta-ghost"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById("trending")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  >
+                    {uiLocale === "zhCN" ? "浏览全部组件" : "Browse the collection"}
+                  </a>
+                </div>
+                <dl className="sc-v5-stats sc-v5-rv">
+                  <div><dd>{(animatedTotal || products.length || 387)}+</dd><dt>{uiLocale === "zhCN" ? "组件" : "Components"}</dt></div>
+                  <div><dd>11</dd><dt>{uiLocale === "zhCN" ? "分类" : "Categories"}</dt></div>
+                  <div><dd>$0</dd><dt>{uiLocale === "zhCN" ? "永久" : "Forever"}</dt></div>
+                  <div><dd>{uiLocale === "zhCN" ? "每周" : "Weekly"}</dd><dt>{uiLocale === "zhCN" ? "更新" : "Updates"}</dt></div>
+                </dl>
+              </div>
+            </section>
+
+            {/* stage chrome — scroll progress rail + skip + scroll cue */}
+            <nav className="sc-v5-rail" aria-hidden="true">
+              <span className="act"><b>Intro</b></span>
+              <span><b>Library</b></span>
+              <span><b>Build</b></span>
+              <span><b>Free</b></span>
+            </nav>
+            <a className="sc-v5-skip" href="#trending" onClick={(e) => { e.preventDefault(); document.getElementById("trending")?.scrollIntoView({ behavior: "smooth" }); }}>
+              Skip intro
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" width="14" height="14" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+            </a>
+            <div className="sc-v5-cue" aria-hidden="true"><i />Scroll to explore</div>
+              </div>
+            </div>
 
             {/* 2. LATEST & FEATURED PRODUCTS */}
             <section id="trending" className="sc-market-section">
