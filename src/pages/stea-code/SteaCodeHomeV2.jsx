@@ -2296,10 +2296,16 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
         ) : (
           /* ================= STOREFRONT HOMEPAGE SECTIONS ================= */
           <>
-            {/* 1. HERO */}
-            <section className={`sc-market-hero sc-home-hero sc-hero-twocol ${heroReady ? 'is-ready' : ''}`}>
-              {/* Ambient glow background */}
-              <div className="sc-hero-glow" aria-hidden="true" />
+            {/* 1. HERO — award-style dark showcase: centered huge headline,
+                floating live component demos, status pill, bold CTAs. */}
+            <section className={`sc-market-hero sc-home-hero sc-hero-v3 ${heroReady ? 'is-ready' : ''}`}>
+              {/* Aurora background */}
+              <div className="sc-v3-bg" aria-hidden="true">
+                <span className="sc-v3-glow g1" />
+                <span className="sc-v3-glow g2" />
+                <span className="sc-v3-glow g3" />
+                <span className="sc-v3-gridlines" />
+              </div>
 
               {/* Floating particles */}
               <div className="sc-hero-particles" aria-hidden="true">
@@ -2316,12 +2322,55 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                 ))}
               </div>
 
-              <div className="sc-home-hero-inner sc-hero-twocol-inner">
-                <div className="sc-hero-content">
-                <h1 className="sc-hero-title"><strong>Code faster.</strong><span className="sc-hero-title-accent">Build better.</span></h1>
-                <p className="sc-home-hero-subtitle">{tLocal(COPY.sub)}</p>
+              {/* Floating live component demos — the product IS the decoration.
+                  Pure CSS, no images: they render (and animate) instantly. */}
+              <div className="sc-v3-floaters" aria-hidden="true">
+                <div className="sc-v3-float f1">
+                  <span className="sc-v3-toggle"><i /></span>
+                </div>
+                <div className="sc-v3-float f2">
+                  <span className="sc-v3-btn-demo"><i />Get started</span>
+                </div>
+                <div className="sc-v3-float f3">
+                  <span className="sc-v3-bars"><i /><i /><i /><i /><i /></span>
+                </div>
+                <div className="sc-v3-float f4">
+                  <span className="sc-v3-profile">
+                    <i className="sc-v3-avatar" />
+                    <span className="sc-v3-lines"><i /><i /></span>
+                  </span>
+                </div>
+                <div className="sc-v3-float f5">
+                  <span className="sc-v3-swatch"><i /><i /><i /><i /></span>
+                </div>
+                <div className="sc-v3-float f6">
+                  <span className="sc-v3-code">&lt;/&gt;</span>
+                </div>
+              </div>
+
+              <div className="sc-v3-center">
+                <div className="sc-v3-pill">
+                  <span className="sc-v3-pill-dot" aria-hidden="true" />
+                  {uiLocale === "zhCN"
+                    ? "每周上新 · 387+ 组件全部免费"
+                    : "FRESH DROPS WEEKLY · 387+ COMPONENTS, ALL FREE"}
+                </div>
+
+                <h1 className="sc-v3-title">
+                  Ship interfaces that
+                  <br />
+                  <span className="sc-v3-accent">steal the show.</span>
+                </h1>
+
+                <p className="sc-v3-sub">
+                  {tLocal({
+                    en: "Copy-paste React & Tailwind components with live previews — buttons, cards, heroes, dashboards and full kits.",
+                    zhCN: "复制即用的 React 和 Tailwind 组件——按钮、卡片、Hero、仪表盘与完整套件，附实时预览。",
+                  })}
+                </p>
+
                 {/* Text-rich intro — real prose Google and visitors read first */}
-                <p className="sc-home-hero-intro">
+                <p className="sc-home-hero-intro sc-v3-intro">
                   SteaCode is a free marketplace of 387+ premium React and
                   Tailwind CSS components, templates, and full kits — buttons,
                   cards, pricing tables, hero sections, dashboards, and
@@ -2330,7 +2379,8 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   Everything is free for personal and commercial use, curated
                   by developers, and served fast on the edge worldwide.
                 </p>
-                <form className="sc-market-search" onSubmit={submit} role="search">
+
+                <form className="sc-market-search sc-v3-search" onSubmit={submit} role="search">
                   <Search size={18} aria-hidden="true" />
                   <input
                     value={q}
@@ -2340,10 +2390,11 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   />
                   <span className="sc-v2-kbd"><Command size={12} /> K</span>
                 </form>
-                <div className="sc-market-ctas">
+
+                <div className="sc-v3-ctas">
                   <button
                     type="button"
-                    className="sc-market-primary sc-hero-cta-primary"
+                    className="sc-market-primary sc-hero-cta-primary sc-v3-cta-primary"
                     onClick={() => {
                       setPricing("Free");
                       setCategory("All");
@@ -2351,12 +2402,20 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   >
                     {tLocal(COPY.browseFree)} <ArrowRight size={16} />
                   </button>
+                  <a
+                    href="#trending"
+                    className="sc-v3-cta-ghost"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById("trending")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  >
+                    {uiLocale === "zhCN" ? "浏览全部组件" : "Browse the collection"}
+                  </a>
                 </div>
-                <div className="sc-trust-bar" role="status" aria-label="steacode stats">
+
+                <div className="sc-trust-bar sc-v3-trust" role="status" aria-label="steacode stats">
                   <div className="sc-trust-item">
-                    {/* Global storefront total (published + homepageVisible) from
-                        the API's `globalTotal`, with a count-up animation. Falls
-                        back to the loaded page size (then 94) if unavailable. */}
                     <span className="sc-trust-value">{(animatedTotal || products.length || 94)}+</span>
                     <span className="sc-trust-label">{uiLocale === "zhCN" ? "组件" : "Components"}</span>
                   </div>
@@ -2375,15 +2434,6 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                     <span className="sc-trust-value">{uiLocale === "zhCN" ? "每周" : "Updated"}</span>
                     <span className="sc-trust-label">{uiLocale === "zhCN" ? "更新" : "Weekly"}</span>
                   </div>
-                </div>
-                </div>
-
-                <div className="sc-hero-visual" aria-hidden="true">
-                  <div className="sc-hero-stack">
-  <img src="/images/hero/card-back.png" alt="Portfolio Card" className="sc-stack-card back" decoding="async" />
-  <img src="/images/hero/card-middle.png" alt="Laptop Mockup" className="sc-stack-card middle" decoding="async" />
-  <img src="/images/hero/card-front.png" alt="Discover Card" className="sc-stack-card front" decoding="async" />
-</div>
                 </div>
               </div>
             </section>

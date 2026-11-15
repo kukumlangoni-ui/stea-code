@@ -23118,3 +23118,441 @@ header nav a:hover {
   backdrop-filter: blur(8px) !important;
   box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05) !important;
 }
+
+/* ============================================================
+   HERO V3 — award-style dark showcase (Nexus UI / scrolltide
+   inspiration, SteaCode gold brand). Centered huge headline,
+   status pill, floating LIVE component demos, bold CTAs.
+   ============================================================ */
+.sc-market-hero.sc-home-hero.sc-hero-v3 {
+  position: relative !important;
+  background:
+    radial-gradient(ellipse 60% 42% at 50% 0%, rgba(245, 166, 35, 0.16), transparent 70%),
+    radial-gradient(ellipse 40% 34% at 12% 30%, rgba(37, 99, 235, 0.14), transparent 70%),
+    radial-gradient(ellipse 40% 34% at 88% 62%, rgba(124, 58, 237, 0.12), transparent 70%),
+    #0a0b10 !important;
+  min-height: clamp(640px, 92vh, 940px) !important;
+  padding: clamp(72px, 9vh, 110px) 24px clamp(56px, 7vh, 84px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  overflow: hidden !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+.sc-market-hero.sc-home-hero.sc-hero-v3::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important; right: 0 !important; bottom: 0 !important;
+  height: 120px !important;
+  background: linear-gradient(180deg, rgba(10, 11, 16, 0) 0%, rgba(255, 255, 255, 0.9) 100%) !important;
+  pointer-events: none !important;
+  z-index: 3 !important;
+}
+
+/* Aurora glows that slowly drift */
+.sc-hero-v3 .sc-v3-bg { position: absolute !important; inset: 0 !important; pointer-events: none !important; }
+.sc-hero-v3 .sc-v3-glow {
+  position: absolute !important;
+  border-radius: 50% !important;
+  filter: blur(70px) !important;
+  opacity: 0.5 !important;
+  animation: scV3Drift 16s ease-in-out infinite alternate !important;
+}
+.sc-hero-v3 .sc-v3-glow.g1 {
+  width: 520px !important; height: 320px !important;
+  top: -80px !important; left: 50% !important; transform: translateX(-50%) !important;
+  background: radial-gradient(closest-side, rgba(245, 166, 35, 0.35), transparent) !important;
+}
+.sc-hero-v3 .sc-v3-glow.g2 {
+  width: 380px !important; height: 380px !important;
+  top: 30% !important; left: -120px !important;
+  background: radial-gradient(closest-side, rgba(37, 99, 235, 0.3), transparent) !important;
+  animation-delay: -5s !important;
+}
+.sc-hero-v3 .sc-v3-glow.g3 {
+  width: 380px !important; height: 380px !important;
+  bottom: -60px !important; right: -120px !important;
+  background: radial-gradient(closest-side, rgba(124, 58, 237, 0.28), transparent) !important;
+  animation-delay: -10s !important;
+}
+.sc-hero-v3 .sc-v3-gridlines {
+  position: absolute !important; inset: 0 !important;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px) !important;
+  background-size: 56px 56px !important;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%) !important;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%) !important;
+}
+@keyframes scV3Drift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(40px, -30px) scale(1.12); }
+}
+
+/* Floating live component demos */
+.sc-hero-v3 .sc-v3-floaters { position: absolute !important; inset: 0 !important; pointer-events: none !important; z-index: 2 !important; }
+.sc-hero-v3 .sc-v3-float {
+  position: absolute !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  border-radius: 16px !important;
+  padding: 14px 18px !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06) inset !important;
+  animation: scV3Float 7s ease-in-out infinite alternate !important;
+  backdrop-filter: blur(6px) !important;
+}
+.sc-hero-v3 .sc-v3-float.f1 { top: 16% !important; left: 7% !important;  transform: rotate(-7deg) !important; animation-delay: -1s !important; }
+.sc-hero-v3 .sc-v3-float.f2 { top: 13% !important; right: 8% !important; transform: rotate(6deg) !important;  animation-delay: -3s !important; }
+.sc-hero-v3 .sc-v3-float.f3 { top: 46% !important; left: 4.5% !important; transform: rotate(5deg) !important; animation-delay: -5s !important; }
+.sc-hero-v3 .sc-v3-float.f4 { top: 44% !important; right: 4.5% !important; transform: rotate(-6deg) !important; animation-delay: -2s !important; }
+.sc-hero-v3 .sc-v3-float.f5 { bottom: 14% !important; left: 13% !important; transform: rotate(6deg) !important; animation-delay: -4s !important; }
+.sc-hero-v3 .sc-v3-float.f6 { bottom: 12% !important; right: 13% !important; transform: rotate(-5deg) !important; animation-delay: -6s !important; }
+@keyframes scV3Float {
+  0% { translate: 0 -10px; }
+  100% { translate: 0 14px; }
+}
+
+/* — demo components inside the floaters — */
+.sc-hero-v3 .sc-v3-toggle {
+  display: block !important;
+  width: 64px !important; height: 34px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #f5a623, #f97316) !important;
+  position: relative !important;
+  transition: background .3s ease !important;
+  animation: scV3ToggleBg 4s ease-in-out infinite alternate !important;
+}
+.sc-hero-v3 .sc-v3-toggle i {
+  position: absolute !important;
+  top: 4px !important; left: 4px !important;
+  width: 26px !important; height: 26px !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,.25) !important;
+  animation: scV3ToggleKnob 4s ease-in-out infinite alternate !important;
+}
+@keyframes scV3ToggleBg   { 0% { background: rgba(148,163,184,.45) !important; } 100% { background: linear-gradient(90deg, #f5a623, #f97316) !important; } }
+@keyframes scV3ToggleKnob { 0% { left: 4px !important; } 100% { left: 34px !important; } }
+
+.sc-hero-v3 .sc-v3-btn-demo {
+  display: inline-flex !important; align-items: center !important; gap: 8px !important;
+  padding: 10px 20px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #2563eb, #7c3aed) !important;
+  color: #fff !important;
+  font-size: 13.5px !important; font-weight: 700 !important;
+  position: relative !important; overflow: hidden !important;
+}
+.sc-hero-v3 .sc-v3-btn-demo i {
+  width: 8px !important; height: 8px !important; border-radius: 50% !important;
+  background: #4ade80 !important;
+  animation: scV3Pulse 2s ease-in-out infinite !important;
+}
+@keyframes scV3Pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .5; transform: scale(.8); } }
+
+.sc-hero-v3 .sc-v3-bars {
+  display: flex !important; align-items: flex-end !important; gap: 6px !important;
+  height: 56px !important;
+}
+.sc-hero-v3 .sc-v3-bars i {
+  width: 12px !important; border-radius: 4px 4px 0 0 !important;
+  background: linear-gradient(180deg, #f5a623, rgba(245, 166, 35, 0.25)) !important;
+  transform-origin: bottom !important;
+  animation: scV3Bar 2.8s ease-in-out infinite alternate !important;
+}
+.sc-hero-v3 .sc-v3-bars i:nth-child(1) { height: 40% !important; animation-delay: 0s !important; }
+.sc-hero-v3 .sc-v3-bars i:nth-child(2) { height: 70% !important; animation-delay: .2s !important; }
+.sc-hero-v3 .sc-v3-bars i:nth-child(3) { height: 52% !important; animation-delay: .4s !important; }
+.sc-hero-v3 .sc-v3-bars i:nth-child(4) { height: 88% !important; animation-delay: .6s !important; }
+.sc-hero-v3 .sc-v3-bars i:nth-child(5) { height: 64% !important; animation-delay: .8s !important; }
+@keyframes scV3Bar { 0% { transform: scaleY(.55); } 100% { transform: scaleY(1); } }
+
+.sc-hero-v3 .sc-v3-profile { display: flex !important; align-items: center !important; gap: 12px !important; }
+.sc-hero-v3 .sc-v3-avatar {
+  display: block !important;
+  width: 40px !important; height: 40px !important; border-radius: 50% !important;
+  background: linear-gradient(135deg, #f5a623, #db2777) !important;
+  position: relative !important;
+}
+.sc-hero-v3 .sc-v3-avatar::after {
+  content: "" !important;
+  position: absolute !important; inset: 3px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+}
+.sc-hero-v3 .sc-v3-lines { display: flex !important; flex-direction: column !important; gap: 7px !important; }
+.sc-hero-v3 .sc-v3-lines i {
+  display: block !important;
+  height: 8px !important; border-radius: 4px !important;
+  background: rgba(15, 23, 42, 0.14) !important;
+}
+.sc-hero-v3 .sc-v3-lines i:first-child { width: 88px !important; }
+.sc-hero-v3 .sc-v3-lines i:last-child  { width: 56px !important; }
+
+.sc-hero-v3 .sc-v3-swatch { display: flex !important; gap: 7px !important; }
+.sc-hero-v3 .sc-v3-swatch i {
+  width: 22px !important; height: 22px !important; border-radius: 7px !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,.18) !important;
+}
+.sc-hero-v3 .sc-v3-swatch i:nth-child(1) { background: #0a0b10 !important; }
+.sc-hero-v3 .sc-v3-swatch i:nth-child(2) { background: #f5a623 !important; }
+.sc-hero-v3 .sc-v3-swatch i:nth-child(3) { background: #7c3aed !important; }
+.sc-hero-v3 .sc-v3-swatch i:nth-child(4) { background: #e2e8f0 !important; }
+
+.sc-hero-v3 .sc-v3-code {
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  width: 56px !important; height: 56px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #1e293b, #0f172a) !important;
+  color: #f5a623 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 17px !important; font-weight: 800 !important;
+  padding: 0 !important;
+}
+
+/* Center content */
+.sc-hero-v3 .sc-v3-center {
+  position: relative !important;
+  z-index: 4 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: min(880px, 100%) !important;
+  pointer-events: auto !important;
+}
+.sc-hero-v3 .sc-v3-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 8px 18px !important;
+  border-radius: 999px !important;
+  background: rgba(245, 166, 35, 0.1) !important;
+  border: 1px solid rgba(245, 166, 35, 0.32) !important;
+  color: #fbbf24 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  animation: scV3FadeUp .8s cubic-bezier(.16,1,.3,1) both !important;
+}
+.sc-hero-v3 .sc-v3-pill-dot {
+  width: 8px !important; height: 8px !important; border-radius: 50% !important;
+  background: #4ade80 !important;
+  animation: scV3Pulse 2.2s ease-in-out infinite !important;
+}
+.sc-hero-v3 .sc-v3-title {
+  margin: 22px 0 0 !important;
+  color: #f8fafc !important;
+  font-size: clamp(46px, 7vw, 88px) !important;
+  line-height: 1.02 !important;
+  letter-spacing: -0.04em !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  animation: scV3FadeUp .8s cubic-bezier(.16,1,.3,1) .08s both !important;
+}
+.sc-hero-v3 .sc-v3-accent {
+  background: linear-gradient(94deg, #fbbf24 0%, #f5a623 40%, #f97316 75%, #db2777 110%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-size: 200% 100% !important;
+  animation: scV3FadeUp .8s cubic-bezier(.16,1,.3,1) .08s both, scV3Gradient 7s ease-in-out infinite alternate !important;
+}
+@keyframes scV3Gradient { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+.sc-hero-v3 .sc-v3-sub {
+  margin: 20px 0 0 !important;
+  max-width: 56ch !important;
+  color: rgba(203, 213, 225, 0.85) !important;
+  font-size: clamp(15.5px, 1.6vw, 18px) !important;
+  line-height: 1.6 !important;
+  text-align: center !important;
+  animation: scV3FadeUp .8s cubic-bezier(.16,1,.3,1) .16s both !important;
+}
+/* SEO intro paragraph — kept for content depth, restyled for dark */
+.sc-hero-v3 .sc-home-hero-intro.sc-v3-intro {
+  margin: 18px 0 0 !important;
+  max-width: 70ch !important;
+  font-size: 13.5px !important;
+  line-height: 1.7 !important;
+  color: rgba(148, 163, 184, 0.82) !important;
+  padding: 12px 18px !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-left: 3px solid rgba(245, 166, 35, 0.75) !important;
+  border-radius: 12px !important;
+  backdrop-filter: blur(8px) !important;
+  box-shadow: none !important;
+  text-align: center !important;
+  animation: scV3FadeUp .8s cubic-bezier(.16,1,.3,1) .22s both !important;
+}
+/* Search — dark glass, centered */
+.sc-hero-v3 .sc-market-search.sc-v3-search {
+  width: min(560px, 100%) !important;
+  height: 58px !important;
+  margin: 26px auto 0 !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 999px !important;
+  color: #f8fafc !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35) !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transition: box-shadow .25s ease, border-color .25s ease !important;
+  animation: scV3FadeUp .8s cubic-bezier(.16,1,.3,1) .3s both !important;
+  pointer-events: auto !important;
+}
+.sc-hero-v3 .sc-market-search.sc-v3-search:focus-within {
+  border-color: rgba(245, 166, 35, 0.6) !important;
+  box-shadow: 0 0 0 4px rgba(245, 166, 35, 0.14), 0 10px 40px rgba(0, 0, 0, 0.35) !important;
+}
+.sc-hero-v3 .sc-market-search.sc-v3-search input {
+  background: transparent !important;
+  color: #f8fafc !important;
+}
+.sc-hero-v3 .sc-market-search.sc-v3-search input::placeholder { color: rgba(148, 163, 184, 0.75) !important; }
+.sc-hero-v3 .sc-market-search.sc-v3-search svg { color: rgba(148, 163, 184, 0.9) !important; }
+.sc-hero-v3 .sc-market-search.sc-v3-search .sc-v2-kbd {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: rgba(203, 213, 225, 0.9) !important;
+}
+
+/* CTAs */
+.sc-hero-v3 .sc-v3-ctas {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  margin-top: 26px !important;
+  animation: scV3FadeUp .8s cubic-bezier(.16,1,.3,1) .38s both !important;
+}
+.sc-hero-v3 .sc-v3-cta-primary {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 52px !important;
+  padding: 0 30px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(94deg, #fbbf24, #f5a623 55%, #f97316) !important;
+  color: #1a1206 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0 !important;
+  border: none !important;
+  box-shadow: 0 12px 34px rgba(245, 166, 35, 0.35), 0 2px 8px rgba(245, 166, 35, 0.3) inset !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: transform .2s ease, box-shadow .2s ease !important;
+  animation: none !important;
+}
+.sc-hero-v3 .sc-v3-cta-primary:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 18px 44px rgba(245, 166, 35, 0.45), 0 2px 8px rgba(245, 166, 35, 0.3) inset !important;
+}
+.sc-hero-v3 .sc-v3-cta-ghost {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 52px !important;
+  padding: 0 26px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: rgba(241, 245, 249, 0.92) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: background .2s ease, border-color .2s ease !important;
+}
+.sc-hero-v3 .sc-v3-cta-ghost:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(245, 166, 35, 0.45) !important;
+}
+
+/* Trust bar — dark */
+.sc-hero-v3 .sc-trust-bar.sc-v3-trust {
+  margin-top: 34px !important;
+  max-width: 640px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-bottom: none !important;
+  padding: 18px 10px 0 !important;
+  opacity: 1 !important;
+  transform: none !important;
+  animation: scV3FadeUp .8s cubic-bezier(.16,1,.3,1) .46s both !important;
+  background: transparent !important;
+}
+.sc-hero-v3 .sc-trust-bar.sc-v3-trust .sc-trust-value {
+  color: #f8fafc !important;
+  font-weight: 800 !important;
+}
+.sc-hero-v3 .sc-trust-bar.sc-v3-trust .sc-trust-label {
+  color: rgba(148, 163, 184, 0.85) !important;
+}
+.sc-hero-v3 .sc-trust-bar.sc-v3-trust .sc-trust-divider {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+@keyframes scV3FadeUp {
+  0% { opacity: 0; transform: translateY(22px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Defeat the legacy "cache-safe" dark-text block (.sc-market-hero h1 → #111,
+   .sc-market-hero p → #555): html body prefix outranks it, and we must set
+   -webkit-text-fill-color explicitly or the #111 fill leaks through. */
+html body .sc-hero-v3 .sc-v3-title,
+html body .sc-hero-v3 .sc-v3-title span,
+html body .sc-hero-v3 .sc-v3-title strong {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  background: none !important;
+}
+html body .sc-hero-v3 .sc-v3-title .sc-v3-accent {
+  background: linear-gradient(94deg, #fbbf24 0%, #f5a623 40%, #f97316 75%, #db2777 110%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html body .sc-hero-v3 .sc-v3-sub,
+html body .sc-hero-v3 .sc-v3-intro {
+  -webkit-text-fill-color: currentColor !important;
+}
+
+/* Responsive: drop the floaters when the center column needs the room */
+@media (max-width: 1100px) {
+  .sc-hero-v3 .sc-v3-float.f1, .sc-hero-v3 .sc-v3-float.f2 { top: 8% !important; }
+  .sc-hero-v3 .sc-v3-float.f3 { left: 2% !important; }
+  .sc-hero-v3 .sc-v3-float.f4 { right: 2% !important; }
+  .sc-hero-v3 .sc-v3-float.f5, .sc-hero-v3 .sc-v3-float.f6 { bottom: 6% !important; }
+  .sc-hero-v3 .sc-v3-float { padding: 10px 13px !important; }
+  .sc-hero-v3 .sc-v3-bars { height: 42px !important; }
+  .sc-hero-v3 .sc-v3-bars i { width: 9px !important; }
+  .sc-hero-v3 .sc-v3-lines i:first-child { width: 60px !important; }
+  .sc-hero-v3 .sc-v3-lines i:last-child { width: 40px !important; }
+  .sc-hero-v3 .sc-v3-code { width: 44px !important; height: 44px !important; font-size: 14px !important; }
+  .sc-hero-v3 .sc-v3-toggle { width: 52px !important; height: 28px !important; }
+  .sc-hero-v3 .sc-v3-toggle i { width: 20px !important; height: 20px !important; }
+  @keyframes scV3ToggleKnob { 0% { left: 4px !important; } 100% { left: 28px !important; } }
+}
+@media (max-width: 860px) {
+  .sc-hero-v3 .sc-v3-floaters { display: none !important; }
+  .sc-market-hero.sc-home-hero.sc-hero-v3 { min-height: 0 !important; padding: 64px 18px 56px !important; }
+  .sc-hero-v3 .sc-v3-title { font-size: clamp(38px, 9.5vw, 56px) !important; }
+  .sc-hero-v3 .sc-v3-ctas { flex-direction: column !important; width: 100% !important; align-items: stretch !important; }
+  .sc-hero-v3 .sc-v3-cta-primary, .sc-hero-v3 .sc-v3-cta-ghost { justify-content: center !important; }
+  .sc-hero-v3 .sc-trust-bar.sc-v3-trust { gap: 18px !important; padding: 14px 4px 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-hero-v3 .sc-v3-float,
+  .sc-hero-v3 .sc-v3-glow,
+  .sc-hero-v3 .sc-v3-accent,
+  .sc-hero-v3 .sc-v3-toggle,
+  .sc-hero-v3 .sc-v3-toggle i,
+  .sc-hero-v3 .sc-v3-bars i,
+  .sc-hero-v3 .sc-v3-pill-dot,
+  .sc-hero-v3 .sc-v3-btn-demo i {
+    animation: none !important;
+  }
+}
