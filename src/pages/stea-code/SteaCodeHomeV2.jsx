@@ -6,6 +6,7 @@ import SEO from "../../components/SEO.jsx";
 import "./stea-code.css";
 import "./stea-code-v2.css";
 import "./sc-detail-actions-override.css";
+import "./premium-skin.css";
 import {
   ArrowLeft,
   ArrowRight,

@@ -1,0 +1,192 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PREMIUM CARD SKIN — inspired by the "steacode Scroll Hero" mockup
+   ═══════════════════════════════════════════════════════════════════════════
+
+   WHAT THIS FILE DOES
+   Every product card gets ONE unified frame, like the mockup's .card:
+   a white surface, a hairline ink border, a 20px radius, and a deep
+   violet-tinted shadow that blooms on hover. Before this file, cards on the
+   homepage were transparent with the caption floating loose below a
+   square-cornered, frameless preview (light-mode-fixes.css squares the
+   preview stage on purpose — see its sizing-chain notes) — which read as
+   "weird borders": sharp rectangles flush against white.
+
+   HARD CONSTRAINTS (do not regress these):
+   1. NEVER touch the sizing chain of the live preview: .sc-code-card__preview
+      / .sc-product-preview-art / .sc-live-preview / .sc-live-preview-scale-wrap
+      / iframe are measured by a ResizeObserver that derives the fit scale.
+      Only decoration (radius / border / shadow / background) is safe, and the
+      only element we decorate is .sc-code-card__preview-wrap — whose box size
+      we do NOT change (no padding, no border that adds pixels; hairlines are
+      drawn with inset box-shadows instead).
+   2. NEVER change what is inside the card: category, title, badges, social
+      row all stay. Only their padding/color refine so they sit inside the
+      frame.
+   3. NEVER shrink the template: the preview keeps its aspect-ratio, the grid
+      keeps its columns and gaps, the card keeps width 100%.
+
+   CASCADE NOTES (why the selectors look like this):
+   - light-mode-fixes.css wins over stea-code-v2.css via `#root` (1,1,0) or
+     `body .sc-also-like-grid …` (0,3,0) + !important.
+   - This file is imported AFTER both, so equal-specificity re-declarations
+     win by source order. Where a fight is expected we go one step higher:
+     `#root .sc-code-card.sc-code-card--v2` = (1,2,0) beats every competing
+     rule on the homepage, including `#explore .sc-code-card` (1,1,0).
+   - The related-products row ("You might also like") renders through a
+     React portal onto document.body — OUTSIDE #root — so it needs its own
+     `body .sc-also-like-grid …` scope (same trick light-mode-fixes uses).
+   - A generic `body .sc-code-card.sc-code-card--v2` (0,3,0) covers any other
+     portal-rendered card context; on the homepage it is outranked by the
+     #root rules above it (which is fine — they agree).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Design tokens (mirrors the mockup) ─────────────────────────────────── */
+:root {
+  --psk-line: rgba(20, 16, 50, 0.10);          /* hairline ink border        */
+  --psk-line-strong: rgba(20, 16, 50, 0.22);   /* hover border               */
+  --psk-ink: #14102a;                          /* headline ink               */
+  --psk-muted: #6e6a8a;                        /* secondary text             */
+  --psk-indigo: #4d5cff;                       /* hover accent               */
+  --psk-card-shadow:
+    0 1px 2px rgba(20, 16, 50, 0.05),
+    0 12px 32px -20px rgba(40, 30, 110, 0.22);
+  --psk-card-shadow-hover:
+    0 30px 60px -28px rgba(60, 40, 160, 0.35),
+    0 6px 16px -8px rgba(40, 30, 110, 0.16);
+}
+
+/* ═══ 1. THE FRAME — the whole card becomes one bordered surface ═══════════
+   The card is a <button> (framer-motion). We keep its layout exactly
+   (display:flex / column / width 100%) and only add surface decoration.
+   `gap: 0` lets the preview sit flush against the frame top; the caption
+   and social row paddings (section 3) own the inner spacing instead.
+   `overflow: hidden` clips the preview's square corners into the frame
+   radius — the preview wrap itself stays radius-0 so the sizing chain and
+   the `div[class*="poster"]` 24px catch-all in stea-code-v2.css cannot
+   leak grey notches inside the frame. */
+#root .sc-code-card.sc-code-card--v2,
+body .sc-also-like-grid .sc-code-card,
+body .sc-code-card.sc-code-card--v2 {
+  background: #ffffff !important;
+  border: 1px solid var(--psk-line) !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  gap: 0 !important;
+  box-shadow: var(--psk-card-shadow) !important;
+  transition:
+    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+/* Hover — the mockup's lift: border deepens, violet shadow blooms.
+   The translateY comes from framer-motion's whileHover (inline style),
+   so we deliberately do NOT set transform here — a CSS transform would
+   fight the inline one during the spring animation. */
+#root .sc-code-card.sc-code-card--v2:hover,
+body .sc-also-like-grid .sc-code-card:hover,
+body .sc-code-card.sc-code-card--v2:hover {
+  border-color: var(--psk-line-strong) !important;
+  box-shadow: var(--psk-card-shadow-hover) !important;
+}
+
+/* Keyboard focus — amber ring, like the mockup's :focus-visible. */
+#root .sc-code-card.sc-code-card--v2:focus-visible,
+body .sc-also-like-grid .sc-code-card:focus-visible,
+body .sc-code-card.sc-code-card--v2:focus-visible {
+  outline: 2px solid #f0ac3e !important;
+  outline-offset: 2px !important;
+}
+
+/* Legacy dark-theme rules turned the hover title white (stea-code-v2.css).
+   On a white card that would be invisible — keep the ink and give it the
+   indigo accent on hover instead. */
+#root .sc-code-card.sc-code-card--v2:hover .sc-code-card__title,
+body .sc-also-like-grid .sc-code-card:hover .sc-code-card__title,
+body .sc-code-card.sc-code-card--v2:hover .sc-code-card__title {
+  color: var(--psk-indigo) !important;
+}
+
+/* ═══ 2. PREVIEW STAGE — flush into the frame, zero internal decoration ═══
+   Sizing is untouched (aspect-ratio / width come from the existing rules
+   and inline styles). Radius stays 0 — the CARD clips the corners now.
+   The hairline border the old styles drew directly on the preview box is
+   replaced by the card frame itself, so there is exactly ONE border around
+   the product instead of a box-in-a-box. */
+#root .sc-code-card__preview-wrap,
+body .sc-also-like-grid .sc-code-card__preview-wrap,
+body .sc-code-card__preview-wrap {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Poster-image cards: keep every poster stage square so the card frame
+   does the rounding (re-asserts the #root fix in light-mode-fixes.css for
+   any other portal context). */
+body .sc-card-poster-preview {
+  border-radius: 0 !important;
+}
+
+/* ═══ 3. CAPTION + SOCIAL ROW — breathe inside the frame ═══════════════════
+   Text used to sit 4px from the preview edge (it floated loose). Inside a
+   framed card it needs real padding. The social row's padding is INLINE in
+   JSX (padding "0 2px") — stylesheet !important outranks inline styles. */
+@media (min-width: 680px) {
+  #root .sc-code-card__caption,
+  body .sc-also-like-grid .sc-code-card__caption,
+  body .sc-code-card__caption {
+    padding: 14px 16px 2px !important;
+  }
+
+  #root .sc-code-card__social,
+  body .sc-also-like-grid .sc-code-card__social,
+  body .sc-code-card__social {
+    margin-top: 6px !important;
+    padding: 0 16px 12px !important;
+  }
+}
+
+@media (max-width: 679px) {
+  #root .sc-code-card__caption,
+  body .sc-also-like-grid .sc-code-card__caption,
+  body .sc-code-card__caption {
+    padding: 10px 12px 0 !important;
+  }
+
+  #root .sc-code-card__social,
+  body .sc-also-like-grid .sc-code-card__social,
+  body .sc-code-card__social {
+    margin-top: 4px !important;
+    padding: 0 12px 10px !important;
+  }
+}
+
+/* Category eyebrow — small caps like the mockup's .meta p. */
+#root .sc-code-card__category,
+body .sc-also-like-grid .sc-code-card__category,
+body .sc-code-card__category {
+  color: var(--psk-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+/* Title — ink on the white surface (legacy dark rules say #f8fafc). */
+#root .sc-code-card__title,
+body .sc-also-like-grid .sc-code-card__title,
+body .sc-code-card__title {
+  color: var(--psk-ink) !important;
+}
+
+/* ═══ 4. PRICE BADGE — aligned with the frame's inner padding ══════════════
+   Colors are already right (green free pill / amber premium). Only the
+   resting border is softened so the pill doesn't add a second "weird
+   border" inside the frame. */
+#root .sc-code-card__price-badge,
+body .sc-also-like-grid .sc-code-card__price-badge,
+body .sc-code-card__price-badge {
+  box-shadow: none !important;
+}

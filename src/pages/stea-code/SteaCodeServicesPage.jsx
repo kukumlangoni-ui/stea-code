@@ -18,6 +18,7 @@ import "./light-mode-fixes.css";
 import "./stea-code.css";
 import "./stea-code-v2.css";
 import "./sc-detail-actions-override.css";
+import "./premium-skin.css";
 
 const OWNER_WHATSAPP = "255757053354";
 
