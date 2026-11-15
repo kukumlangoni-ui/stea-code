@@ -23556,3 +23556,336 @@ html body .sc-hero-v3 .sc-v3-intro {
     animation: none !important;
   }
 }
+
+/* ============================================================
+   HERO V4 — light award hero. White bg, "Code faster. Build
+   ___." with rotating gradient word, cursor-reactive language
+   icon tiles, signature 3-card stack that tilts with cursor.
+   ============================================================ */
+html body .sc-market-hero.sc-home-hero.sc-hero-v4 {
+  position: relative !important;
+  background:
+    radial-gradient(ellipse 55% 42% at 50% -4%, rgba(245, 166, 35, 0.12), transparent 68%),
+    radial-gradient(ellipse 34% 30% at 92% 28%, rgba(124, 58, 237, 0.05), transparent 70%),
+    radial-gradient(ellipse 34% 30% at 6% 62%, rgba(37, 99, 235, 0.05), transparent 70%),
+    linear-gradient(180deg, #fcfbf8 0%, #ffffff 100%) !important;
+  min-height: clamp(660px, 94vh, 960px) !important;
+  padding: clamp(64px, 8vh, 96px) 24px clamp(48px, 6vh, 72px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  overflow: hidden !important;
+}
+html body .sc-hero-v4 .sc-v4-bg { position: absolute !important; inset: 0 !important; pointer-events: none !important; }
+html body .sc-hero-v4 .sc-v4-glow {
+  position: absolute !important;
+  width: 560px !important; height: 300px !important;
+  top: -60px !important; left: 50% !important; transform: translateX(-50%) !important;
+  background: radial-gradient(closest-side, rgba(245, 166, 35, 0.22), transparent) !important;
+  filter: blur(46px) !important;
+  animation: scV4Breathe 9s ease-in-out infinite alternate !important;
+}
+@keyframes scV4Breathe {
+  0% { opacity: 0.75; transform: translateX(-50%) scale(1); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1.12); }
+}
+html body .sc-hero-v4 .sc-v4-dots {
+  position: absolute !important; inset: 0 !important;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.10) 1.2px, transparent 1.2px) !important;
+  background-size: 26px 26px !important;
+  mask-image: radial-gradient(ellipse 62% 52% at 50% 38%, #000 25%, transparent 72%) !important;
+  -webkit-mask-image: radial-gradient(ellipse 62% 52% at 50% 38%, #000 25%, transparent 72%) !important;
+  opacity: 0.5 !important;
+}
+
+/* Language icon tiles */
+html body .sc-hero-v4 .sc-v4-tiles { position: absolute !important; inset: 0 !important; pointer-events: none !important; z-index: 2 !important; }
+html body .sc-hero-v4 .sc-v4-tile {
+  position: absolute !important;
+  width: 62px !important; height: 62px !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid rgba(15, 23, 42, 0.07) !important;
+  border-radius: 22% !important;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14), 0 3px 8px rgba(15, 23, 42, 0.06) !important;
+  transform:
+    translate(calc(var(--nx, 0) * var(--depth, 1) * 46px), calc(var(--ny, 0) * var(--depth, 1) * 38px))
+    rotate(var(--rot, 0deg)) !important;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  will-change: transform !important;
+}
+html body .sc-hero-v4 .sc-v4-tile svg { width: 34px !important; height: 34px !important; display: block !important; }
+html body .sc-hero-v4 .sc-v4-tile.t1 { top: 15% !important; left: 9%  !important; }
+html body .sc-hero-v4 .sc-v4-tile.t2 { top: 13% !important; right: 10% !important; }
+html body .sc-hero-v4 .sc-v4-tile.t3 { top: 44% !important; left: 4.5% !important; }
+html body .sc-hero-v4 .sc-v4-tile.t4 { top: 46% !important; right: 4.5% !important; }
+html body .sc-hero-v4 .sc-v4-tile.t5 { bottom: 15% !important; left: 12% !important; }
+html body .sc-hero-v4 .sc-v4-tile.t6 { bottom: 13% !important; right: 12% !important; }
+html body .sc-hero-v4 .sc-v4-tile.t7 { top: 27% !important; left: 21% !important; width: 48px !important; height: 48px !important; }
+html body .sc-hero-v4 .sc-v4-tile.t7 svg { width: 26px !important; height: 26px !important; }
+html body .sc-hero-v4 .sc-v4-tile.t8 { top: 29% !important; right: 21% !important; width: 48px !important; height: 48px !important; }
+html body .sc-hero-v4 .sc-v4-tile.t8 svg { width: 26px !important; height: 26px !important; }
+
+/* Signature 3-card stack — right side, tilts with cursor (video-2 style) */
+html body .sc-hero-v4 .sc-v4-stack {
+  position: absolute !important;
+  right: 4.5% !important;
+  bottom: 9% !important;
+  width: 300px !important;
+  aspect-ratio: 4 / 3 !important;
+  transform:
+    perspective(1000px)
+    rotateY(calc(var(--nx, 0) * -10deg))
+    rotateX(calc(var(--ny, 0) * 7deg)) !important;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transform-style: preserve-3d !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+html body .sc-hero-v4 .sc-v4-stack-card {
+  position: absolute !important;
+  width: 78% !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  background: #fff !important;
+}
+html body .sc-hero-v4 .sc-v4-stack-card.back   { top: 0 !important;  left: 0 !important;  transform: rotate(-9deg) !important; opacity: 0.92 !important; }
+html body .sc-hero-v4 .sc-v4-stack-card.middle { top: 9% !important; left: 12% !important; transform: rotate(3deg) !important; }
+html body .sc-hero-v4 .sc-v4-stack-card.front  { top: 20% !important; left: 26% !important; transform: rotate(-2deg) !important; width: 82% !important; }
+
+/* Center column */
+html body .sc-hero-v4 .sc-v4-center {
+  position: relative !important;
+  z-index: 4 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: min(860px, 100%) !important;
+}
+html body .sc-hero-v4 .sc-v4-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 8px 18px !important;
+  border-radius: 999px !important;
+  background: rgba(245, 166, 35, 0.12) !important;
+  border: 1px solid rgba(245, 166, 35, 0.35) !important;
+  color: #b45309 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  animation: scV4FadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+}
+html body .sc-hero-v4 .sc-v4-pill-dot {
+  width: 8px !important; height: 8px !important; border-radius: 50% !important;
+  background: #22c55e !important;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5) !important;
+  animation: scV4Ping 2.2s ease-in-out infinite !important;
+}
+@keyframes scV4Ping {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+}
+html body .sc-hero-v4 .sc-v4-title {
+  margin: 22px 0 0 !important;
+  color: #0b1220 !important;
+  -webkit-text-fill-color: #0b1220 !important;
+  font-size: clamp(44px, 6.6vw, 84px) !important;
+  line-height: 1.04 !important;
+  letter-spacing: -0.045em !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  animation: scV4FadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both !important;
+}
+html body .sc-hero-v4 .sc-v4-accent,
+html body .sc-hero-v4 .sc-v4-word {
+  background: linear-gradient(94deg, #2563eb 0%, #7c3aed 52%, #db2777 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: #7c3aed !important;
+}
+html body .sc-hero-v4 .sc-v4-rotator {
+  display: inline-block !important;
+  white-space: nowrap !important;
+}
+html body .sc-hero-v4 .sc-v4-word {
+  display: inline-block !important;
+  animation: scV4WordIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+@keyframes scV4WordIn {
+  0%   { opacity: 0; transform: translateY(55%) scaleY(0.9); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0) scaleY(1); filter: blur(0); }
+}
+html body .sc-hero-v4 .sc-v4-sub {
+  margin: 18px 0 0 !important;
+  max-width: 54ch !important;
+  color: rgba(51, 65, 85, 0.9) !important;
+  -webkit-text-fill-color: rgba(51, 65, 85, 0.9) !important;
+  font-size: clamp(15.5px, 1.6vw, 18px) !important;
+  line-height: 1.6 !important;
+  text-align: center !important;
+  animation: scV4FadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both !important;
+}
+/* SEO intro paragraph — light glass card with gold spine */
+html body .sc-hero-v4 .sc-home-hero-intro.sc-v4-intro {
+  margin: 18px 0 0 !important;
+  max-width: 70ch !important;
+  font-size: 13.5px !important;
+  line-height: 1.7 !important;
+  color: rgba(71, 85, 105, 0.9) !important;
+  -webkit-text-fill-color: rgba(71, 85, 105, 0.9) !important;
+  padding: 12px 18px !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(15, 23, 42, 0.07) !important;
+  border-left: 3px solid rgba(245, 166, 35, 0.85) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05) !important;
+  backdrop-filter: blur(6px) !important;
+  text-align: center !important;
+  animation: scV4FadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both !important;
+}
+/* Search — white pill, gold focus ring */
+html body .sc-hero-v4 .sc-market-search.sc-v4-search {
+  width: min(560px, 100%) !important;
+  height: 58px !important;
+  margin: 26px auto 0 !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  border-radius: 999px !important;
+  color: #0b1220 !important;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.09) !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease !important;
+  animation: scV4FadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both !important;
+  pointer-events: auto !important;
+}
+html body .sc-hero-v4 .sc-market-search.sc-v4-search:focus-within {
+  border-color: rgba(245, 166, 35, 0.65) !important;
+  box-shadow: 0 0 0 4px rgba(245, 166, 35, 0.16), 0 12px 36px rgba(15, 23, 42, 0.09) !important;
+}
+html body .sc-hero-v4 .sc-market-search.sc-v4-search input {
+  background: transparent !important;
+  color: #0b1220 !important;
+}
+html body .sc-hero-v4 .sc-market-search.sc-v4-search input::placeholder { color: rgba(100, 116, 139, 0.85) !important; }
+html body .sc-hero-v4 .sc-market-search.sc-v4-search svg { color: rgba(100, 116, 139, 0.9) !important; }
+html body .sc-hero-v4 .sc-market-search.sc-v4-search .sc-v2-kbd {
+  background: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: rgba(51, 65, 85, 0.9) !important;
+}
+/* CTAs */
+html body .sc-hero-v4 .sc-v4-ctas {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  margin-top: 26px !important;
+  animation: scV4FadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.38s both !important;
+}
+html body .sc-hero-v4 .sc-v4-cta-primary {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 52px !important;
+  padding: 0 30px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(94deg, #fbbf24, #f5a623 55%, #f97316) !important;
+  color: #1a1206 !important;
+  -webkit-text-fill-color: #1a1206 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  border: none !important;
+  box-shadow: 0 12px 30px rgba(245, 166, 35, 0.4) !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+html body .sc-hero-v4 .sc-v4-cta-primary:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 18px 40px rgba(245, 166, 35, 0.5) !important;
+}
+html body .sc-hero-v4 .sc-v4-cta-ghost {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 52px !important;
+  padding: 0 26px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.13) !important;
+  color: #1e293b !important;
+  -webkit-text-fill-color: #1e293b !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+html body .sc-hero-v4 .sc-v4-cta-ghost:hover {
+  border-color: rgba(245, 166, 35, 0.6) !important;
+  box-shadow: 0 8px 22px rgba(245, 166, 35, 0.18) !important;
+}
+/* Trust bar — light */
+html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust {
+  margin-top: 34px !important;
+  max-width: 640px !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.09) !important;
+  border-bottom: none !important;
+  padding: 18px 10px 0 !important;
+  opacity: 1 !important;
+  transform: none !important;
+  animation: scV4FadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.46s both !important;
+  background: transparent !important;
+}
+html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust .sc-trust-value {
+  color: #0b1220 !important;
+  -webkit-text-fill-color: #0b1220 !important;
+  font-weight: 800 !important;
+}
+html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust .sc-trust-label {
+  color: rgba(100, 116, 139, 0.95) !important;
+  -webkit-text-fill-color: rgba(100, 116, 139, 0.95) !important;
+}
+html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust .sc-trust-divider {
+  background: rgba(15, 23, 42, 0.12) !important;
+}
+@keyframes scV4FadeUp {
+  0% { opacity: 0; transform: translateY(22px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive */
+@media (max-width: 1180px) {
+  html body .sc-hero-v4 .sc-v4-stack { width: 240px !important; right: 3% !important; bottom: 6% !important; opacity: 0.9 !important; }
+  html body .sc-hero-v4 .sc-v4-tile { width: 52px !important; height: 52px !important; }
+  html body .sc-hero-v4 .sc-v4-tile svg { width: 28px !important; height: 28px !important; }
+  html body .sc-hero-v4 .sc-v4-tile.t7, html body .sc-hero-v4 .sc-v4-tile.t8 { width: 42px !important; height: 42px !important; }
+  html body .sc-hero-v4 .sc-v4-tile.t7 svg, html body .sc-hero-v4 .sc-v4-tile.t8 svg { width: 22px !important; height: 22px !important; }
+}
+@media (max-width: 900px) {
+  html body .sc-hero-v4 .sc-v4-stack, html body .sc-hero-v4 .sc-v4-tile.t7, html body .sc-hero-v4 .sc-v4-tile.t8 { display: none !important; }
+  html body .sc-market-hero.sc-home-hero.sc-hero-v4 { min-height: 0 !important; padding: 56px 18px 52px !important; }
+  html body .sc-hero-v4 .sc-v4-title { font-size: clamp(36px, 9vw, 54px) !important; }
+  html body .sc-hero-v4 .sc-v4-ctas { flex-direction: column !important; width: 100% !important; align-items: stretch !important; }
+  html body .sc-hero-v4 .sc-v4-cta-primary, html body .sc-hero-v4 .sc-v4-cta-ghost { justify-content: center !important; }
+  html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust { gap: 18px !important; padding: 14px 4px 0 !important; }
+  html body .sc-hero-v4 .sc-v4-tile { width: 44px !important; height: 44px !important; }
+  html body .sc-hero-v4 .sc-v4-tile svg { width: 24px !important; height: 24px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .sc-hero-v4 .sc-v4-tile,
+  html body .sc-hero-v4 .sc-v4-stack,
+  html body .sc-hero-v4 .sc-v4-glow,
+  html body .sc-hero-v4 .sc-v4-pill-dot,
+  html body .sc-hero-v4 .sc-v4-word {
+    animation: none !important;
+    transition: none !important;
+  }
+}

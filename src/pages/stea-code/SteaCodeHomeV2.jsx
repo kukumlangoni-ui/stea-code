@@ -1030,6 +1030,53 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   const accountMenuRef = useRef(null);
   const [heroReady, setHeroReady] = useState(false);
 
+  // Hero v4 — rotating gradient word ("Build ___") that cycles every ~2.2s.
+  const HERO_ROTATE_WORDS = ["better.", "beautiful.", "stunning.", "iconic."];
+  const [heroWordIdx, setHeroWordIdx] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      setHeroWordIdx((i) => (i + 1) % HERO_ROTATE_WORDS.length);
+    }, 2200);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Hero v4 — cursor parallax: tracks normalized cursor position (-0.5..0.5)
+  // inside the hero as CSS vars (--nx/--ny). Language tiles + card stack use
+  // them to drift/tilt with the mouse, springing back on leave. Skipped for
+  // prefers-reduced-motion.
+  const heroV4Ref = useRef(null);
+  useEffect(() => {
+    const el = heroV4Ref.current;
+    if (!el) return undefined;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
+    let raf = 0;
+    const onMove = (e) => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const nx = (e.clientX - r.left) / r.width - 0.5;
+        const ny = (e.clientY - r.top) / r.height - 0.5;
+        el.style.setProperty("--nx", nx.toFixed(4));
+        el.style.setProperty("--ny", ny.toFixed(4));
+      });
+    };
+    const onLeave = () => {
+      el.style.setProperty("--nx", "0");
+      el.style.setProperty("--ny", "0");
+    };
+    el.addEventListener("mousemove", onMove, { passive: true });
+    el.addEventListener("mouseleave", onLeave, { passive: true });
+    return () => {
+      el.removeEventListener("mousemove", onMove);
+      el.removeEventListener("mouseleave", onLeave);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+
   // Reveal hero smoothly after fonts are loaded — eliminates FOUT/layout shift
   useEffect(() => {
     let cancelled = false;
@@ -2298,71 +2345,101 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
           <>
             {/* 1. HERO — award-style dark showcase: centered huge headline,
                 floating live component demos, status pill, bold CTAs. */}
-            <section className={`sc-market-hero sc-home-hero sc-hero-v3 ${heroReady ? 'is-ready' : ''}`}>
-              {/* Aurora background */}
-              <div className="sc-v3-bg" aria-hidden="true">
-                <span className="sc-v3-glow g1" />
-                <span className="sc-v3-glow g2" />
-                <span className="sc-v3-glow g3" />
-                <span className="sc-v3-gridlines" />
+            <section
+              ref={heroV4Ref}
+              className={`sc-market-hero sc-home-hero sc-hero-v4 ${heroReady ? 'is-ready' : ''}`}
+            >
+              {/* Soft light background — warm white + faint gold bloom + dot grid */}
+              <div className="sc-v4-bg" aria-hidden="true">
+                <span className="sc-v4-glow" />
+                <span className="sc-v4-dots" />
               </div>
 
-              {/* Floating particles */}
-              <div className="sc-hero-particles" aria-hidden="true">
-                {Array.from({ length: 14 }).map((_, i) => (
-                  <span
-                    key={i}
-                    className="sc-hero-particle"
-                    style={{
-                      left: `${(i * 7.3) % 100}%`,
-                      animationDelay: `${(i * 0.7) % 8}s`,
-                      animationDuration: `${12 + (i % 5) * 3}s`,
-                    }}
-                  />
-                ))}
+              {/* Language icon tiles — drift with the cursor (parallax depth) */}
+              <div className="sc-v4-tiles" aria-hidden="true">
+                <span className="sc-v4-tile t1" style={{ "--depth": 1.4, "--rot": "-8deg" }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#149eca" strokeWidth="1.4">
+                    <circle cx="12" cy="12" r="2.4" fill="#149eca" stroke="none" />
+                    <ellipse cx="12" cy="12" rx="10" ry="4" />
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" />
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" />
+                  </svg>
+                </span>
+                <span className="sc-v4-tile t2" style={{ "--depth": -1.1, "--rot": "7deg" }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round">
+                    <path d="M3 9c2.5-3.4 5-3.4 7.5 0s5 3.4 7.5 0" />
+                    <path d="M3 15c2.5-3.4 5-3.4 7.5 0s5 3.4 7.5 0" />
+                  </svg>
+                </span>
+                <span className="sc-v4-tile t3" style={{ "--depth": 0.9, "--rot": "6deg" }}>
+                  <svg viewBox="0 0 24 24">
+                    <rect x="2" y="2" width="20" height="20" rx="4" fill="#3178c6" />
+                    <text x="12" y="16.4" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#fff" fontFamily="ui-sans-serif, system-ui">TS</text>
+                  </svg>
+                </span>
+                <span className="sc-v4-tile t4" style={{ "--depth": -0.8, "--rot": "-6deg" }}>
+                  <svg viewBox="0 0 24 24">
+                    <rect x="2" y="2" width="20" height="20" rx="4" fill="#f7df1e" />
+                    <text x="12" y="16.4" textAnchor="middle" fontSize="9" fontWeight="800" fill="#1a1a10" fontFamily="ui-sans-serif, system-ui">JS</text>
+                  </svg>
+                </span>
+                <span className="sc-v4-tile t5" style={{ "--depth": 1.2, "--rot": "9deg" }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#e34f26" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 4 4.5 12 9 20" />
+                    <path d="m15 4 4.5 8L15 20" />
+                  </svg>
+                </span>
+                <span className="sc-v4-tile t6" style={{ "--depth": -1.3, "--rot": "-7deg" }}>
+                  <svg viewBox="0 0 24 24">
+                    <rect x="2" y="2" width="20" height="20" rx="4" fill="#663399" />
+                    <text x="12" y="16.8" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#fff" fontFamily="ui-sans-serif, system-ui">#</text>
+                  </svg>
+                </span>
+                <span className="sc-v4-tile t7" style={{ "--depth": 1.0, "--rot": "8deg" }}>
+                  <svg viewBox="0 0 24 24" fill="none" strokeLinejoin="round">
+                    <path d="M13.5 2 5 13.5h5.5L9.5 22 19 10h-6z" fill="#facc15" stroke="#eab308" strokeWidth="1" />
+                  </svg>
+                </span>
+                <span className="sc-v4-tile t8" style={{ "--depth": -0.9, "--rot": "-9deg" }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#f05133" strokeWidth="2" strokeLinecap="round">
+                    <circle cx="7" cy="6" r="2.2" />
+                    <circle cx="7" cy="18" r="2.2" />
+                    <circle cx="17" cy="12" r="2.2" />
+                    <path d="M7 8.2v7.6" />
+                    <path d="M9 6.6c4 1 6.4 2.4 6.6 3.6" />
+                  </svg>
+                </span>
               </div>
 
-              {/* Floating live component demos — the product IS the decoration.
-                  Pure CSS, no images: they render (and animate) instantly. */}
-              <div className="sc-v3-floaters" aria-hidden="true">
-                <div className="sc-v3-float f1">
-                  <span className="sc-v3-toggle"><i /></span>
-                </div>
-                <div className="sc-v3-float f2">
-                  <span className="sc-v3-btn-demo"><i />Get started</span>
-                </div>
-                <div className="sc-v3-float f3">
-                  <span className="sc-v3-bars"><i /><i /><i /><i /><i /></span>
-                </div>
-                <div className="sc-v3-float f4">
-                  <span className="sc-v3-profile">
-                    <i className="sc-v3-avatar" />
-                    <span className="sc-v3-lines"><i /><i /></span>
-                  </span>
-                </div>
-                <div className="sc-v3-float f5">
-                  <span className="sc-v3-swatch"><i /><i /><i /><i /></span>
-                </div>
-                <div className="sc-v3-float f6">
-                  <span className="sc-v3-code">&lt;/&gt;</span>
-                </div>
+              {/* Our signature 3-card showcase — tilts with the cursor */}
+              <div className="sc-v4-stack" aria-hidden="true">
+                <img src="/images/hero/card-back.png" alt="" className="sc-v4-stack-card back" loading="eager" decoding="async" />
+                <img src="/images/hero/card-middle.png" alt="" className="sc-v4-stack-card middle" loading="eager" decoding="async" />
+                <img src="/images/hero/card-front.png" alt="" className="sc-v4-stack-card front" loading="eager" decoding="async" />
               </div>
 
-              <div className="sc-v3-center">
-                <div className="sc-v3-pill">
-                  <span className="sc-v3-pill-dot" aria-hidden="true" />
+              <div className="sc-v4-center">
+                <div className="sc-v4-pill">
+                  <span className="sc-v4-pill-dot" aria-hidden="true" />
                   {uiLocale === "zhCN"
                     ? "每周上新 · 387+ 组件全部免费"
                     : "FRESH DROPS WEEKLY · 387+ COMPONENTS, ALL FREE"}
                 </div>
 
-                <h1 className="sc-v3-title">
-                  Ship interfaces that
+                <h1 className="sc-v4-title">
+                  {"Code faster."}
                   <br />
-                  <span className="sc-v3-accent">steal the show.</span>
+                  <span className="sc-v4-accent">
+                    {"Build\u00A0"}
+                    <span className="sc-v4-rotator">
+                      <span key={heroWordIdx} className="sc-v4-word">
+                        {uiLocale === "zhCN" ? ["更好。", "更美。", "更强。", "更酷。"][heroWordIdx] : HERO_ROTATE_WORDS[heroWordIdx]}
+                      </span>
+                    </span>
+                  </span>
                 </h1>
 
-                <p className="sc-v3-sub">
+                <p className="sc-v4-sub">
                   {tLocal({
                     en: "Copy-paste React & Tailwind components with live previews — buttons, cards, heroes, dashboards and full kits.",
                     zhCN: "复制即用的 React 和 Tailwind 组件——按钮、卡片、Hero、仪表盘与完整套件，附实时预览。",
@@ -2370,7 +2447,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                 </p>
 
                 {/* Text-rich intro — real prose Google and visitors read first */}
-                <p className="sc-home-hero-intro sc-v3-intro">
+                <p className="sc-home-hero-intro sc-v4-intro">
                   SteaCode is a free marketplace of 387+ premium React and
                   Tailwind CSS components, templates, and full kits — buttons,
                   cards, pricing tables, hero sections, dashboards, and
@@ -2380,7 +2457,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   by developers, and served fast on the edge worldwide.
                 </p>
 
-                <form className="sc-market-search sc-v3-search" onSubmit={submit} role="search">
+                <form className="sc-market-search sc-v4-search" onSubmit={submit} role="search">
                   <Search size={18} aria-hidden="true" />
                   <input
                     value={q}
@@ -2391,10 +2468,10 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   <span className="sc-v2-kbd"><Command size={12} /> K</span>
                 </form>
 
-                <div className="sc-v3-ctas">
+                <div className="sc-v4-ctas">
                   <button
                     type="button"
-                    className="sc-market-primary sc-hero-cta-primary sc-v3-cta-primary"
+                    className="sc-market-primary sc-hero-cta-primary sc-v4-cta-primary"
                     onClick={() => {
                       setPricing("Free");
                       setCategory("All");
@@ -2404,7 +2481,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   </button>
                   <a
                     href="#trending"
-                    className="sc-v3-cta-ghost"
+                    className="sc-v4-cta-ghost"
                     onClick={(e) => {
                       e.preventDefault();
                       document.getElementById("trending")?.scrollIntoView({ behavior: "smooth" });
@@ -2414,7 +2491,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   </a>
                 </div>
 
-                <div className="sc-trust-bar sc-v3-trust" role="status" aria-label="steacode stats">
+                <div className="sc-trust-bar sc-v4-trust" role="status" aria-label="steacode stats">
                   <div className="sc-trust-item">
                     <span className="sc-trust-value">{(animatedTotal || products.length || 94)}+</span>
                     <span className="sc-trust-label">{uiLocale === "zhCN" ? "组件" : "Components"}</span>
