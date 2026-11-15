@@ -23733,11 +23733,16 @@ html body .sc-hero-v4 .sc-v4-rotator {
 }
 html body .sc-hero-v4 .sc-v4-word {
   display: inline-block !important;
+  /* tiny horizontal padding keeps the italic period inside the gradient paint
+     box (background-clip:text can shave the last glyph otherwise) */
+  padding: 0 0.07em 0.02em !important;
   animation: scV4WordIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
+/* NOTE: no filter/blur here — animated filter + background-clip:text breaks
+   paint-through in Chrome and the word renders partially cut ("tiful."). */
 @keyframes scV4WordIn {
-  0%   { opacity: 0; transform: translateY(55%) scaleY(0.9); filter: blur(4px); }
-  100% { opacity: 1; transform: translateY(0) scaleY(1); filter: blur(0); }
+  0%   { opacity: 0; transform: translateY(55%) scaleY(0.9); }
+  100% { opacity: 1; transform: translateY(0) scaleY(1); }
 }
 html body .sc-hero-v4 .sc-v4-sub {
   margin: 18px 0 0 !important;

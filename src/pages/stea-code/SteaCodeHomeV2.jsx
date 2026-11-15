@@ -1062,6 +1062,9 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   const [heroStatic] = useState(
     () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
   );
+  // flips true once the live catalog arrives — re-runs the engine so the
+  // tunnel re-captures the REAL product cards (it snapshots nodes on init)
+  const [hasCatalog, setHasCatalog] = useState(false);
 
   useEffect(() => {
     const runway = heroRunwayRef.current;
@@ -1209,19 +1212,19 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     };
 
     const render = (p) => {
-      // scene 0: intro — flies toward the camera
-      const e0 = eo(seg(p, 0, 0.18));
-      setScene(s0, 1 - seg(p, 0.09, 0.19), `scale(${(1 + e0 * 0.5).toFixed(4)})`);
+      // scene 0: intro — flies toward the camera, gone before the tunnel opens
+      const e0 = eo(seg(p, 0, 0.15));
+      setScene(s0, 1 - seg(p, 0.055, 0.14), `scale(${(1 + e0 * 0.45).toFixed(4)})`);
       if (cue) cue.style.opacity = (1 - seg(p, 0, 0.04)).toFixed(2);
       if (tilesBox) {
         tilesBox.style.transform = `translate3d(0,${(e0 * -9 * vh * 0.12).toFixed(1)}px,0) scale(${(1 + e0 * 0.85).toFixed(3)})`;
       }
 
       // scene 1: tunnel of live components + counter
-      const o1 = Math.min(eo(seg(p, 0.13, 0.2)), 1 - seg(p, 0.46, 0.52));
+      const o1 = Math.min(eo(seg(p, 0.15, 0.22)), 1 - seg(p, 0.46, 0.52));
       setScene(s1, o1);
       s1.classList.toggle("on", o1 > 0.5);
-      const t1 = seg(p, 0.15, 0.5);
+      const t1 = seg(p, 0.17, 0.5);
       const camZ = t1 * 3800;
       box.style.transform = `rotateY(${(pmx * 6).toFixed(2)}deg) rotateX(${(-pmy * 5).toFixed(2)}deg)`;
       if (o1 > 0.01) {
@@ -1286,7 +1289,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       if (r2) r2.style.transform = `scale(${1.4 + 0.18 * a3})`;
       if (r3) r3.style.transform = `scale(${1.72 + 0.3 * a3})`;
       rvs.forEach((el, i) => {
-        const t = eo(seg(p, 0.86 + i * 0.022, 0.93 + i * 0.022));
+        const t = eo(seg(p, 0.84 + i * 0.018, 0.91 + i * 0.018));
         el.style.opacity = t.toFixed(3);
         el.style.transform = `translateY(${((1 - t) * 34).toFixed(1)}px)`;
       });
@@ -1308,6 +1311,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       const r = runway.getBoundingClientRect();
       runTop = r.top + window.scrollY;
       runH = Math.max(1, runway.offsetHeight - stage.offsetHeight);
+      nextSec = runway.nextElementSibling;
       layoutCards();
       resizeCanvas();
       seedStars();
@@ -1315,6 +1319,34 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     };
     const readScroll = () => {
       target = clamp((window.scrollY - runTop) / runH);
+    };
+
+    // Emulated pin + sheet handoff. The stage is position:fixed (sticky is
+    // broken by the has-liquid scroll container). After the portal scene
+    // completes, the trending sheet RISES over the still-pinned portal (the
+    // mockup's sheet-slide) so the release never shows a blank stage bottom.
+    let nextSec = null;
+    const applyPin = (y) => {
+      const follow = y < 0 ? y : y > runH ? y - runH : 0;
+      stage.style.transform = `translate3d(0,${follow.toFixed(1)}px,0)`;
+      stage.style.visibility = y < -vh || y - runH > vh ? "hidden" : "visible";
+      if (nextSec) {
+        const RISE = Math.round(vh * 0.42);
+        let tf = 0;
+        if (y <= 0) {
+          tf = 0;
+        } else if (y <= runH) {
+          // rise only after the portal content has finished revealing (0.91+)
+          tf = -sm(0.9, 0.995, y / runH) * RISE;
+        } else {
+          tf = Math.min(y - runH - RISE, 0);
+        }
+        if (y - runH > RISE + vh) {
+          if (nextSec.style.transform) nextSec.style.transform = "";
+        } else {
+          nextSec.style.transform = `translate3d(0,${tf.toFixed(1)}px,0)`;
+        }
+      }
     };
 
     const frame = (now) => {
@@ -1327,12 +1359,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       vel = lerp(vel, ((cur - prev) / Math.max(1, dt)) * 1000, 0.12);
       pmx = lerp(pmx, mx, 0.06);
       pmy = lerp(pmy, my, 0.06);
-      // Emulate the sticky pin (stage is position:fixed — see hero-scroll.css):
-      // sit at the runway top before it arrives, hold while inside, release after.
-      const y = window.scrollY - runTop;
-      const follow = y < 0 ? y : y > runH ? y - runH : 0;
-      stage.style.transform = `translate3d(0,${follow.toFixed(1)}px,0)`;
-      stage.style.visibility = y < -vh || y - runH > vh ? "hidden" : "visible";
+      applyPin(window.scrollY - runTop);
       render(cur);
       drawStars(dt, cur);
     };
@@ -1349,12 +1376,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
 
     measure();
     cur = target;
-    {
-      const y0 = window.scrollY - runTop;
-      const follow0 = y0 < 0 ? y0 : y0 > runH ? y0 - runH : 0;
-      stage.style.transform = `translate3d(0,${follow0.toFixed(1)}px,0)`;
-      stage.style.visibility = y0 < -vh || y0 - runH > vh ? "hidden" : "visible";
-    }
+    applyPin(window.scrollY - runTop);
     render(cur);
 
     // run the rAF loop only while the runway is on screen
@@ -1380,9 +1402,9 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       window.removeEventListener("pointermove", onPointer);
       io.disconnect();
       cancelAnimationFrame(raf);
+      if (nextSec && nextSec.style.transform) nextSec.style.transform = "";
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [heroStatic]);
+  }, [heroStatic, hasCatalog]);
 
   useEffect(() => {
     const el = heroV4Ref.current;
@@ -1829,6 +1851,12 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       return true;
     });
   }, [liveCatalog, isProductReady]);
+
+  // flip hasCatalog once real products exist — re-runs the hero engine so the
+  // tunnel re-captures the REAL product cards (it snapshots nodes on init)
+  useEffect(() => {
+    if (products.length > 0 && !hasCatalog) setHasCatalog(true);
+  }, [products, hasCatalog]);
 
   const productDetailRequestsRef = useRef(new Set());
 
@@ -2363,6 +2391,15 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     return <SteaCodeNotFoundPage />;
   }
 
+  // Hero scroll showcase — REAL components from the live catalog. The tunnel
+  // cards and the "See it live" preview pane show actual product posters from
+  // the app (same resized URLs the grid uses, so they're cache-hot), falling
+  // back to the crafted CSS mock cards only while the catalog is unavailable.
+  const showcaseProducts = products
+    .filter((p) => p && typeof p.posterImageUrl === "string" && p.posterImageUrl.trim())
+    .slice(0, 12);
+  const showcaseHero = showcaseProducts[0] || null;
+
   return (
     <>
       <SEO
@@ -2831,13 +2868,6 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
               </div>
 
               <div className="sc-v4-center">
-                <div className="sc-v4-pill">
-                  <span className="sc-v4-pill-dot" aria-hidden="true" />
-                  {uiLocale === "zhCN"
-                    ? "每周上新 · 387+ 组件全部免费"
-                    : "FRESH DROPS WEEKLY · 387+ COMPONENTS, ALL FREE"}
-                </div>
-
                 <h1 className="sc-v4-title">
                   {"Code faster."}
                   <br />
@@ -2946,6 +2976,21 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
               </div>
               <div className="sc-v5-world" aria-hidden="true">
                 <div className="sc-v5-box">
+                  {showcaseProducts.length >= 6 ? (
+                    showcaseProducts.map((p, i) => (
+                      <div key={p.id || p.slug || i} className="sc-v5-tc sc-v5-real">
+                        <img
+                          src={resizeImageUrl(String(p.posterImageUrl), 480)}
+                          alt=""
+                          loading="eager"
+                          decoding="async"
+                          draggable={false}
+                        />
+                        <span className="sc-v5-real-cap">{p.titleEn || p.title || "Component"}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <>
                   <div className="sc-v5-tc"><h4>Buttons</h4><div className="sc-v5-row"><span className="sc-v5-mb amber">Get started</span><span className="sc-v5-mb ghost">Docs</span></div></div>
                   <div className="sc-v5-tc"><h4>Toggle Switches</h4>
                     <div className="sc-v5-swrow"><span className="sc-v5-lbl">Dark mode</span><span className="sc-v5-sw auto on" style={{ "--d": "0s" }}><i /></span></div>
@@ -2962,6 +3007,8 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   <div className="sc-v5-tc sc-v5-spark"><h4>Dashboards</h4><svg viewBox="0 0 220 70"><defs><linearGradient id="scv5spg" x1="0" x2="1"><stop offset="0" stopColor="#4d5cff" /><stop offset="1" stopColor="#f0ac3e" /></linearGradient></defs><path className="sc-v5-dash" pathLength="1" d="M0 52C20 48 30 20 55 30S95 60 120 36 170 8 220 18" fill="none" stroke="url(#scv5spg)" strokeWidth="3" strokeLinecap="round" /></svg><div className="sc-v5-cap" style={{ margin: "8px 0 0" }}><span>Sample data</span><span>Last 7 days</span></div></div>
                   <div className="sc-v5-tc"><h4>Cards</h4><div className="sc-v5-card-thumb" /><div className="sc-v5-cardrow"><span>Aurora Hero</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.3 5c2 0 3.2 1 3.7 2 .5-1 1.7-2 3.7-2 3.3 0 5.3 3.4 3.9 6.7C19.5 16.4 12 21 12 21z" /></svg></div></div>
                   <div className="sc-v5-tc"><h4>Text</h4><div className="sc-v5-shim">Build stunning.</div></div>
+                    </>
+                  )}
                 </div>
               </div>
             </section>
@@ -2980,8 +3027,19 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                 <div className="sc-v5-duo" aria-hidden="true">
                   <div className="sc-v5-pv">
                     <span className="sc-v5-tag"><i />Live preview</span>
-                    <div className="sc-v5-chrome"><i /><i /><i /><span className="sc-v5-url">yourapp.com</span><span className="sc-v5-live"><b />Live</span></div>
-                    <span className="sc-v5-glow">Get started</span>
+                    <div className="sc-v5-chrome"><i /><i /><i /><span className="sc-v5-url">{showcaseHero ? String(showcaseHero.titleEn || "steacode").toLowerCase().replace(/\s+/g, "-") : "yourapp.com"}</span><span className="sc-v5-live"><b />Live</span></div>
+                    {showcaseHero ? (
+                      <img
+                        className="sc-v5-pv-img"
+                        src={resizeImageUrl(String(showcaseHero.posterImageUrl), 640)}
+                        alt=""
+                        loading="eager"
+                        decoding="async"
+                        draggable={false}
+                      />
+                    ) : (
+                      <span className="sc-v5-glow">Get started</span>
+                    )}
                   </div>
                   <div className="sc-v5-cw">
                     <div className="sc-v5-cw-bar"><i /><i /><i /><span>GlowButton.jsx</span><span className="sc-v5-cp"><span className="sc-v5-t1">Copy</span><span className="sc-v5-t2">Copied</span></span></div>
