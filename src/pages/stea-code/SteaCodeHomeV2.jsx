@@ -1032,16 +1032,8 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   const accountMenuRef = useRef(null);
   const [heroReady, setHeroReady] = useState(false);
 
-  // Hero v4 — rotating gradient word ("Build ___") that cycles every ~2.2s.
-  const HERO_ROTATE_WORDS = ["better.", "beautiful.", "stunning.", "iconic."];
-  const [heroWordIdx, setHeroWordIdx] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => {
-      setHeroWordIdx((i) => (i + 1) % HERO_ROTATE_WORDS.length);
-    }, 2200);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Hero v4 — the rotating gradient word was removed: the title is now the
+  // fixed "Code faster. Build better."
 
   // Hero v4 — cursor-physics sticker throw removed (clean hero). heroV4Ref is
   // kept on the hero element for potential future pointer work.
@@ -2775,12 +2767,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   {"Code faster."}
                   <br />
                   <span className="sc-v4-accent">
-                    {"Build\u00A0"}
-                    <span className="sc-v4-rotator">
-                      <span key={heroWordIdx} className="sc-v4-word">
-                        {uiLocale === "zhCN" ? ["更好。", "更美。", "更强。", "更酷。"][heroWordIdx] : HERO_ROTATE_WORDS[heroWordIdx]}
-                      </span>
-                    </span>
+                    {uiLocale === "zhCN" ? "更好。" : "Build better."}
                   </span>
                 </h1>
 
