@@ -229,17 +229,67 @@ body .sc-v5-stage > .sc-market-hero.sc-home-hero.sc-hero-v4 {
   color: #5f5b78;
 }
 
-/* real catalog cards — actual product posters from the app */
-.sc-v5-tc.sc-v5-real { padding: 9px 9px 11px; }
-.sc-v5-real img {
+/* real catalog cards + showcase shots — the IMAGE is the card: no white
+   frame, no heavy border. A hairline ring + soft lift keeps it premium, and
+   the caption rides on a small glass pill. */
+.sc-v5-tc.sc-v5-real,
+.sc-v5-tc.sc-v5-shot {
+  padding: 0;
+  border-radius: 18px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.sc-v5-real img,
+.sc-v5-shot img {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   height: auto;
   object-fit: cover;
   object-position: top center;
-  border-radius: 14px;
-  background: #f1eef9;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #efecfa, #e6e2f5);
+  box-shadow:
+    0 30px 60px -26px rgba(38, 30, 105, 0.42),
+    0 0 0 1px rgba(38, 30, 105, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  animation: sc-v5-imgin 0.6s ease 0.05s both;
+}
+/* The legacy catalog sheet has a catch-all `img[src*="poster"]` rule that
+   forces object-fit: contain + a grey letterbox background + a 24px top-only
+   radius on every poster — that letterbox is what read as "broken/loading".
+   These selectors are specific enough to win it outright. */
+body .sc-v5-world .sc-v5-tc.sc-v5-real img,
+body .sc-v5-world .sc-v5-tc.sc-v5-shot img {
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: 16 / 10 !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+  border-radius: 18px !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(135deg, #efecfa, #e6e2f5) !important;
+  box-shadow:
+    0 30px 60px -26px rgba(38, 30, 105, 0.42),
+    0 0 0 1px rgba(38, 30, 105, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55) !important;
+}
+@keyframes sc-v5-imgin {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.sc-v5-real img.ld,
+.sc-v5-shot img.ld { opacity: 1; }
+/* if a poster 404s, show a crafted gradient tile instead of a broken icon */
+.sc-v5-tc.sc-v5-nopic {
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #4d5cff 0%, #9a5cf6 42%, #e26aa8 72%, #f0ac3e 100%);
+  box-shadow:
+    0 30px 60px -26px rgba(38, 30, 105, 0.42),
+    0 0 0 1px rgba(38, 30, 105, 0.09);
 }
 .sc-v5-real-cap {
   display: block;
@@ -252,18 +302,23 @@ body .sc-v5-stage > .sc-market-hero.sc-home-hero.sc-hero-v4 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-/* showcase shots — full designs flying past */
-.sc-v5-tc.sc-v5-shot { padding: 9px 9px 11px; }
-.sc-v5-shot img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  height: auto;
-  object-fit: cover;
-  object-position: top center;
-  border-radius: 14px;
-  background: #f1eef9;
+.sc-v5-real .sc-v5-real-cap,
+.sc-v5-shot .sc-v5-real-cap {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #17142e;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 6px 18px -6px rgba(23, 18, 60, 0.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
 }
 
 /* LIVE component demos — the real preview pages, iframe'd at 600x440 and
@@ -629,6 +684,25 @@ body .sc-v5-stage > .sc-market-hero.sc-home-hero.sc-hero-v4 {
   opacity: var(--b);
   transform: scale(calc(0.92 + var(--b) * 0.08));
   filter: blur(calc((1 - var(--b)) * 8px));
+}
+/* live preview scene — the flashlight-city component, iframe'd full-bleed.
+   It materializes with the same --b build progress as the poster did. */
+.sc-v5-pv-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #111;
+  opacity: var(--b);
+  transform: scale(calc(0.97 + var(--b) * 0.03));
+}
+.sc-v5-pv-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  background: #111;
 }
 .sc-v5-cw {
   position: relative;

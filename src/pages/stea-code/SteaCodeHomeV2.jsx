@@ -1072,6 +1072,11 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
   );
   const scene1LiveRef = useRef(false);
+  // same gating for the scene-2 "See it live" preview iframe (flashlight city)
+  const [scene2Live, setScene2Live] = useState(() =>
+    Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+  );
+  const scene2LiveRef = useRef(false);
 
   useEffect(() => {
     const runway = heroRunwayRef.current;
@@ -1271,6 +1276,11 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       const o2 = Math.min(a2, 1 - x2);
       setScene(s2, o2, `translateY(${((1 - a2) * 70 - x2 * 50).toFixed(1)}px) scale(${(0.95 + 0.05 * a2 + x2 * 0.08).toFixed(4)})`);
       s2.classList.toggle("on", o2 > 0.5);
+      const live2Now = o2 > 0.02;
+      if (live2Now !== scene2LiveRef.current) {
+        scene2LiveRef.current = live2Now;
+        setScene2Live(live2Now);
+      }
       const t2 = seg(p, 0.55, 0.68);
       const f = t2 * lns.length;
       lns.forEach((l, i) => {
@@ -1325,6 +1335,12 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       runTop = r.top + window.scrollY;
       runH = Math.max(1, runway.offsetHeight - stage.offsetHeight);
       nextSec = runway.nextElementSibling;
+      if (nextSec) {
+        // remember the sheet's base top-margin (CSS overlap) so the transform →
+        // margin swap in applyPin stays pixel-identical on release
+        nextSec.style.removeProperty("margin-top");
+        baseMt = parseFloat(getComputedStyle(nextSec).marginTop) || 0;
+      }
       layoutCards();
       resizeCanvas();
       seedStars();
@@ -1335,31 +1351,39 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     };
 
     // Emulated pin + sheet handoff. The stage is position:fixed (sticky is
-    // broken by the has-liquid scroll container). After the portal scene
-    // completes, the trending sheet RISES over the still-pinned portal (the
-    // mockup's sheet-slide) so the release never shows a blank stage bottom.
-    // The rise is gated by the SMOOTHED progress (cur): when the user scrolls
-    // fast, the sheet waits until the portal content has actually revealed,
-    // otherwise the raw scroll outruns the animation and shows a cut scene.
+    // broken by the has-liquid scroll container). The trending sheet RISES
+    // over the still-pinned portal (the mockup's sheet-slide), and past the
+    // runway end the portal LOCKS in place and fades away underneath it —
+    // the sheet never un-rises, so the old "screen drops / cut" handoff is gone.
     let nextSec = null;
+    let baseMt = 0;
     const applyPin = (y, p) => {
-      const follow = y < 0 ? y : y > runH ? y - runH : 0;
-      stage.style.transform = `translate3d(0,${follow.toFixed(1)}px,0)`;
-      stage.style.visibility = y < -vh || y - runH > vh ? "hidden" : "visible";
+      const over = y - runH;
+      const fade = over > 0 ? sm(0, 1, over / (vh * 0.38)) : 0;
+      const follow = y < 0 ? y : 0;
+      stage.style.transform =
+        `translate3d(0,${follow.toFixed(1)}px,0) scale(${(1 - 0.045 * fade).toFixed(4)})`;
+      stage.style.opacity = (1 - fade).toFixed(3);
+      stage.style.visibility = y < -vh || fade >= 1 ? "hidden" : "visible";
       if (nextSec) {
         const RISE = Math.round(vh * 0.42);
         // gate: raw-scroll rise × content-revealed gate (smoothed progress)
         const riseRaw = sm(0.9, 0.995, y <= runH ? y / runH : 1);
         const gate = sm(0.7, 0.88, p);
         const RISEf = RISE * riseRaw * gate;
-        let tf = 0;
-        if (y > 0) {
-          tf = y <= runH ? -RISEf : Math.min(y - runH - RISEf, 0);
-        }
-        if (y - runH > RISE + vh) {
+        if (over > vh && RISEf > RISE * 0.98) {
+          // the sheet owns the screen now: swap the hold offset from transform
+          // to margin so the risen position survives the release without the
+          // un-ramp that used to drop the sheet. Needs !important — the sheet's
+          // overlap rule is `margin-top: -36px !important` in the stylesheet.
           if (nextSec.style.transform) nextSec.style.transform = "";
+          nextSec.style.setProperty("margin-top", `${(baseMt - RISE).toFixed(0)}px`, "important");
+        } else if (y > 0 && RISEf > 0.5) {
+          nextSec.style.removeProperty("margin-top");
+          nextSec.style.transform = `translate3d(0,${(-RISEf).toFixed(1)}px,0)`;
         } else {
-          nextSec.style.transform = `translate3d(0,${tf.toFixed(1)}px,0)`;
+          if (nextSec.style.transform) nextSec.style.transform = "";
+          nextSec.style.removeProperty("margin-top");
         }
       }
     };
@@ -2419,7 +2443,6 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   const showcaseProducts = products
     .filter((p) => p && typeof p.posterImageUrl === "string" && p.posterImageUrl.trim())
     .slice(0, 6);
-  const showcaseHero = showcaseProducts[0] || null;
   const LIVE_DEMOS = [
     { id: "venom", title: "Venom Button", src: "/hero-live/venom-button.html" },
     { id: "receipt", title: "Receipt Checkout", src: "/hero-live/receipt-checkout.html" },
@@ -3026,7 +3049,19 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   ))}
                   {SHOWCASE_SHOTS.map((s) => (
                     <div key={"shot-" + s.id} className="sc-v5-tc sc-v5-shot">
-                      <img src={s.src} alt="" loading="eager" decoding="async" draggable={false} />
+                      <img
+                        src={s.src}
+                        alt=""
+                        loading="eager"
+                        decoding="async"
+                        draggable={false}
+                        onLoad={(e) => e.currentTarget.classList.add("ld")}
+                        onError={(e) => {
+                          const el = e.currentTarget;
+                          el.style.display = "none";
+                          el.parentElement?.classList.add("sc-v5-nopic");
+                        }}
+                      />
                       <span className="sc-v5-real-cap">{s.title}</span>
                     </div>
                   ))}
@@ -3039,6 +3074,12 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                           loading="eager"
                           decoding="async"
                           draggable={false}
+                          onLoad={(e) => e.currentTarget.classList.add("ld")}
+                          onError={(e) => {
+                            const el = e.currentTarget;
+                            el.style.display = "none";
+                            el.parentElement?.classList.add("sc-v5-nopic");
+                          }}
                         />
                         <span className="sc-v5-real-cap">{p.titleEn || p.title || "Component"}</span>
                       </div>
@@ -3081,19 +3122,17 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                 <div className="sc-v5-duo" aria-hidden="true">
                   <div className="sc-v5-pv">
                     <span className="sc-v5-tag"><i />Live preview</span>
-                    <div className="sc-v5-chrome"><i /><i /><i /><span className="sc-v5-url">{showcaseHero ? String(showcaseHero.titleEn || "steacode").toLowerCase().replace(/\s+/g, "-") : "yourapp.com"}</span><span className="sc-v5-live"><b />Live</span></div>
-                    {showcaseHero ? (
-                      <img
-                        className="sc-v5-pv-img"
-                        src={resizeImageUrl(String(showcaseHero.posterImageUrl), 640)}
-                        alt=""
-                        loading="eager"
-                        decoding="async"
-                        draggable={false}
+                    <div className="sc-v5-chrome"><i /><i /><i /><span className="sc-v5-url">flashlight-city</span><span className="sc-v5-live"><b />Live</span></div>
+                    <div className="sc-v5-pv-frame">
+                      <iframe
+                        src={scene2Live ? "/hero-live/flashlight-city.html" : "about:blank"}
+                        title="Flashlight city night scene"
+                        loading="lazy"
+                        scrolling="no"
+                        tabIndex={-1}
+                        aria-hidden="true"
                       />
-                    ) : (
-                      <span className="sc-v5-glow">Get started</span>
-                    )}
+                    </div>
                   </div>
                   <div className="sc-v5-cw">
                     <div className="sc-v5-cw-bar"><i /><i /><i /><span>GlowButton.jsx</span><span className="sc-v5-cp"><span className="sc-v5-t1">Copy</span><span className="sc-v5-t2">Copied</span></span></div>
