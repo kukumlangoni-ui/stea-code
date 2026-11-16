@@ -23600,80 +23600,11 @@ html body .sc-hero-v4 .sc-v4-dots {
   opacity: 0.5 !important;
 }
 
-/* Language icon stickers — glossy squircle app-icon style, thrown by cursor.
+/* Language icon stickers + 3-card stack removed (clean hero).
    NOTE: legacy `.sc-market-hero { pointer-events:none }` blocks ALL mouse
-   interaction with the hero; v4 needs cursor physics, so re-enable on the
-   full-size tiles layer + stack + center (bg stays pass-through). */
+   interaction with the hero; the center column needs real events. */
 html body .sc-hero-v4 .sc-v4-bg { position: absolute !important; inset: 0 !important; pointer-events: none !important; }
-html body .sc-hero-v4 .sc-v4-tiles,
-html body .sc-hero-v4 .sc-v4-stack,
 html body .sc-hero-v4 .sc-v4-center { pointer-events: auto !important; }
-html body .sc-hero-v4 .sc-v4-tiles { position: absolute !important; inset: 0 !important; z-index: 2 !important; }
-html body .sc-hero-v4 .sc-v4-tile {
-  position: absolute !important;
-  pointer-events: none !important;
-  width: 66px !important; height: 66px !important;
-  display: flex !important; align-items: center !important; justify-content: center !important;
-  background: linear-gradient(145deg, #ffffff 0%, #f1f4f9 100%) !important;
-  border: 2.5px solid #ffffff !important;
-  outline: 1px solid rgba(15, 23, 42, 0.08) !important;
-  border-radius: 24% !important;
-  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.22), 0 3px 8px rgba(2, 6, 23, 0.12) !important;
-  transform: rotate(var(--rot, 0deg)) !important;
-  will-change: transform !important;
-}
-html body .sc-hero-v4 .sc-v4-tile.dark {
-  background: linear-gradient(145deg, #2a3240 0%, #0d1117 70%) !important;
-  border-color: rgba(255, 255, 255, 0.92) !important;
-  outline: none !important;
-}
-html body .sc-hero-v4 .sc-v4-tile::after {
-  content: "" !important;
-  position: absolute !important;
-  inset: 2px !important;
-  border-radius: 21% !important;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 46%) !important;
-  pointer-events: none !important;
-}
-html body .sc-hero-v4 .sc-v4-tile svg { width: 34px !important; height: 34px !important; display: block !important; z-index: 1 !important; position: relative !important; }
-html body .sc-hero-v4 .sc-v4-tile.t1 { top: 15% !important; left: 9%  !important; }
-html body .sc-hero-v4 .sc-v4-tile.t2 { top: 13% !important; right: 10% !important; }
-html body .sc-hero-v4 .sc-v4-tile.t3 { top: 44% !important; left: 4.5% !important; }
-html body .sc-hero-v4 .sc-v4-tile.t4 { top: 46% !important; right: 4.5% !important; }
-html body .sc-hero-v4 .sc-v4-tile.t5 { bottom: 15% !important; left: 12% !important; }
-html body .sc-hero-v4 .sc-v4-tile.t6 { bottom: 13% !important; right: 12% !important; }
-html body .sc-hero-v4 .sc-v4-tile.t7 { top: 27% !important; left: 21% !important; width: 50px !important; height: 50px !important; }
-html body .sc-hero-v4 .sc-v4-tile.t7 svg { width: 26px !important; height: 26px !important; }
-html body .sc-hero-v4 .sc-v4-tile.t8 { top: 29% !important; right: 21% !important; width: 50px !important; height: 50px !important; }
-html body .sc-hero-v4 .sc-v4-tile.t8 svg { width: 26px !important; height: 26px !important; }
-
-/* Signature 3-card stack — right side, tilts with cursor (video-2 style) */
-html body .sc-hero-v4 .sc-v4-stack {
-  position: absolute !important;
-  right: 4.5% !important;
-  bottom: 9% !important;
-  width: 300px !important;
-  aspect-ratio: 4 / 3 !important;
-  transform:
-    perspective(1000px)
-    rotateY(calc(var(--nx, 0) * -10deg))
-    rotateX(calc(var(--ny, 0) * 7deg)) !important;
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) !important;
-  transform-style: preserve-3d !important;
-  pointer-events: none !important;
-  z-index: 2 !important;
-}
-html body .sc-hero-v4 .sc-v4-stack-card {
-  position: absolute !important;
-  width: 78% !important;
-  border-radius: 16px !important;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
-  border: 1px solid rgba(15, 23, 42, 0.06) !important;
-  background: #fff !important;
-}
-html body .sc-hero-v4 .sc-v4-stack-card.back   { top: 0 !important;  left: 0 !important;  transform: rotate(-9deg) !important; opacity: 0.92 !important; }
-html body .sc-hero-v4 .sc-v4-stack-card.middle { top: 9% !important; left: 12% !important; transform: rotate(3deg) !important; }
-html body .sc-hero-v4 .sc-v4-stack-card.front  { top: 20% !important; left: 26% !important; transform: rotate(-2deg) !important; width: 82% !important; }
 
 /* Center column */
 html body .sc-hero-v4 .sc-v4-center {
@@ -23886,26 +23817,14 @@ html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust .sc-trust-divider {
 }
 
 /* Responsive */
-@media (max-width: 1180px) {
-  html body .sc-hero-v4 .sc-v4-stack { width: 240px !important; right: 3% !important; bottom: 6% !important; opacity: 0.9 !important; }
-  html body .sc-hero-v4 .sc-v4-tile { width: 52px !important; height: 52px !important; }
-  html body .sc-hero-v4 .sc-v4-tile svg { width: 28px !important; height: 28px !important; }
-  html body .sc-hero-v4 .sc-v4-tile.t7, html body .sc-hero-v4 .sc-v4-tile.t8 { width: 42px !important; height: 42px !important; }
-  html body .sc-hero-v4 .sc-v4-tile.t7 svg, html body .sc-hero-v4 .sc-v4-tile.t8 svg { width: 22px !important; height: 22px !important; }
-}
 @media (max-width: 900px) {
-  html body .sc-hero-v4 .sc-v4-stack, html body .sc-hero-v4 .sc-v4-tile.t7, html body .sc-hero-v4 .sc-v4-tile.t8 { display: none !important; }
   html body .sc-market-hero.sc-home-hero.sc-hero-v4 { min-height: 0 !important; padding: 56px 18px 52px !important; }
   html body .sc-hero-v4 .sc-v4-title { font-size: clamp(36px, 9vw, 54px) !important; }
   html body .sc-hero-v4 .sc-v4-ctas { flex-direction: column !important; width: 100% !important; align-items: stretch !important; }
   html body .sc-hero-v4 .sc-v4-cta-primary, html body .sc-hero-v4 .sc-v4-cta-ghost { justify-content: center !important; }
   html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust { gap: 18px !important; padding: 14px 4px 0 !important; }
-  html body .sc-hero-v4 .sc-v4-tile { width: 44px !important; height: 44px !important; }
-  html body .sc-hero-v4 .sc-v4-tile svg { width: 24px !important; height: 24px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html body .sc-hero-v4 .sc-v4-tile,
-  html body .sc-hero-v4 .sc-v4-stack,
   html body .sc-hero-v4 .sc-v4-glow,
   html body .sc-hero-v4 .sc-v4-pill-dot,
   html body .sc-hero-v4 .sc-v4-word {
