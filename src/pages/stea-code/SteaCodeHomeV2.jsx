@@ -1065,6 +1065,13 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   // flips true once the live catalog arrives — re-runs the engine so the
   // tunnel re-captures the REAL product cards (it snapshots nodes on init)
   const [hasCatalog, setHasCatalog] = useState(false);
+  // true while the tunnel scene (sc-v5 s1) is on screen — gates the live
+  // component iframes so they only run (and eat memory) while actually seen.
+  // Reduced-motion has no engine, so start true there (static stacked layout).
+  const [scene1Live, setScene1Live] = useState(() =>
+    Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+  );
+  const scene1LiveRef = useRef(false);
 
   useEffect(() => {
     const runway = heroRunwayRef.current;
@@ -1153,7 +1160,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     let DPR = 1;
     let stars = [];
     const seedStars = () => {
-      const n = vw < 700 ? 220 : 520;
+      const n = vw < 700 ? 150 : 340; // lean field — RAM/speed conscious
       stars = [];
       for (let i = 0; i < n; i++) {
         const ang = Math.random() * Math.PI * 2;
@@ -1163,7 +1170,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     };
     const resizeCanvas = () => {
       if (!cv || !cx) return;
-      DPR = Math.min(2, window.devicePixelRatio || 1);
+      DPR = Math.min(1.5, window.devicePixelRatio || 1);
       W = cv.clientWidth;
       H = cv.clientHeight;
       cv.width = Math.round(W * DPR);
@@ -1224,6 +1231,12 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       const o1 = Math.min(eo(seg(p, 0.15, 0.22)), 1 - seg(p, 0.46, 0.52));
       setScene(s1, o1);
       s1.classList.toggle("on", o1 > 0.5);
+      // gate the live component iframes (memory) — flip only on transitions
+      const liveNow = o1 > 0.02;
+      if (liveNow !== scene1LiveRef.current) {
+        scene1LiveRef.current = liveNow;
+        setScene1Live(liveNow);
+      }
       const t1 = seg(p, 0.17, 0.5);
       const camZ = t1 * 3800;
       box.style.transform = `rotateY(${(pmx * 6).toFixed(2)}deg) rotateX(${(-pmy * 5).toFixed(2)}deg)`;
@@ -1325,21 +1338,23 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     // broken by the has-liquid scroll container). After the portal scene
     // completes, the trending sheet RISES over the still-pinned portal (the
     // mockup's sheet-slide) so the release never shows a blank stage bottom.
+    // The rise is gated by the SMOOTHED progress (cur): when the user scrolls
+    // fast, the sheet waits until the portal content has actually revealed,
+    // otherwise the raw scroll outruns the animation and shows a cut scene.
     let nextSec = null;
-    const applyPin = (y) => {
+    const applyPin = (y, p) => {
       const follow = y < 0 ? y : y > runH ? y - runH : 0;
       stage.style.transform = `translate3d(0,${follow.toFixed(1)}px,0)`;
       stage.style.visibility = y < -vh || y - runH > vh ? "hidden" : "visible";
       if (nextSec) {
         const RISE = Math.round(vh * 0.42);
+        // gate: raw-scroll rise × content-revealed gate (smoothed progress)
+        const riseRaw = sm(0.9, 0.995, y <= runH ? y / runH : 1);
+        const gate = sm(0.7, 0.88, p);
+        const RISEf = RISE * riseRaw * gate;
         let tf = 0;
-        if (y <= 0) {
-          tf = 0;
-        } else if (y <= runH) {
-          // rise only after the portal content has finished revealing (0.91+)
-          tf = -sm(0.9, 0.995, y / runH) * RISE;
-        } else {
-          tf = Math.min(y - runH - RISE, 0);
+        if (y > 0) {
+          tf = y <= runH ? -RISEf : Math.min(y - runH - RISEf, 0);
         }
         if (y - runH > RISE + vh) {
           if (nextSec.style.transform) nextSec.style.transform = "";
@@ -1353,13 +1368,17 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       raf = requestAnimationFrame(frame);
       const dt = Math.min(50, now - last);
       last = now;
+      // adaptive smoothing: catch up much faster when the target is far
+      // (fast scrolling) so scenes never lag seconds behind the scrollbar
+      const gap = Math.abs(target - cur);
+      const tau = gap > 0.3 ? 42 : gap > 0.12 ? 75 : 110;
       const prev = cur;
-      cur += (target - cur) * (1 - Math.exp(-dt / 110));
+      cur += (target - cur) * (1 - Math.exp(-dt / tau));
       if (Math.abs(target - cur) < 1e-4) cur = target;
       vel = lerp(vel, ((cur - prev) / Math.max(1, dt)) * 1000, 0.12);
       pmx = lerp(pmx, mx, 0.06);
       pmy = lerp(pmy, my, 0.06);
-      applyPin(window.scrollY - runTop);
+      applyPin(window.scrollY - runTop, cur);
       render(cur);
       drawStars(dt, cur);
     };
@@ -1376,7 +1395,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
 
     measure();
     cur = target;
-    applyPin(window.scrollY - runTop);
+    applyPin(window.scrollY - runTop, cur);
     render(cur);
 
     // run the rAF loop only while the runway is on screen
@@ -2392,13 +2411,27 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   }
 
   // Hero scroll showcase — REAL components from the live catalog. The tunnel
-  // cards and the "See it live" preview pane show actual product posters from
-  // the app (same resized URLs the grid uses, so they're cache-hot), falling
-  // back to the crafted CSS mock cards only while the catalog is unavailable.
+  // mixes three kinds of flying cards: LIVE component demos (the actual
+  // product preview pages, iframe'd and autoplaying — unmounted when the
+  // scene leaves), showcase shots, and real product posters from the catalog
+  // (same resized URLs the grid uses, so they're cache-hot). Crafted CSS mock
+  // cards remain as fallback only when the catalog is unavailable.
   const showcaseProducts = products
     .filter((p) => p && typeof p.posterImageUrl === "string" && p.posterImageUrl.trim())
-    .slice(0, 12);
+    .slice(0, 6);
   const showcaseHero = showcaseProducts[0] || null;
+  const LIVE_DEMOS = [
+    { id: "venom", title: "Venom Button", src: "/hero-live/venom-button.html" },
+    { id: "receipt", title: "Receipt Checkout", src: "/hero-live/receipt-checkout.html" },
+    { id: "mochi", title: "Mochi Footer", src: "/hero-live/mochi-footer.html" },
+    { id: "cart", title: "Add to Cart", src: "/hero-live/add-to-cart.html" },
+  ];
+  const SHOWCASE_SHOTS = [
+    { id: "monolith", title: "Monolith Studio", src: "/images/hero-showcase/monolith-studio.jpg" },
+    { id: "artist", title: "Artist Portfolio", src: "/images/hero-showcase/artist-portfolio.jpg" },
+    { id: "katana", title: "Katana Traffic", src: "/images/hero-showcase/katana-traffic.jpg" },
+    { id: "tyson", title: "Speaker Spotlight", src: "/images/hero-showcase/tyson-speakers.jpg" },
+  ];
 
   return (
     <>
@@ -2976,7 +3009,28 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
               </div>
               <div className="sc-v5-world" aria-hidden="true">
                 <div className="sc-v5-box">
-                  {showcaseProducts.length >= 6 ? (
+                  {LIVE_DEMOS.map((d) => (
+                    <div key={"live-" + d.id} className="sc-v5-tc sc-v5-live">
+                      <div className="sc-v5-frame">
+                        <iframe
+                          src={scene1Live ? d.src : "about:blank"}
+                          title={d.title}
+                          loading="lazy"
+                          scrolling="no"
+                          tabIndex={-1}
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <span className="sc-v5-real-cap">{d.title}</span>
+                    </div>
+                  ))}
+                  {SHOWCASE_SHOTS.map((s) => (
+                    <div key={"shot-" + s.id} className="sc-v5-tc sc-v5-shot">
+                      <img src={s.src} alt="" loading="eager" decoding="async" draggable={false} />
+                      <span className="sc-v5-real-cap">{s.title}</span>
+                    </div>
+                  ))}
+                  {showcaseProducts.length > 0 ? (
                     showcaseProducts.map((p, i) => (
                       <div key={p.id || p.slug || i} className="sc-v5-tc sc-v5-real">
                         <img

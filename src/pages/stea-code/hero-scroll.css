@@ -253,6 +253,48 @@ body .sc-v5-stage > .sc-market-hero.sc-home-hero.sc-hero-v4 {
   text-overflow: ellipsis;
 }
 
+/* showcase shots — full designs flying past */
+.sc-v5-tc.sc-v5-shot { padding: 9px 9px 11px; }
+.sc-v5-shot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  height: auto;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 14px;
+  background: #f1eef9;
+}
+
+/* LIVE component demos — the real preview pages, iframe'd at 600x440 and
+   scaled to fit. iframes only load while the tunnel scene is on screen. */
+.sc-v5-tc.sc-v5-live {
+  width: 320px;
+  padding: 0 0 8px;
+  margin: -134px 0 0 -160px;
+  overflow: hidden;
+}
+.sc-v5-live .sc-v5-frame {
+  position: relative;
+  width: 320px;
+  height: 234px;
+  overflow: hidden;
+  background: #e9e8ee;
+}
+.sc-v5-live iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 600px;
+  height: 440px;
+  border: 0;
+  transform: scale(0.5333);
+  transform-origin: 0 0;
+  pointer-events: none;
+  background: #e9e8ee;
+}
+.sc-v5-live .sc-v5-real-cap { margin: 8px 12px 0; }
+
 /* mini components inside tunnel cards */
 .sc-v5-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .sc-v5-mb {
@@ -865,6 +907,9 @@ body .sc-market-home .sc-v5-runway + #trending.sc-market-section {
   .sc-v5-s2 .sc-v5-sub { display: none; }
   .sc-v5-pv { min-height: 104px; }
   .sc-v5-tc { width: 210px; margin: -70px 0 0 -105px; }
+  .sc-v5-tc.sc-v5-live { width: 240px; margin: -104px 0 0 -120px; }
+  .sc-v5-live .sc-v5-frame { width: 240px; height: 176px; }
+  .sc-v5-live iframe { transform: scale(0.4); }
   .sc-v5-rail span b { display: none !important; }
 }
 @media (min-width: 761px) {
