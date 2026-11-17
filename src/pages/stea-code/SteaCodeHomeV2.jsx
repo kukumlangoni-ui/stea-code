@@ -2816,29 +2816,6 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   <span className="sc-v2-kbd"><Command size={12} /> K</span>
                 </form>
 
-                <div className="sc-v4-ctas">
-                  <button
-                    type="button"
-                    className="sc-market-primary sc-hero-cta-primary sc-v4-cta-primary"
-                    onClick={() => {
-                      setPricing("Free");
-                      setCategory("All");
-                    }}
-                  >
-                    {tLocal(COPY.browseFree)} <ArrowRight size={16} />
-                  </button>
-                  <a
-                    href="#trending"
-                    className="sc-v4-cta-ghost"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById("trending")?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                  >
-                    {uiLocale === "zhCN" ? "浏览全部组件" : "Browse the collection"}
-                  </a>
-                </div>
-
                 <div className="sc-trust-bar sc-v4-trust" role="status" aria-label="steacode stats">
                   <div className="sc-trust-item">
                     <span className="sc-trust-value">{(animatedTotal || globalCatalogTotal || products.length || 94)}+</span>
