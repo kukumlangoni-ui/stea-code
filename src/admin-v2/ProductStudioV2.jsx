@@ -31,10 +31,12 @@ import {
   updateAdminSteaCodeProduct,
 } from "../services/steaCodeAdmin.js";
 import { invalidateSteaCodeProductPreviewCache } from "../services/steaCodeCommerce.js";
-import { CODE_PRODUCT_CATEGORIES, CODE_PRODUCT_TECH } from "../data/stea-code/codeProducts.js";
+import { CODE_PRODUCT_CATEGORIES, CODE_PRODUCT_TECH, CATEGORY_LABELS } from "../data/stea-code/codeProducts.js";
 import SteaCodeProductLivePreview from "../components/stea-code/SteaCodeProductLivePreview.jsx";
 
-const PRODUCT_CATEGORIES = CODE_PRODUCT_CATEGORIES.filter((c) => c !== "All");
+const PRODUCT_CATEGORIES = CODE_PRODUCT_CATEGORIES
+  .filter((c) => c !== "All")
+  .map((c) => ({ value: c, label: CATEGORY_LABELS[c] || c }));
 const FRAMEWORK_OPTIONS = [...CODE_PRODUCT_TECH];
 
 const BASE_PREVIEW = {

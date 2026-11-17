@@ -79,6 +79,7 @@ import { auth } from "../firebase.js";
 import {
   CODE_PRODUCT_CATEGORIES,
   CODE_PRODUCT_TECH,
+  CATEGORY_LABELS,
 } from "../data/stea-code/codeProducts.js";
 import {
   buildHtmlCssJsDoc,
@@ -1931,7 +1932,7 @@ export function ProductStudio({ product, onClose, onSaved, onCreated, onPublishe
                             onChange={(e) => set("category", e.target.value)}
                           >
                             {PRODUCT_CATEGORIES.map((c) => (
-                              <option key={c}>{c}</option>
+                              <option key={c} value={c}>{CATEGORY_LABELS[c] || c}</option>
                             ))}
                           </select>
                         </label>
@@ -3284,7 +3285,7 @@ button { background: linear-gradient(180deg,#f5a623,#d48917); border:0;
                             <div>
                               <span className="sc-checklist-label">5. Category</span>
                               <span className="sc-checklist-desc">
-                                {publishValidation.hasCategory ? form.category : "Category selection is required"}
+                                {publishValidation.hasCategory ? (CATEGORY_LABELS[form.category] || form.category) : "Category selection is required"}
                               </span>
                             </div>
                           </div>
@@ -3393,7 +3394,7 @@ button { background: linear-gradient(180deg,#f5a623,#d48917); border:0;
                         </dl>
                         <dl className="sc-studio-summary-row">
                           <dt>Category</dt>
-                          <dd>{form.category || "—"}</dd>
+                          <dd>{form.category ? (CATEGORY_LABELS[form.category] || form.category) : "—"}</dd>
                         </dl>
                         <dl className="sc-studio-summary-row">
                           <dt>Runtime</dt>

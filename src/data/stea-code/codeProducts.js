@@ -11,6 +11,13 @@ export const CODE_PRODUCT_CATEGORIES = [
   "Backgrounds",
 ];
 
+// Human-facing labels for stored category ids. "Overlays" was renamed to
+// "Animations" in the UI (site chips + admin selects) while the stored
+// product value stays "Overlays" — no DB migration needed.
+export const CATEGORY_LABELS = {
+  Overlays: "Animations",
+};
+
 export const CODE_PRODUCT_TECH = [
   "React",
   "Next.js",

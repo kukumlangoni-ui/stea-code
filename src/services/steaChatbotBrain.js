@@ -440,7 +440,7 @@ const TOPIC_ROUTES = [
   { tab: "components", category: "Cards", kw: ["card", "cards", "profile card", "product card", "hover card", "卡片"] },
   { tab: "components", category: "Buttons", kw: ["button", "buttons", "按钮"] },
   { tab: "components", category: "Forms", kw: ["form", "forms", "login form", "signup form", "subscribe", "表单", "登录表单"] },
-  { tab: "components", category: "Overlays", kw: ["modal", "drawer", "tooltip", "popup", "dialog", "弹窗", "抽屉"] },
+  { tab: "components", category: "Overlays", kw: ["animation", "animations", "keyframe", "transition", "entrance", "hover effect", "overlay", "modal", "drawer", "tooltip", "popup", "dialog", "动画", "过渡", "弹窗", "抽屉"] },
   { tab: "components", category: "Navigation", kw: ["navbar", "navigation", "tabs", "breadcrumb", "menu", "导航", "菜单"] },
   { tab: "components", category: "Backgrounds", kw: ["background", "particles", "waves", "animated background", "背景", "粒子"] },
   { tab: "components", category: "Feedback", kw: ["loader", "spinner", "toast", "skeleton", "加载", "加载器"] },

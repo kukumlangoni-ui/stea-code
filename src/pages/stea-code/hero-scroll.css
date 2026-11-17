@@ -799,20 +799,7 @@ body .sc-v5-world .sc-v5-tc.sc-v5-shot img {
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(154, 92, 246, 0.2), rgba(216, 79, 165, 0.09) 55%, transparent 75%);
 }
-.sc-v5-orb .sc-v5-ringc {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, #f0ac3e, #d84fa5, #9a5cf6, #4d5cff, #f0ac3e);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
-}
-.sc-v5-orb .sc-v5-r {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(20, 16, 50, 0.1);
-}
+/* circular rings (ringc conic stroke + r1/r2/r3 outlines) removed by request */
 .sc-v5-s3in {
   position: relative;
   z-index: 1;
@@ -999,7 +986,6 @@ body .sc-market-home .sc-v5-runway + #trending.sc-market-section {
 .sc-v5-rm .sc-v5-rail,
 .sc-v5-rm .sc-v5-skip,
 .sc-v5-rm .sc-v5-cue,
-.sc-v5-rm .sc-v5-orb .sc-v5-r { display: none; }
 .sc-v5-rm .sc-v5-scene {
   position: relative;
   inset: auto;

@@ -13,7 +13,12 @@ export const TABS = {
       { id: "Text", label: "Text", tooltip: "Animated text, gradients" },
       { id: "Cards", label: "Cards", tooltip: "Hover cards, profile cards, product cards" },
       { id: "Navigation", label: "Navigation", tooltip: "Navbars, tabs, breadcrumbs" },
-      { id: "Overlays", label: "Overlays", tooltip: "Modals, drawers, tooltips" },
+      // NOTE: stable id stays "Overlays" — it is the value stored on every
+      // existing product (products.category = "Overlays"). Only the
+      // human-facing label was renamed to "Animations" (same pattern as the
+      // layouts → "Templates" rename). Do NOT rename the id, or every stored
+      // product disappears from its category until a DB migration runs.
+      { id: "Overlays", label: "Animations", tooltip: "Animation effects — keyframe, hover, entrance" },
       { id: "Backgrounds", label: "Backgrounds", tooltip: "Animated gradients, particles, waves" },
     ],
   },

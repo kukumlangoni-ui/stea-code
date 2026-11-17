@@ -1,4 +1,4 @@
-import React, { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import './light-mode-fixes.css';
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -237,6 +237,8 @@ const CATEGORY_LABELS = {
   Portfolio: { en: "Portfolio", zhCN: "作品集" },
   "Toggle Switches": { en: "Toggle Switches", zhCN: "切换开关" },
   "Inputs": { en: "Inputs", zhCN: "输入框" },
+  // stored category id "Overlays" was renamed to "Animations" in the UI
+  Overlays: { en: "Animations", zhCN: "动画" },
   Notes: { en: "Notes", zhCN: "笔记" },
   "Cheat Sheets": { en: "Cheat Sheets & Notes", zhCN: "速查表" } };
 
@@ -1035,6 +1037,18 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   // Hero v4 — the rotating gradient word was removed: the title is now the
   // fixed "Code faster. Build better."
 
+  // Users always LAND at the very top of the homepage (the hero), never
+  // mid-animation or straight at the products. Browsers restore the previous
+  // scroll position on reload, which would drop returning visitors into the
+  // middle of the runway story. Deep links with a hash (e.g. #trending) are
+  // respected. The scroll engine reads scrollY after this runs, so it starts
+  // at progress 0.
+  useLayoutEffect(() => {
+    if (window.location.hash) return;
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    window.scrollTo(0, 0);
+  }, []);
+
   // Hero v4 — cursor-physics sticker throw removed (clean hero). heroV4Ref is
   // kept on the hero element for potential future pointer work.
   const heroV4Ref = useRef(null);
@@ -1054,6 +1068,14 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   // flips true once the live catalog arrives — re-runs the engine so the
   // tunnel re-captures the REAL product cards (it snapshots nodes on init)
   const [hasCatalog, setHasCatalog] = useState(false);
+  // live total for the tunnel counter — always mirrors the CURRENT published
+  // catalog (globalTotal), never a hardcoded number. Read via ref every frame
+  // so admin-added products show up without any code change.
+  const totalRef = useRef(387);
+  useEffect(() => {
+    const t = Number(animatedTotal || globalCatalogTotal || 0);
+    if (t > 0) totalRef.current = t;
+  }, [animatedTotal, globalCatalogTotal]);
   // true while the tunnel scene (sc-v5 s1) is on screen — gates the live
   // component iframes so they only run (and eat memory) while actually seen.
   // Reduced-motion has no engine, so start true there (static stacked layout).
@@ -1088,9 +1110,6 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     const pv = $(".sc-v5-pv");
     const cue = $(".sc-v5-cue");
     const orb = $(".sc-v5-orb");
-    const r1 = $(".sc-v5-r1");
-    const r2 = $(".sc-v5-r2");
-    const r3 = $(".sc-v5-r3");
     const rvs = $$(".sc-v5-rv");
     const rail = $(".sc-v5-rail");
     const railDots = rail ? Array.from(rail.querySelectorAll("span")) : [];
@@ -1241,7 +1260,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
           }
         }
       }
-      const n = Math.round(eo(seg(p, 0.17, 0.4)) * 387);
+      const n = Math.round(eo(seg(p, 0.17, 0.4)) * totalRef.current);
       if (n !== lastCount && cntEl) { cntEl.textContent = n; lastCount = n; }
       if (count) count.style.transform = `scale(${(0.82 + 0.3 * seg(p, 0.13, 0.5)).toFixed(3)})`;
       const cap = eo(seg(p, 0.2, 0.28));
@@ -1292,9 +1311,6 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
         orb.style.transform = `scale(${(0.25 + 0.75 * a3).toFixed(3)}) rotate(${(p * 520).toFixed(1)}deg)`;
         orb.style.opacity = a3.toFixed(3);
       }
-      if (r1) r1.style.transform = `scale(${1.16 + 0.1 * a3})`;
-      if (r2) r2.style.transform = `scale(${1.4 + 0.18 * a3})`;
-      if (r3) r3.style.transform = `scale(${1.72 + 0.3 * a3})`;
       rvs.forEach((el, i) => {
         const t = eo(seg(p, 0.84 + i * 0.018, 0.91 + i * 0.018));
         el.style.opacity = t.toFixed(3);
@@ -2825,7 +2841,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
 
                 <div className="sc-trust-bar sc-v4-trust" role="status" aria-label="steacode stats">
                   <div className="sc-trust-item">
-                    <span className="sc-trust-value">{(animatedTotal || products.length || 94)}+</span>
+                    <span className="sc-trust-value">{(animatedTotal || globalCatalogTotal || products.length || 94)}+</span>
                     <span className="sc-trust-label">{uiLocale === "zhCN" ? "组件" : "Components"}</span>
                   </div>
                   <div className="sc-trust-divider" aria-hidden="true" />
@@ -2990,12 +3006,9 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
 
             {/* ── scene 3: free-forever portal — the identity statement ── */}
             <section className="sc-v5-scene sc-v5-s3" aria-label="Free forever">
+              {/* circular rings removed — soft halo bloom only */}
               <div className="sc-v5-orb" aria-hidden="true">
                 <div className="sc-v5-halo" />
-                <i className="sc-v5-r sc-v5-r1" />
-                <i className="sc-v5-r sc-v5-r2" />
-                <i className="sc-v5-r sc-v5-r3" />
-                <div className="sc-v5-ringc" />
               </div>
               <div className="sc-v5-s3in">
                 <h2 className="sc-v5-h3 sc-v5-rv">
@@ -3031,7 +3044,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   </a>
                 </div>
                 <dl className="sc-v5-stats sc-v5-rv">
-                  <div><dd>{(animatedTotal || products.length || 387)}+</dd><dt>{uiLocale === "zhCN" ? "组件" : "Components"}</dt></div>
+                  <div><dd>{(animatedTotal || globalCatalogTotal || products.length || 387)}+</dd><dt>{uiLocale === "zhCN" ? "组件" : "Components"}</dt></div>
                   <div><dd>11</dd><dt>{uiLocale === "zhCN" ? "分类" : "Categories"}</dt></div>
                   <div><dd>$0</dd><dt>{uiLocale === "zhCN" ? "永久" : "Forever"}</dt></div>
                   <div><dd>{uiLocale === "zhCN" ? "每周" : "Weekly"}</dd><dt>{uiLocale === "zhCN" ? "更新" : "Updates"}</dt></div>
