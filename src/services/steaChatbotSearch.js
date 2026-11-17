@@ -13,6 +13,8 @@
 
 const API_BASE = "";
 
+import { getSteaCodeCatalog, getSteaCodeEngagementMap } from "./steaCodeCommerce.js";
+
 const SEARCH_TIMEOUT_MS = 4500;
 const TRENDING_TIMEOUT_MS = 4500;
 
@@ -187,6 +189,45 @@ function normalizeCard(p, locale) {
   };
 }
 
+/* ------------------------- engagement reconcile ----------------------- */
+
+/**
+ * Patch a card's likes/views with the SAME numbers the homepage cards
+ * display. The homepage renders from `getSteaCodeCatalog` payloads, which
+ * index every product into the engagement registry — the chat/search
+ * endpoint, by contrast, is a separate Worker route whose counters can be
+ * stale or computed differently, which made chat result cards disagree with
+ * the homepage for the same product.
+ *
+ * If a result isn't in the registry yet (e.g. the chat opened before the
+ * homepage fetched a product, or it's not homepage-visible), one full
+ * catalog fetch (`scope=all`) populates the registry; it hits the Worker's
+ * own cache, so it's cheap and future searches reconcile instantly.
+ */
+async function reconcileEngagement(cards) {
+  if (!Array.isArray(cards) || !cards.length) return cards;
+  try {
+    let map = getSteaCodeEngagementMap();
+    const known = (c) => map.get(String(c.id || "").trim()) || map.get(String(c.slug || "").trim());
+    if (cards.some((c) => !known(c))) {
+      await getSteaCodeCatalog({});
+      map = getSteaCodeEngagementMap();
+    }
+    if (!map.size) return cards;
+    return cards.map((c) => {
+      const hit = known(c);
+      if (!hit) return c;
+      return {
+        ...c,
+        views: hit.views || c.views,
+        likes: hit.likes || c.likes,
+      };
+    });
+  } catch {
+    return cards; // never let counter reconciliation break an answer
+  }
+}
+
 /* ------------------------------ public API ---------------------------- */
 
 /**
@@ -203,7 +244,7 @@ export async function searchProducts(query, opts = {}) {
 
   const key = `${locale}|${limit}|${q.toLowerCase()}`;
   const hit = searchCache.get(key);
-  if (hit && Date.now() - hit.at < SEARCH_TTL) return hit.data;
+  if (hit && Date.now() - hit.at < SEARCH_TTL) return reconcileEngagement(hit.data);
 
   const data = await fetchJson(
     `${API_BASE}/api/stea-code/chat/search?q=${encodeURIComponent(q)}&limit=${limit}&locale=${locale}`,
@@ -213,6 +254,8 @@ export async function searchProducts(query, opts = {}) {
   let products = Array.isArray(data?.products) ? data.products : null;
   if (!products) products = await searchLocally(q, locale, limit);
   else products = products.map((p) => normalizeCard(p, locale));
+
+  products = await reconcileEngagement(products);
 
   // Cache even empty results to avoid hammering on repeated misses.
   if (searchCache.size > 60) searchCache.clear();

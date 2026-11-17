@@ -331,6 +331,36 @@ export function invalidateSteaCodeCatalogCache() {
   }
 }
 
+// ------------------------------------------------------------------
+// ENGAGEMENT REGISTRY — the freshest { views, likes } the client has
+// seen for every product, keyed by id AND slug. `getSteaCodeCatalog`
+// (the exact fetch the homepage cards render from) indexes every
+// payload here, so other surfaces (chatbot result cards, etc.) can
+// display the SAME counters as the homepage instead of whatever a
+// different endpoint happened to return. In-memory per page load;
+// seeded instantly from any catalog cache/fetch.
+// ------------------------------------------------------------------
+const engagementRegistry = new Map(); // key → { views, likes }
+
+function indexCatalogEngagement(data) {
+  const products = Array.isArray(data?.products)
+    ? data.products
+    : Array.isArray(data)
+      ? data
+      : [];
+  for (const p of products) {
+    const entry = { views: Number(p?.views) || 0, likes: Number(p?.likes) || 0 };
+    for (const key of [p?.id, p?.slug]) {
+      const k = String(key || "").trim();
+      if (k) engagementRegistry.set(k, entry);
+    }
+  }
+}
+
+export function getSteaCodeEngagementMap() {
+  return engagementRegistry;
+}
+
 export async function getSteaCodeCatalog(options = {}) {
   /**
    * scope:
@@ -419,6 +449,7 @@ export async function getSteaCodeCatalog(options = {}) {
       data = await requestOnce();
     }
     writeCatalogCache(cacheScope, data);
+    indexCatalogEngagement(data);
     if (onFresh) onFresh(data);
     return data;
   };
@@ -429,6 +460,7 @@ export async function getSteaCodeCatalog(options = {}) {
   // staleness left homepage cards showing outdated (e.g. 0) numbers until the
   // user opened a product. The edge cache absorbs the extra request.
   if (cachedEntry) {
+    indexCatalogEngagement(cachedEntry.data);
     fetchFresh().catch(() => {});
     return cachedEntry.data;
   }
