@@ -23565,10 +23565,10 @@ html body .sc-hero-v3 .sc-v3-intro {
 html body .sc-market-hero.sc-home-hero.sc-hero-v4 {
   position: relative !important;
   background:
-    radial-gradient(ellipse 55% 42% at 50% -4%, rgba(245, 166, 35, 0.12), transparent 68%),
-    radial-gradient(ellipse 34% 30% at 92% 28%, rgba(124, 58, 237, 0.05), transparent 70%),
-    radial-gradient(ellipse 34% 30% at 6% 62%, rgba(37, 99, 235, 0.05), transparent 70%),
-    linear-gradient(180deg, #fcfbf8 0%, #ffffff 100%) !important;
+    radial-gradient(ellipse 58% 68% at 4% 40%, rgba(118, 126, 255, 0.16), transparent 72%),
+    radial-gradient(ellipse 48% 58% at 96% 27%, rgba(255, 218, 174, 0.38), transparent 72%),
+    radial-gradient(ellipse 55% 45% at 77% 100%, rgba(244, 184, 200, 0.12), transparent 75%),
+    linear-gradient(112deg, #f6f5fc 0%, #fbf8f1 52%, #fffaf1 100%) !important;
   min-height: clamp(660px, 94vh, 960px) !important;
   padding: clamp(64px, 8vh, 96px) 24px clamp(48px, 6vh, 72px) !important;
   display: flex !important;
@@ -23581,10 +23581,13 @@ html body .sc-market-hero.sc-home-hero.sc-hero-v4 {
 html body .sc-hero-v4 .sc-v4-bg { position: absolute !important; inset: 0 !important; pointer-events: none !important; }
 html body .sc-hero-v4 .sc-v4-glow {
   position: absolute !important;
-  width: 560px !important; height: 300px !important;
-  top: -60px !important; left: 50% !important; transform: translateX(-50%) !important;
-  background: radial-gradient(closest-side, rgba(245, 166, 35, 0.22), transparent) !important;
-  filter: blur(46px) !important;
+  width: min(1100px, 110vw) !important; height: 520px !important;
+  top: 16% !important; left: 50% !important; transform: translateX(-50%) !important;
+  background:
+    radial-gradient(ellipse at 25% 55%, rgba(97, 104, 255, 0.22), transparent 58%),
+    radial-gradient(ellipse at 72% 45%, rgba(216, 87, 192, 0.14), transparent 60%),
+    radial-gradient(ellipse at 50% 50%, rgba(245, 166, 35, 0.13), transparent 70%) !important;
+  filter: blur(60px) !important;
   animation: scV4Breathe 9s ease-in-out infinite alternate !important;
 }
 @keyframes scV4Breathe {
@@ -23593,11 +23596,13 @@ html body .sc-hero-v4 .sc-v4-glow {
 }
 html body .sc-hero-v4 .sc-v4-dots {
   position: absolute !important; inset: 0 !important;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.10) 1.2px, transparent 1.2px) !important;
-  background-size: 26px 26px !important;
-  mask-image: radial-gradient(ellipse 62% 52% at 50% 38%, #000 25%, transparent 72%) !important;
-  -webkit-mask-image: radial-gradient(ellipse 62% 52% at 50% 38%, #000 25%, transparent 72%) !important;
-  opacity: 0.5 !important;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E") !important;
+  background-size: 180px 180px !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  opacity: 0.13 !important;
+  mix-blend-mode: multiply !important;
+  filter: contrast(150%) !important;
 }
 
 /* Language icon stickers + 3-card stack removed (clean hero).
@@ -23613,7 +23618,8 @@ html body .sc-hero-v4 .sc-v4-center {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  width: min(860px, 100%) !important;
+  width: min(1180px, 100%) !important;
+  transform: translateY(32px) !important;
 }
 html body .sc-hero-v4 .sc-v4-pill {
   display: inline-flex !important;
@@ -23640,25 +23646,29 @@ html body .sc-hero-v4 .sc-v4-pill-dot {
   50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
 }
 html body .sc-hero-v4 .sc-v4-title {
-  margin: 22px 0 0 !important;
-  color: #0b1220 !important;
-  -webkit-text-fill-color: #0b1220 !important;
-  font-size: clamp(44px, 6.6vw, 84px) !important;
-  line-height: 1.04 !important;
-  letter-spacing: -0.045em !important;
-  font-weight: 800 !important;
+  margin: 0 !important;
+  color: #09080f !important;
+  -webkit-text-fill-color: #09080f !important;
+  font-family: "Bricolage Grotesque", "Instrument Sans", Inter, system-ui, sans-serif !important;
+  font-size: clamp(64px, 10.4vw, 150px) !important;
+  line-height: 0.88 !important;
+  letter-spacing: -0.065em !important;
+  font-weight: 900 !important;
+  font-style: normal !important;
   text-align: center !important;
   animation: scV4FadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both !important;
 }
 html body .sc-hero-v4 .sc-v4-accent {
-  background: linear-gradient(94deg, #2563eb 0%, #7c3aed 52%, #db2777 100%) !important;
+  display: block !important;
+  background: linear-gradient(94deg, #4d5cff 0%, #8b5cf6 52%, #e85aad 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   color: #7c3aed !important;
-  /* padding keeps the italic period inside the gradient paint box
-     (background-clip:text can shave the last glyph otherwise) */
-  padding: 0 0.07em 0.02em !important;
+  font-style: normal !important;
+  transform: none !important;
+  filter: drop-shadow(0 16px 24px rgba(124, 58, 237, 0.16)) !important;
+  padding: 0 0.08em 0.08em !important;
 }
 html body .sc-hero-v4 .sc-v4-sub {
   margin: 18px 0 0 !important;
@@ -23804,7 +23814,8 @@ html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust .sc-trust-divider {
 /* Responsive */
 @media (max-width: 900px) {
   html body .sc-market-hero.sc-home-hero.sc-hero-v4 { min-height: 0 !important; padding: 56px 18px 52px !important; }
-  html body .sc-hero-v4 .sc-v4-title { font-size: clamp(36px, 9vw, 54px) !important; }
+  html body .sc-hero-v4 .sc-v4-title { font-size: clamp(46px, 11vw, 88px) !important; }
+  html body .sc-hero-v4 .sc-v4-center { transform: none !important; }
   html body .sc-hero-v4 .sc-v4-ctas { flex-direction: column !important; width: 100% !important; align-items: stretch !important; }
   html body .sc-hero-v4 .sc-v4-cta-primary, html body .sc-hero-v4 .sc-v4-cta-ghost { justify-content: center !important; }
   html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust { gap: 18px !important; padding: 14px 4px 0 !important; }
