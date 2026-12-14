@@ -86,6 +86,8 @@
         }
 
         if (isCode) {
+          // Keep published-product metadata rendered by the edge.
+          if (document.documentElement.hasAttribute('data-steacode-product')) return;
           var setMeta = function (selector, attr, value) {
             var el = document.querySelector(selector);
             if (el) el.setAttribute(attr, value);
