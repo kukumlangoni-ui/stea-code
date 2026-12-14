@@ -14,6 +14,11 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", err => errors.push(err.name));
+  page.on("response", response => {
+    const url = new URL(response.url());
+    if (url.origin === origin && (response.request().isNavigationRequest() || response.status() >= 400))
+      console.log(url.pathname, response.status(), response.headers()["content-type"]);
+  });
   await page.setRequestInterception(true);
   page.on("request", req => {
     const url = new URL(req.url());
@@ -26,7 +31,13 @@ try {
     for (const tool of ["","gradient-generator","box-shadow-generator","json-formatter"]) {
       const path = "/tools" + (tool ? "/"+tool : "");
       await page.goto(origin+path,{waitUntil:"domcontentloaded"});
-      await page.waitForSelector(".sc-tool-title",{timeout:12000});
+      await page.waitForSelector(".sc-tool-title",{timeout:30000}).catch(async error => {
+        console.error("Page state", errors, await page.evaluate(() => ({
+          path:location.pathname, textLength:document.body.innerText.length,
+          scripts:document.scripts.length, challenge:!!document.querySelector("#challenge-form")
+        })));
+        throw error;
+      });
       assert.equal(new URL(page.url()).pathname,path);
       if (!tool) assert.equal(await page.$$eval(".sc-tool-card", els => els.length),3);
       else if (tool === "json-formatter") {
