@@ -49,21 +49,12 @@ console.log("Part 1: Homepage Restructure & Section Order");
     assert(homeSrc.includes("Build better.") && homeSrc.includes("Code faster."), "Hero title must contain Build better. Code faster.");
   });
 
-  test("3. Hero description matches modern builders storefront copy", () => {
-    assert(
-      homeSrc.includes("Free and premium components, animations, tools and starter kits for modern builders."),
-      "Hero description must match specification"
-    );
+  test("3. Hero exposes localized catalog search", () => {
+    assert(homeSrc.includes("placeholder={tLocal(COPY.search)}"), "Hero exposes localized catalog search");
   });
 
-  test("4. Hero contains Explore Free and Browse Premium action buttons", () => {
-    assert(
-      homeSrc.includes("browseFree") &&
-      homeSrc.includes("browsePremium") &&
-      homeSrc.includes('setPricing("Free")') &&
-      homeSrc.includes('setPricing("Premium")'),
-      "Hero buttons must toggle Free and Premium views"
-    );
+  test("4. Free catalog does not send visitors to a premium CTA", () => {
+    assert(homeSrc.includes('pricingType: "free", price: 0') && !homeSrc.includes('tLocal(COPY.browsePremium)'), "Free catalog does not send visitors to a premium CTA");
   });
 
   test("5. Hero tech chips include 10 real technologies without fake numbers", () => {
@@ -134,9 +125,9 @@ console.log("\nPart 3: AI Prompt Metadata & Security");
 
   test("12. ProductDetail displays AI Prompt and copy button ONLY when aiPrompt exists", () => {
     assert(
-      homeSrc.includes("product?.aiPrompt && product.aiPrompt.trim()") &&
+      homeSrc.includes("product.aiPrompt.trim() &&") &&
       homeSrc.includes("Copy AI Prompt") &&
-      homeSrc.includes("navigator.clipboard.writeText(product.aiPrompt)"),
+      homeSrc.includes("safeCopyToClipboard(product.aiPrompt)"),
       "ProductDetail must conditionally render AI prompt and copy action"
     );
   });

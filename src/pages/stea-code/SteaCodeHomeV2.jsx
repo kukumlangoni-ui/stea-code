@@ -5141,7 +5141,7 @@ function ProductDetail({
           .filter(Boolean)
       ),
     ];
-  }, [product?.tags, product?.frameworks]);
+  }, [product]);
 
   const { user: currentUser } = useCloudflareAuth();
 
@@ -5304,7 +5304,7 @@ function ProductDetail({
     text = text.trim();
     remoteSourceRef.current = { id: pid, text };
     return text;
-  }, [product?.id, product?.slug, isFree]);
+  }, [product, isFree]);
 
   const executeCopySource = useCallback(async () => {
     try {
@@ -5913,6 +5913,22 @@ function ProductDetail({
                 ))}
               </div>
             </div>
+          )}
+
+          {hasAccess && typeof product?.aiPrompt === "string" && product.aiPrompt.trim() && (
+            <details className="sc-product-craft-note">
+              <summary>AI Prompt</summary>
+              <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{product.aiPrompt}</p>
+              <button type="button" onClick={async () => {
+                try {
+                  await safeCopyToClipboard(product.aiPrompt);
+                  setToast({ type: "success", message: "Prompt copied" });
+                } catch {
+                  setToast({ type: "error", message: "Copy failed. Select the prompt to copy it manually." });
+                }
+                setTimeout(() => setToast(null), 2600);
+              }}>Copy AI Prompt</button>
+            </details>
           )}
 
           {craftNote && (!isPremium || hasAccess) && (

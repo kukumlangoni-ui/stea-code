@@ -2,22 +2,41 @@ import React, { useState, useEffect } from 'react';
 import { useAdminSitesCatalog } from './useAdminSitesCatalog.js';
 import { useWebsiteCategories } from '../../hooks/useWebsiteCategories.js';
 
+const StatCard = ({ title, value, color }) => (
+  <div style={{
+    backgroundColor: 'rgba(10,14,23,.97)',
+    border: '1px solid rgba(255,255,255,.08)',
+    borderRadius: 16,
+    padding: 20,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8
+  }}>
+    <div style={{ color: 'rgba(255,255,255,.62)', fontSize: 14, fontWeight: 500 }}>{title}</div>
+    <div style={{ color: color || '#F0F2F5', fontSize: 32, fontWeight: 700 }}>
+      {value === null ? '—' : value}
+    </div>
+  </div>
+);
+
+
+
 export default function SitesAdminDashboard() {
   const { websites, initialLoadDone } = useAdminSitesCatalog();
   const { categories } = useWebsiteCategories(websites);
-  
+
   const [stats, setStats] = useState({
     members: null,
     pendingSubmissions: null,
     searchesToday: null,
     zeroResultQueries: null
   });
-  
+
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
-    
+
     const fetchUsers = async (db, collection, getDocs) => {
       try {
         const usersSnap = await getDocs(collection(db, 'users'));
@@ -26,7 +45,7 @@ export default function SitesAdminDashboard() {
         if (isMounted) setStats(s => ({ ...s, members: 'Error' }));
       }
     };
-    
+
     const fetchPending = async (db, collection, query, where, getDocs) => {
       try {
         const pendingSnap = await getDocs(query(collection(db, 'websiteSubmissions'), where('status', '==', 'pending')));
@@ -35,7 +54,7 @@ export default function SitesAdminDashboard() {
         if (isMounted) setStats(s => ({ ...s, pendingSubmissions: 'Error' }));
       }
     };
-    
+
     const fetchSearches = async (db, doc, getDoc) => {
       try {
         // Use daily summary for today
@@ -54,17 +73,17 @@ export default function SitesAdminDashboard() {
         if (isMounted) setStats(s => ({ ...s, searchesToday: 'Error', zeroResultQueries: 'Error' }));
       }
     };
-    
+
     const fetchStats = async () => {
       try {
         const { getFirebaseDb, collection, getDocs, query, where, doc, getDoc } = await import('../../firebase.js');
         const db = getFirebaseDb();
-        
+
         // Load independently so one failure doesn't block others
         fetchUsers(db, collection, getDocs);
         fetchPending(db, collection, query, where, getDocs);
         fetchSearches(db, doc, getDoc);
-        
+
         if (isMounted) setLoading(false);
       } catch (error) {
         console.error("Error fetching dashboard stats:", error);
@@ -76,36 +95,19 @@ export default function SitesAdminDashboard() {
     return () => { isMounted = false; };
   }, []);
 
-  const StatCard = ({ title, value, color }) => (
-    <div style={{ 
-      backgroundColor: 'rgba(10,14,23,.97)', 
-      border: '1px solid rgba(255,255,255,.08)', 
-      borderRadius: 16, 
-      padding: 20,
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 8
-    }}>
-      <div style={{ color: 'rgba(255,255,255,.62)', fontSize: 14, fontWeight: 500 }}>{title}</div>
-      <div style={{ color: color || '#F0F2F5', fontSize: 32, fontWeight: 700 }}>
-        {value === null ? '—' : value}
-      </div>
-    </div>
-  );
-
   const published = websites.filter(w => w.status !== 'draft');
   const drafts = websites.filter(w => w.status === 'draft');
   const featured = websites.filter(w => w.featured === true);
   const developers = websites.filter(w => w.category === 'developers');
-  const recentSites = websites.sort((a, b) => (b.createdAt?.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt?.toMillis ? a.createdAt.toMillis() : 0)).slice(0, 10);
+  const recentSites = [...websites].sort((a, b) => (b.createdAt?.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt?.toMillis ? a.createdAt.toMillis() : 0)).slice(0, 10);
 
   return (
     <div style={{ color: '#F0F2F5' }}>
       <h1 style={{ fontSize: 28, fontWeight: 600, margin: '0 0 24px 0' }}>Dashboard Overview</h1>
-      
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', 
+
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
         gap: 20,
         marginBottom: 40
       }}>
@@ -122,9 +124,9 @@ export default function SitesAdminDashboard() {
       </div>
 
       <h2 style={{ fontSize: 20, fontWeight: 600, margin: '0 0 16px 0' }}>Recent Websites</h2>
-      <div style={{ 
-        backgroundColor: 'rgba(10,14,23,.97)', 
-        border: '1px solid rgba(255,255,255,.08)', 
+      <div style={{
+        backgroundColor: 'rgba(10,14,23,.97)',
+        border: '1px solid rgba(255,255,255,.08)',
         borderRadius: 16,
         overflow: 'hidden'
       }}>
@@ -149,7 +151,7 @@ export default function SitesAdminDashboard() {
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,.38)', marginTop: 4 }}>{site.url || site.domain || 'No URL'}</div>
                   </td>
                   <td style={{ padding: '16px 20px' }}>
-                    <span style={{ 
+                    <span style={{
                       padding: '4px 8px', borderRadius: 6, fontSize: 12, fontWeight: 500,
                       backgroundColor: site.status === 'published' ? 'rgba(74,222,128,0.1)' : 'rgba(248,113,113,0.1)',
                       color: site.status === 'published' ? '#4ADE80' : '#F87171'

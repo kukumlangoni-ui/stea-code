@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Search, Home } from "lucide-react";
 import { getSteaCodePublicUrl } from "../../utils/subdomains.js";
@@ -7,11 +7,7 @@ import "./stea-code.css";
 import "./stea-code-v2.css";
 import "./SteaCodeNotFoundPage.css";
 
-export default function SteaCodeNotFoundPage() {
-  const navigate = useNavigate();
-  const homeUrl = getSteaCodePublicUrl();
-
-  const FRAGMENTS = useMemo(() => {
+const FRAGMENTS = (() => {
     // Simple deterministic PRNG so fragments scatter randomly but stay stable across renders
     let seed = 1337;
     const rand = () => {
@@ -53,7 +49,13 @@ export default function SteaCodeNotFoundPage() {
         shape: i % 3,
       };
     });
-  }, []);
+})();
+
+export default function SteaCodeNotFoundPage() {
+  const navigate = useNavigate();
+  const homeUrl = getSteaCodePublicUrl();
+
+
 
   return (
     <div className="sc-404-page stea-code-app sc-v2 sc-market-home sc-v2-home">

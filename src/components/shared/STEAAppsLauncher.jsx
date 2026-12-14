@@ -8,6 +8,39 @@ import { STEA_APPS } from "../../config/steaApps.js";
 const PANEL_WIDTH = 760;
 const MAIN_APP_IDS = ["websites", "education", "classroom", "services", "ai"];
 
+const AppLink = ({ location, close, app, children, style, className }) => {
+  const isExternal = /^https?:\/\//i.test(app.url);
+  const active = !isExternal && location.pathname === app.url;
+  const commonProps = {
+    onClick: close,
+    className,
+    style: {
+      position: "relative",
+      color: "#111827",
+      textDecoration: "none",
+      cursor: "pointer",
+      boxSizing: "border-box",
+      borderColor: active ? "rgba(212,175,55,.75)" : undefined,
+      background: active ? "#FFF9E8" : undefined,
+      ...style
+    },
+    onMouseEnter: (event) => {
+      event.currentTarget.style.transform = "translateY(-2px)";
+      event.currentTarget.style.boxShadow = "0 12px 26px rgba(17,24,39,.10)";
+    },
+    onMouseLeave: (event) => {
+      event.currentTarget.style.transform = "translateY(0)";
+      event.currentTarget.style.boxShadow = "none";
+    }
+  };
+
+  return isExternal ? (
+    <a key={app.id} href={app.url} {...commonProps}>{children}</a>
+  ) : (
+    <Link key={app.id} to={app.url} {...commonProps}>{children}</Link>
+  );
+};
+
 export function STEAAppsLauncher({ compact = false, actionButtonStyle = {} }) {
   const { deferredPrompt, isInstalled, installApp } = usePWA();
   const triggerRef = useRef(null);
@@ -73,38 +106,7 @@ export function STEAAppsLauncher({ compact = false, actionButtonStyle = {} }) {
     setQuery("");
   };
 
-  const AppLink = ({ app, children, style, className }) => {
-    const isExternal = /^https?:\/\//i.test(app.url);
-    const active = !isExternal && location.pathname === app.url;
-    const commonProps = {
-      onClick: close,
-      className,
-      style: {
-        position: "relative",
-        color: "#111827",
-        textDecoration: "none",
-        cursor: "pointer",
-        boxSizing: "border-box",
-        borderColor: active ? "rgba(212,175,55,.75)" : undefined,
-        background: active ? "#FFF9E8" : undefined,
-        ...style
-      },
-      onMouseEnter: (event) => {
-        event.currentTarget.style.transform = "translateY(-2px)";
-        event.currentTarget.style.boxShadow = "0 12px 26px rgba(17,24,39,.10)";
-      },
-      onMouseLeave: (event) => {
-        event.currentTarget.style.transform = "translateY(0)";
-        event.currentTarget.style.boxShadow = "none";
-      }
-    };
 
-    return isExternal ? (
-      <a key={app.id} href={app.url} {...commonProps}>{children}</a>
-    ) : (
-      <Link key={app.id} to={app.url} {...commonProps}>{children}</Link>
-    );
-  };
 
   const appIcon = (app, size = 24) => (
     <span aria-hidden="true" style={{ width: size + 8, height: size + 8, display: "grid", placeItems: "center", flexShrink: 0, fontSize: size, lineHeight: 1 }}>
@@ -113,7 +115,7 @@ export function STEAAppsLauncher({ compact = false, actionButtonStyle = {} }) {
   );
 
   const mainTile = (app) => (
-    <AppLink
+    <AppLink location={location} close={close}
       key={app.id}
       app={app}
       className="stea-apps-main-card"
@@ -136,7 +138,7 @@ export function STEAAppsLauncher({ compact = false, actionButtonStyle = {} }) {
   );
 
   const gridTile = (app) => (
-    <AppLink
+    <AppLink location={location} close={close}
       key={app.id}
       app={app}
       style={{
@@ -225,7 +227,7 @@ export function STEAAppsLauncher({ compact = false, actionButtonStyle = {} }) {
 
       {showHome && (
         <section style={{ marginTop: 14 }}>
-          <AppLink
+          <AppLink location={location} close={close}
             app={homeApp}
             style={{
               minHeight: 70,

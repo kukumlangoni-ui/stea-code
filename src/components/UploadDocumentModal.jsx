@@ -46,7 +46,7 @@ export default function UploadDocumentModal({ isOpen, onClose, type }) {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = async (e) => {
+  async function handleSubmit(e) {
     e.preventDefault();
     if (!auth.currentUser) {
       setError('You must be logged in to upload files.');
@@ -67,7 +67,7 @@ export default function UploadDocumentModal({ isOpen, onClose, type }) {
     try {
       const uid = auth.currentUser.uid;
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const storagePath = `uploads/education/${type}/${uid}/${Date.now()}_${safeName}`;
+      const storagePath = `uploads/education/${type}/${uid}/${crypto.randomUUID()}_${safeName}`;
       const storageRef = ref(storage, storagePath);
       
       const uploadTask = uploadBytesResumable(storageRef, file, { contentType: 'application/pdf' });

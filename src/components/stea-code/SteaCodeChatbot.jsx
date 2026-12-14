@@ -255,7 +255,7 @@ export default function SteaCodeChatbot({ onCommand, reduceMotion = false }) {
   const [dragging, setDragging] = useState(false);
   const dragState = useRef(null);
   const openRef = useRef(open);
-  openRef.current = open;
+  useEffect(() => { openRef.current = open; }, [open]);
 
   useEffect(() => {
     try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* ignore */ }

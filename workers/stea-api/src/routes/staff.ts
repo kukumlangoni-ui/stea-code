@@ -93,14 +93,6 @@ export async function handleStaffLogin(req: Request, env: Env): Promise<Response
     if (staffCount === 0) {
       const bootstrapEmail = String(env.STAFF_BOOTSTRAP_EMAIL || "").trim().toLowerCase();
       const bootstrapPassword = String(env.STAFF_BOOTSTRAP_PASSWORD || "");
-      console.log("[staff-bootstrap] attempt", {
-        staffCount,
-        hasEmailSecret: Boolean(env.STAFF_BOOTSTRAP_EMAIL),
-        hasPasswordSecret: Boolean(env.STAFF_BOOTSTRAP_PASSWORD),
-        emailMatch: email === bootstrapEmail,
-        passwordLengthIncoming: password.length,
-        passwordLengthSecret: bootstrapPassword.length,
-      });
       if (bootstrapEmail && bootstrapPassword && email === bootstrapEmail && password === bootstrapPassword) {
         const { hash, salt } = await hashPassword(password);
         const id = crypto.randomUUID();

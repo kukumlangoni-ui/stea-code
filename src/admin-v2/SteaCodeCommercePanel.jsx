@@ -1617,8 +1617,9 @@ export function ProductStudio({ product, onClose, onSaved, onCreated, onPublishe
 
   const [hasSourceFiles, setHasSourceFiles] = useState(false);
 
+  const sourceProductId = editing ? product?.id : form?.id;
   const refreshSourceStatus = useCallback(async (targetId) => {
-    const idToUse = targetId || (editing ? product?.id : form?.id);
+    const idToUse = targetId || sourceProductId;
     if (!idToUse || devPreview) return;
     try {
       const result = await getAdminSteaCodeSource(idToUse);
@@ -1627,7 +1628,7 @@ export function ProductStudio({ product, onClose, onSaved, onCreated, onPublishe
     } catch {
       // non-fatal
     }
-  }, [editing, product?.id, form?.id, devPreview]);
+  }, [sourceProductId, devPreview, setHasSourceFiles]);
 
   // Check if source files exist for this product (used by publish validation).
   useEffect(() => {
@@ -2761,7 +2762,7 @@ export function ProductStudio({ product, onClose, onSaved, onCreated, onPublishe
   <canvas id="scene"></canvas>
   <script>
     // Canvas / WebGL / Three.js / GSAP...
-  <\/script>
+  </script>
 </body>
 </html>`}
                           />

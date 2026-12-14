@@ -15,3 +15,15 @@ Worker coverage includes authenticated owner API create, duplicate rejection, ca
 Chrome exercised guest discovery, likes, modal state and reload. Desktop samples cover home tabs, both product forms, blog, store, readers, legal and contact routes, guest admin guards and unknown paths. Tablet and phone samples cover home, detail, store and login. Text presence, uncaught page errors, iframe attributes and document overflow are smoke checks. They do not validate every control, content correctness, HTTP response or accessibility.
 
 Pending end-to-end work includes real registration and delivery, role matrix, browser publishing, preview interaction, copy/clipboard, actual free downloads, media upload, reader progress, historical access after device changes, analytics attribution, phone menus, keyboard navigation and full error-state handling. New purchases, subscriptions and mobile payment are out of scope under the free-only decision.
+
+## Release-validation results
+
+Build with preserved sitemap, npm run typecheck and lint pass. 0 errors and 111 warnings. node --test tests/steaCode*.js tests/audit.worker.test.mjs passed 10 runner entries. tests/tools.browser.mjs exercised 12 page/viewport combinations, including CSS changes and valid and invalid JSON. Run node --test workers/stea-api/integration.test.mjs after installing both lockfiles. It exercises local workerd D1, simulated mail, staff login, R2 byte round-trip, publish/search, view and unpublish. No remote delivery, signed provider downloads or full interactive Studio workflow verified.
+
+| Legacy suite | Disposition |
+|---|---|
+| homepageVisibility | Unused missing generated server import removed. Keep visibility truth table plus SQL coverage. |
+| publishingFlow | Publish intent now flows through isPublishing and nextHomepageVisible. Retain both state assertions. |
+| regression | Updated stale host, dual-fetch, toolbar, insert, filtering, preview and audit contracts. |
+| v1 | Retired hero buttons replaced by search. Real defects in tools and prompt mapping repaired. |
+| moneyFlow | Paid initiation and payment return retired. Prior assertions retained in Git at 1ec0138. Test disabled initiation, signed transactional fulfillment, ownership and purchases. No real payments. |

@@ -33,10 +33,9 @@ console.log("\n============================================================");
 console.log("STEA CODE HOMEPAGE VISIBILITY & ADMIN TESTS");
 console.log("============================================================\n");
 
-const serverSrc = readFileSync(join(rootDir, "functions", "server.cjs"), "utf8");
 const adminPanelSrc = readFileSync(join(srcDir, "admin-v2", "SteaCodeCommercePanel.jsx"), "utf8");
 
-// Mock catalog filtering logic from server.cjs:
+// Visibility truth table. Worker SQL is exercised in audit.worker.test.mjs.
 function filterCatalog(products, scope) {
   const homepageOnly = scope === "homepage";
   return products

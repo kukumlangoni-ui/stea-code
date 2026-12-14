@@ -132,7 +132,7 @@ test("5. Fast action 'Publish & Show on Homepage' sets status published AND home
   assert(
     adminPanelSrc.includes('publishAction === "publish_homepage"') &&
     adminPanelSrc.includes('payload.status = "published"') &&
-    adminPanelSrc.includes('publishAction === "publish_homepage"\n          ? true'),
+    adminPanelSrc.includes("homepageVisible: nextHomepageVisible") && /: isPublishing\s*\? true/.test(adminPanelSrc),
     "Publish & Show on Homepage action must set both status=published and homepageVisible=true in one call"
   );
 });

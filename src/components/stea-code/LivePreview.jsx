@@ -108,7 +108,7 @@ function injectCspAndBridge(docHtml, instanceToken, theme = "dark") {
   }
   document.documentElement.setAttribute("data-theme", ${JSON.stringify(theme)});
 })();
-<\/script>
+</script>
   `.trim();
 
   let modified = docHtml;
@@ -145,8 +145,8 @@ export default function LivePreview({
   onLoaded = null,
   onError = null,
 }) {
-  const instanceId = useMemo(() => `lp-${Math.random().toString(36).slice(2, 9)}`, []);
-  const instanceToken = useMemo(() => `token-${Math.random().toString(36).slice(2, 10)}`, []);
+  const [instanceId] = useState(() => `lp-${Math.random().toString(36).slice(2, 9)}`);
+  const [instanceToken] = useState(() => `token-${Math.random().toString(36).slice(2, 10)}`);
 
   const containerRef = useRef(null);
   const iframeRef = useRef(null);

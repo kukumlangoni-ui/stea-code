@@ -35,7 +35,7 @@ const G = "#F5A623";
 export default function AssignmentModal({ classId, teacherId, assignment, onClose }) {
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef(null);
-  const resourceDraftIdRef = useRef(assignment?.id || `resource_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`);
+  const [resourceDraftId] = useState(() => assignment?.id || `resource_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`);
   const [notice, setNotice] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState(null);
   
@@ -112,7 +112,7 @@ export default function AssignmentModal({ classId, teacherId, assignment, onClos
     const db = getFirebaseDb();
     
     const isAssignment = formData.type === "assignment";
-    const assignmentId = assignment?.id || (isAssignment ? doc(collection(db, "assignments")).id : resourceDraftIdRef.current);
+    const assignmentId = assignment?.id || (isAssignment ? doc(collection(db, "assignments")).id : resourceDraftId);
 
     for (const file of files) {
       if (file.size > 25 * 1024 * 1024) {
@@ -241,7 +241,7 @@ export default function AssignmentModal({ classId, teacherId, assignment, onClos
     try {
       const db = getFirebaseDb();
       const isAssignment = formData.type === "assignment";
-      const recordId = assignment?.id || (isAssignment ? doc(collection(db, "assignments")).id : resourceDraftIdRef.current);
+      const recordId = assignment?.id || (isAssignment ? doc(collection(db, "assignments")).id : resourceDraftId);
 
       if (isAssignment) {
         const payload = {

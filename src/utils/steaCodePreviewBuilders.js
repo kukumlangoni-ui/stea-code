@@ -49,7 +49,7 @@ ${css || ""}
 ${html || ""}
 <script>
 ${safeJs}
-<\/script>
+</script>
 </body>
 </html>`;
 }
@@ -211,11 +211,11 @@ html,body{margin:0!important;padding:0!important;overflow:hidden!important;width
 ::-webkit-scrollbar{display:none!important;}
 *{scrollbar-width:none!important;}
 </style>
-<script crossorigin src="https://unpkg.com/react@${REACT_VERSION}/umd/react.production.min.js"><\/script>
-<script crossorigin src="https://unpkg.com/react-dom@${REACT_VERSION}/umd/react-dom.production.min.js"><\/script>
-<script src="https://unpkg.com/three@${THREE_VERSION}/build/three.min.js"><\/script>
-<script src="https://unpkg.com/gsap@${GSAP_VERSION}/dist/gsap.min.js"><\/script>
-<script src="https://unpkg.com/@babel/standalone@${BABEL_VERSION}/babel.min.js"><\/script>
+<script crossorigin src="https://unpkg.com/react@${REACT_VERSION}/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@${REACT_VERSION}/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/three@${THREE_VERSION}/build/three.min.js"></script>
+<script src="https://unpkg.com/gsap@${GSAP_VERSION}/dist/gsap.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@${BABEL_VERSION}/babel.min.js"></script>
 <style>
   html,body,#root{margin:0;padding:0;overflow:hidden;width:100%;height:100%;min-height:unset;background:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;display:flex;align-items:center;justify-content:center;}
   *,*::before,*::after{box-sizing:border-box;}
@@ -228,7 +228,7 @@ html,body{margin:0!important;padding:0!important;overflow:hidden!important;width
 </style>
 <script>
   ${moduleShim}
-<\/script>
+</script>
 </head>
 <body>
 <div id="root"></div>
@@ -236,7 +236,7 @@ html,body{margin:0!important;padding:0!important;overflow:hidden!important;width
   // Provide a loose module object for Babel's "export default X" rewrite.
   window.module = { exports: {} };
   window.exports = window.module.exports;
-<\/script>
+</script>
 <script type="text/babel" data-presets="react,typescript">
 (function(){
   "use strict";
@@ -276,7 +276,7 @@ ${transformedJsx}
       var found = Object.getOwnPropertyNames(window)
         .map(function (k) { try { return [k, window[k]]; } catch (_e) { return null; } })
         .filter(Boolean)
-        .find(function (kv) { return typeof kv[1] === "function" && /^function\s+App\b/.test(String(kv[1])); });
+        .find(function (kv) { return typeof kv[1] === "function" && /^function\\s+App\\b/.test(String(kv[1])); });
       Component = found ? found[1] : null;
     }
   } catch (resolveErr) {
@@ -304,7 +304,7 @@ ${transformedJsx}
     showError("RENDER ERROR", renderErr);
   }
 })();
-<\/script>
+</script>
 <script>
   window.addEventListener("error", function (ev) {
     var msg = (ev && (ev.error && (ev.error.stack || ev.error.message))) || (ev && ev.message) || String(ev);
@@ -322,7 +322,7 @@ ${transformedJsx}
     document.body.appendChild(el);
     console.error("[STEA Code React Preview] unhandledrejection:", ev);
   });
-<\/script>
+</script>
 </body>
 </html>`;
 }

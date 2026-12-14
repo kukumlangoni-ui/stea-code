@@ -1,14 +1,5 @@
 import { useState, useEffect } from "react";
 
-const getInitialUser = () => {
-  try {
-    const saved = localStorage.getItem("stea_user");
-    return saved ? JSON.parse(saved) : null;
-  } catch {
-    return null;
-  }
-};
-
 // All possible session functions
 export async function fetchCloudflareSession({ force = false } = {}) {
   try {
@@ -31,15 +22,15 @@ export function getCloudflareLogoutUrl() {
 
 // The main hook
 export function useCloudflareAuth() {
-  const [user, setUser] = useState(getInitialUser);
-  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
 
-    fetch("/api/auth/me", { credentials: "same-origin" })
-      .then((res) => res.json())
+    fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
+      .then((res) => res.ok ? res.json() : Promise.reject(new Error("Session check unavailable")))
       .then((data) => {
         if (!alive) return;
         if (data && data.email) {

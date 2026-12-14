@@ -53,7 +53,7 @@ export function availableNectaYears(examType, schoolCode) {
 }
 
 export function candidateSchoolCode(value) {
-  return (decodeURIComponent(String(value || "")).trim().toUpperCase().replace(/\s+/g, "").match(/^(S\d{4})[\/-]\d{4}$/) || [])[1] || "";
+  return (decodeURIComponent(String(value || "")).trim().toUpperCase().replace(/\s+/g, "").match(/^(S\d{4})[/-]\d{4}$/) || [])[1] || "";
 }
 
 export function normalizeCandidateNumber(value, schoolCode) {

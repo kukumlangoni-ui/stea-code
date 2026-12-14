@@ -237,7 +237,7 @@ import { GraduationCap } from "lucide-react";
 import { Book } from "lucide-react";
 import { Calculator } from "lucide-react";
 import { Watch } from "lucide-react";
-import { Infinity } from "lucide-react";
+import { Infinity as InfinityIcon } from "lucide-react";
 import { Loader } from "lucide-react";
 import { LoaderCircle } from "lucide-react";
 import { CircleDashed } from "lucide-react";
@@ -484,7 +484,7 @@ export const ICON_REGISTRY = {
   Book,
   Calculator,
   Watch,
-  Infinity,
+  Infinity: InfinityIcon,
   Loader,
   LoaderCircle,
   CircleDashed,

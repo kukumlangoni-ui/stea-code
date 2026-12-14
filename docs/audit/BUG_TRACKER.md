@@ -19,3 +19,10 @@ Paths under routes/ refer to workers/stea-api/src/routes. Run tests/audit.worker
 | P2-01 | Compare .github/workflows/engagement-check.yml with routes/engagement.ts | Tests should leave metrics untouched. Previous job added production views. Anonymous counts are repeatable. | Replaced live job with local tests. CI run pending. Add server deduplication and traffic controls. |
 | P2-02 | Inspect build sizes and headers in public/_headers | Large home chunk and no explicit private route indexing headers. | Added noindex headers. Verify Pages behavior and profile lazy loading. Open. |
 | P3-01 | Inspect root package and deployment docs | Classroom name persists and old guide recommended partial rules. | Removed unsafe deploy step. Defer rename pending consumer inventory. |
+
+## Validation follow-up
+
+- P1-07 local gates now pass. See TEST_MATRIX for disposition. Warnings and package advisories remain.
+- P1-08 open /tools and each generator URL in App.jsx. Redirect and missing routes prevented tool use. Restored lazy routing and corrected links in SteaCodeToolsPage. Local Chrome exercised all four paths at three widths.
+- P1-09 compare Studio's optional prompt with the public detail and server.ts. The public copy action and Express mapping were missing. Restored string mapping and conditional copy with existing clipboard fallback. Browser clipboard confirmation still needed.
+- P1-10 load the SPA after an expired session. useCloudflareAuth previously trusted saved identity while checking. Start signed out with loading and require a fresh session response. Worker returns no user after expiry. Verify customer messaging during staged rollout.

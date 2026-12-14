@@ -35,6 +35,7 @@ function providerBadge(provider) {
 }
 
 export default function UsersPage({ isSuperAdmin }) {
+  const [loadedAt, setLoadedAt] = useState(0);
   const [users, setUsers] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -52,6 +53,7 @@ export default function UsersPage({ isSuperAdmin }) {
     setError("");
     try {
       const data = await fetchAdminJson("/api/admin/users?all=1");
+      setLoadedAt(Date.now());
       setUsers(data.users || []);
       setTotal(Number(data.total || (data.users || []).length));
     } catch (err) {
@@ -95,9 +97,9 @@ export default function UsersPage({ isSuperAdmin }) {
     firebase: users.filter((u) => u.provider === "firebase").length,
     thisWeek: users.filter((u) => {
       const t = new Date(u.createdAt || 0).getTime();
-      return Number.isFinite(t) && Date.now() - t < 7 * 24 * 3600 * 1000;
+      return Number.isFinite(t) && t <= loadedAt && loadedAt - t < 7 * 24 * 3600 * 1000;
     }).length,
-  }), [users]);
+  }), [users, loadedAt]);
 
   const handleCopyEmails = async () => {
     const emails = filtered.map((u) => u.email).filter(Boolean);

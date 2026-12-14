@@ -1199,6 +1199,7 @@ async function startServer() {
       previewVideoUrl: String(raw?.previewVideoUrl || "").trim(),
       shortDescriptionEn: String(raw?.shortDescriptionEn || raw?.description || "").trim(),
       shortDescriptionZh: String(raw?.shortDescriptionZh || "").trim(),
+      aiPrompt: String(raw?.aiPrompt || "").trim(),
       usageGuideEn: String(raw?.usageGuideEn || "").trim(),
       usageGuideZh: String(raw?.usageGuideZh || "").trim(),
       category: String(raw?.category || "Components").trim(),

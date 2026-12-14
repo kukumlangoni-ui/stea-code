@@ -46,11 +46,8 @@ console.log("Part 1: Public /code Homepage & Dual Catalog");
 {
   const src = readFile("pages/stea-code/SteaCodeHomeV2.jsx");
 
-  test("1. fullCatalog is declared as useState in SteaCodeHomeV2", () => {
-    assert(
-      src.includes("const [fullCatalog, setFullCatalog] = useState"),
-      "fullCatalog useState declaration missing in SteaCodeHomeV2.jsx"
-    );
+  test("1. Catalog records server totals for pagination", () => {
+    assert(src.includes("setCatalogTotal(") && src.includes("setCatalogNextOffset("), "Catalog records server totals for pagination");
   });
 
   test("2. liveCatalog is declared as useState in SteaCodeHomeV2", () => {
@@ -60,12 +57,8 @@ console.log("Part 1: Public /code Homepage & Dual Catalog");
     );
   });
 
-  test("3. Dual catalog loading requests homepage scope and full catalog in parallel", () => {
-    assert(
-      src.includes("getSteaCodeCatalog({ scope: \"homepage\" })") &&
-      src.includes("getSteaCodeCatalog()"),
-      "Dual catalog loading missing"
-    );
+  test("3. Homepage requests scoped filtered pages", () => {
+    assert(src.includes('scope: "homepage"') && src.includes("offset: catalogNextOffset") && src.includes("search: q"), "Homepage requests scoped filtered pages");
   });
 
   test("4. Empty homepage array [] does not trigger fallback dummy products", () => {
@@ -97,41 +90,20 @@ console.log("\nPart 2: Host Awareness & Canonical Code Host Routing");
     );
   });
 
-  test("7. App.jsx renders SteaCodeHomeV2 at / on code host", () => {
-    assert(
-      app.includes("isCodeHost\n                      ? <SteaCodeHomeV2 />") ||
-      app.includes("isCodeHost ? <SteaCodeHomeV2 /> :"),
-      "App.jsx must render SteaCodeHomeV2 at / when isCodeHost is true"
-    );
+  test("7. Root route mounts HomeV2", () => {
+    assert(app.includes('path="/" element={<SteaCodeHomeV2 '), "Root route mounts HomeV2");
   });
 
-  test("8. App.jsx redirects /code to / on code host", () => {
-    assert(
-      app.includes('path="/code"') &&
-      (app.includes('isCodeHost\n                      ? <Navigate to="/" replace />') ||
-       app.includes('isCodeHost\n                      ? <Navigate to={{ pathname: "/", search: location.search }} replace />')),
-      "/code must redirect to / on code host"
-    );
+  test("8. Code redirect preserves search", () => {
+    assert(app.includes('path="/code" element={<Navigate to={{ pathname: "/", search: location.search }} replace'), "Code redirect preserves search");
   });
 
-  test("9. App.jsx redirects /daily to / on code host", () => {
-    assert(
-      app.includes('path="/daily"') &&
-      (app.includes('isCodeHost\n                      ? <Navigate to="/" replace />') ||
-       app.includes('isCodeHost\n                      ? <Navigate to={{ pathname: "/", search: location.search }} replace />')),
-      "/daily must redirect to / on code host"
-    );
+  test("9. Daily redirect preserves search", () => {
+    assert(app.includes('path="/daily" element={<Navigate to={{ pathname: "/", search: location.search }} replace'), "Daily redirect preserves search");
   });
 
-  test("10. Canonical STEA Code Admin route remains /code-admin/*", () => {
-    assert(
-      app.includes("path=\"/code-admin/*\""),
-      "Expected /code-admin/* route in App.jsx"
-    );
-    assert(
-      app.includes("baseRoute: \"/code-admin\""),
-      "Expected baseRoute: '/code-admin' in App.jsx"
-    );
+  test("10. Admin alias mounts the guarded admin shell", () => {
+    assert(app.includes('path="/code-admin/*"') && /<StaffAuthGate>\s*<SteaCodeAdminApp baseRoute="\/code-admin"/.test(app), "Admin alias mounts the guarded admin shell");
   });
 
   test("11. STEA Sites /admin routing remains intact", () => {
@@ -162,15 +134,8 @@ console.log("\nPart 3: Global Accessory Isolation & Helpers");
     );
   });
 
-  test("14. GlobalInstallAppButton and BottomNav are excluded on code host", () => {
-    assert(
-      app.includes("!isCodeHost && <GlobalInstallAppButton />"),
-      "GlobalInstallAppButton should not mount on code host"
-    );
-    assert(
-      app.includes("!isCodeHost && <BottomNav />"),
-      "BottomNav should not mount on code host"
-    );
+  test("14. No Classroom launcher or bottom nav in storefront", () => {
+    assert(!app.includes("<GlobalInstallAppButton") && !app.includes("<BottomNav"), "No Classroom launcher or bottom nav in storefront");
   });
 }
 
@@ -271,8 +236,8 @@ console.log("\nPart 6: Preview-Only Mode Escape & Layout");
       "sc-studio-mode-toolbar missing in CommercePanel"
     );
     assert(
-      panel.includes("LIVE PREVIEW WORKSPACE"),
-      "LIVE PREVIEW WORKSPACE label missing in toolbar"
+      panel.includes("CODE EDITOR"),
+      "CODE EDITOR label missing in toolbar"
     );
   });
 
@@ -366,7 +331,7 @@ console.log("\nPart 9: Real Persistence & Publish Pipeline Architecture");
 
   test("33. Create product awaits Firestore write and verifies document exists", () => {
     assert(
-      server.includes("await ref.set(storedProduct);") &&
+      server.includes("await ref.create(storedProduct);") &&
       server.includes("const savedSnap = await ref.get();") &&
       server.includes("if (!savedSnap.exists)"),
       "Create product must await Firestore write and verify document readback"
@@ -445,34 +410,25 @@ console.log("\nPart 9: Real Persistence & Publish Pipeline Architecture");
   test("43. Catalog endpoint queries Firestore stea_code_products and filters published", () => {
     assert(
       server.includes('collection("stea_code_products")') &&
-      server.includes('filter((product: any) => product.status === "published")'),
+      server.includes('filter((product: any) => product.status === "published" && !product.deleted_at)'),
       "Catalog must query Firestore stea_code_products"
     );
   });
 
-  test("44. Homepage scope catalog requires status=published and homepageVisible=true", () => {
-    assert(
-      server.includes("homepageOnly ? Boolean(product?.homepageVisible) : true"),
-      "Homepage scope must enforce homepageVisible"
-    );
+  test("44. Homepage requires explicit visibility and publication", () => {
+    assert(server.includes('product.status === "published" && !product.deleted_at') && server.includes("products.filter((p: any) => Boolean(p?.homepageVisible))"), "Homepage requires explicit visibility and publication");
   });
 
   test("45. Public preview endpoint resolves document by ID or slug consistently", () => {
     assert(
-      server.includes("const product = await getResolvedSteaCodeProduct(productId, false);") &&
+      server.includes("const product = await getResolvedSteaCodeProduct(productId);") &&
       (server.includes("getResolvedSteaCodePreview(product.id") || server.includes("product.id || productId")),
       "Public preview must resolve canonical product ID"
     );
   });
 
-  test("46. Server logs mutations concisely for create, preview, source, and publish", () => {
-    assert(
-      server.includes("[stea-code admin create]") &&
-      server.includes("[stea-code preview save]") &&
-      server.includes("[stea-code source save]") &&
-      server.includes("[stea-code publish]"),
-      "Structured server logs missing for admin mutations"
-    );
+  test("46. Worker records product mutations in audit log", () => {
+    assert(["product_create", "product_update", "product_delete"].every(action => readFileSync(join(rootDir, "workers/stea-api/src/routes/admin.ts"), "utf8").includes('"' + action + '"')), "Worker records product mutations in audit log");
   });
 }
 

@@ -697,7 +697,7 @@ export function ProductStudioV3({
       console.warn("[PSV3] Preview source load failed:", err);
       setPreviewSourceLoaded(true);
     }
-  }, [editing, product?.id, previewSourceLoaded]);
+  }, [editing, product, previewSourceLoaded]);
 
   const loadSourceFiles = useCallback(async () => {
     if (!editing) return;
@@ -709,7 +709,7 @@ export function ProductStudioV3({
     } catch (err) {
       console.warn("[PSV3] Source files load failed:", err);
     }
-  }, [editing, product?.id]);
+  }, [editing, product]);
 
   const [importStatus, setImportStatus] = useState(() => {
     const src = product?.deliverablesSource || product?.sourceCode;
@@ -1619,7 +1619,7 @@ export function ProductStudioV3({
       setDeleting(false);
       setSaving(false);
     }
-  }, [editing, product?.id, deleting, navigate]);
+  }, [editing, product, deleting, navigate]);
 
   // Publish readiness
   const canPublish = useMemo(() => {
@@ -2523,7 +2523,7 @@ export function ProductStudioV3({
                   <div className="psv3-preview-action-btn">
                     <Copy size={16} />
                     <span>
-                      {Boolean(
+                      {(
                         (form.deliverablesSource && (form.deliverablesSource.html || form.deliverablesSource.css || form.deliverablesSource.javascript || form.deliverablesSource.jsx)) ||
                         (form.sourceCode && typeof form.sourceCode === "object" && (form.sourceCode.html || form.sourceCode.css || form.sourceCode.javascript || form.sourceCode.jsx)) ||
                         (form.preview && form.preview.runtime === "html-css-js" && (form.preview.html || form.preview.css || form.preview.javascript))

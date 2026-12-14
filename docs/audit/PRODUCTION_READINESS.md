@@ -9,3 +9,9 @@
 ## Rollback
 
 Stop rollout on unexpected writes, auth failures, private content exposure or missing catalog rows. Freeze affected writes. Restore known-safe immutable artifacts, retain additive columns and preserve new data. Keep unverified login and checkout blocked even during rollback. Never restore the insecure authentication path. If no safe previous Worker exists, isolate affected endpoints and roll forward a targeted fix. Invalidate affected caches, verify guest and owner checks and reconcile writes before reopening.
+
+## OTP 016 change assessment
+
+Routine isolated frontend releases may proceed after verification. Keep OTP rollout separate. Existing 011 tables gain a default-zero non-null integer attempts column and latest-code index. ALTER is single-use. D1 emulation preserved the complete synthetic existing user row, rejected a second ALTER, verified challenge login to the same ID and rejected expired sessions. Local tests use selected migrations and do not simulate production volume or actual mail delivery.
+
+Before approval, inspect table columns, index, migration ledger, active session volume and recent backup timestamp. Export a protected snapshot and rehearse restoration on an isolated copy, compare row counts and integrity, record a D1 recovery bookmark. Budget index build time and notify users of one-time reauthentication. Verified-session hashes invalidate legacy logins. Ship frontend expiry handling first, then apply 016 once, confirm schema, deploy compatible Worker and test isolated verified sign-in. Never deploy Worker first. A failed release should keep the additive column, suspend login if necessary and restore only a compatible secure version. Database restoration requires explicit approval and reconciliation of intervening writes. Full backup rehearsal, real mailbox and provider verification are outstanding.

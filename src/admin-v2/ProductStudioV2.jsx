@@ -245,7 +245,7 @@ export function ProductStudioV2({
       console.warn("[PSV2] Preview source load failed:", err);
       setPreviewSourceLoaded(true);
     }
-  }, [editing, product?.id, previewSourceLoaded]);
+  }, [editing, product, previewSourceLoaded]);
 
   const loadSourceFiles = useCallback(async () => {
     if (!editing) return;
@@ -257,7 +257,7 @@ export function ProductStudioV2({
     } catch (err) {
       console.warn("[PSV2] Source files load failed:", err);
     }
-  }, [editing, product?.id]);
+  }, [editing, product]);
 
   useEffect(() => {
     if (tab === "preview") loadPreviewSource();
