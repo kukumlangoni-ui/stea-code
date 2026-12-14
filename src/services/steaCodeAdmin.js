@@ -412,12 +412,12 @@ async function adminAuthHeaderOnly() {
  * @param {function(number):void} [options.onProgress] - Progress callback (0-100, or -1 for indeterminate)
  * @returns {Promise<any>}
  */
-function uploadWithProgress(url, formData, options = {}) {
+async function uploadWithProgress(url, formData, options = {}) {
   const { timeoutMs = 60000, onProgress } = options;
 
-  return new Promise(async (resolve, reject) => {
+  const authHeaders = await adminAuthHeaderOnly();
+  return new Promise((resolve, reject) => {
     try {
-      const authHeaders = await adminAuthHeaderOnly();
       const xhr = new XMLHttpRequest();
 
       xhr.open("POST", API_BASE + url);

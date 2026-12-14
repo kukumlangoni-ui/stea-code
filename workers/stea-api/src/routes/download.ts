@@ -1,7 +1,7 @@
 /**
  * Download route — returns a 302 redirect to a signed R2 URL.
  * Requires a signed-in email (first-party `stea_session` cookie or Cloudflare
- * Access) and, for paid products, a matching row in `purchases`.
+ * Access). Published packages are free.
  */
 
 import { getDoc } from "../firestore";
@@ -26,7 +26,7 @@ function json(req: Request, body: unknown, status: number): Response {
 export async function handleDownload(req: Request, env: WorkerEnv, productId: string): Promise<Response> {
   try {
     const productDoc = await getDoc(env, PRODUCTS_COLLECTION, productId);
-    if (!productDoc) {
+    if (!productDoc || productDoc.data.status !== "published" || productDoc.data.deleted_at) {
       return json(req, { error: "Product not found", code: "PRODUCT_NOT_FOUND" }, 404);
     }
 

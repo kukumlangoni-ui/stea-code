@@ -41,7 +41,7 @@ const CATALOG_STRIP_FIELDS = [
 ];
 
 function safeProduct(raw: any): any {
-  const p = { ...raw };
+  const p = { ...raw, pricingType: "free", price: 0 };
   for (const f of CATALOG_STRIP_FIELDS) {
     delete p[f];
   }
@@ -74,9 +74,7 @@ function safeProduct(raw: any): any {
  * The rule mirrors the copy endpoints exactly:
  *   - code embedded on the product document (sourceCode / *Files)
  *   - a dedicated `sources` bundle row
- *   - free products: their live preview, which handleFreeContent synthesises
- *     into an index.html. Paid products get no preview fallback
- *     (handleContent reads files only), so they don't count one either.
+ *   - preview fallback for all published products, including legacy priced rows.
  */
 function hasText(value: any): boolean {
   if (typeof value === "string") return value.trim().length > 0;
@@ -92,13 +90,9 @@ async function resolveHasSource(env: Env, productId: string, raw: any): Promise<
   const sourceDoc = await getDoc(env, SOURCES_COLLECTION, productId, {});
   if (hasText(sourceDoc?.data?.files)) return true;
 
-  if (raw.pricingType === "free") {
-    const previewDoc = await getDoc(env, PREVIEWS_COLLECTION, productId, {});
-    const preview = previewDoc?.data || raw.preview || {};
-    return hasText(preview.fullDocument) || hasText(preview.html);
-  }
-
-  return false;
+  const previewDoc = await getDoc(env, PREVIEWS_COLLECTION, productId, {});
+  const preview = previewDoc?.data || raw.preview || {};
+  return hasText(preview.fullDocument) || hasText(preview.html);
 }
 
 /**
@@ -127,7 +121,7 @@ const HAS_SOURCE_SQL = `CASE
      WHERE s.productId = products.id
        AND length(CAST(s.files AS BLOB)) > 4
   ) THEN 1
-  WHEN pricingType = 'free' AND EXISTS (
+  WHEN EXISTS (
     SELECT 1 FROM previews pv
      WHERE pv.productId = products.id
        AND (
@@ -378,8 +372,8 @@ async function listHomepageCards(
       titleZh: row.titleZh,
       shortDescriptionEn: row.shortDescriptionEn,
       shortDescriptionZh: row.shortDescriptionZh,
-      price: Number(row.price) || 0,
-      pricingType: row.pricingType,
+      price: 0,
+      pricingType: "free",
       category: row.category,
       subcategory: row.subcategory,
       tab: row.tab,
@@ -390,7 +384,7 @@ async function listHomepageCards(
       posterImageUrl: row.posterImageUrl,
       previewVideoUrl: row.previewVideoUrl,
       previewMode: row.previewMode,
-      preview: parseJsonColumn(row.preview, null),
+      preview: safeProduct({ preview: parseJsonColumn(row.preview, null) }).preview,
       gallery: parseJsonColumn(row.gallery, []),
       productType: row.productType,
       websiteUrl: row.websiteUrl,
@@ -503,7 +497,7 @@ export async function handleCatalog(req: Request, env: Env, ctx?: ExecutionConte
     //     edge cache immediately.
     // v9: added public views/likes counters to the card payload.
     const homepageCacheKey = new Request(
-      `https://stea-code.internal/catalog/homepage-v9-${catalogVersion}-${limit}-${offset}-` +
+      `https://stea-code.internal/catalog/homepage-v10-${catalogVersion}-${limit}-${offset}-` +
         `${encodeURIComponent(tab)}-${encodeURIComponent(category)}-${encodeURIComponent(subcategory)}-` +
         `${encodeURIComponent(search)}`,
       { method: "GET" }
@@ -628,7 +622,7 @@ export async function handleProduct(req: Request, env: Env, productId: string): 
       const all = await listDocs(env, PRODUCTS_COLLECTION, {});
       doc = all.find((d) => d.data.slug === productId && !d.data.deleted_at) || null;
     }
-    if (!doc || doc.data?.deleted_at) {
+    if (!doc || doc.data.status !== "published" || doc.data.deleted_at) {
       return new Response(JSON.stringify({ error: "Product not found" }), {
         status: 404,
         headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) },

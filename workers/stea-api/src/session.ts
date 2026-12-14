@@ -1,18 +1,9 @@
 /**
  * First-party email sessions.
  *
- * The store no longer depends on Cloudflare Access for its own users: a visitor
- * types an email, we upsert them into `users`, mint a random session token and
- * return it as an HttpOnly cookie. Only the SHA-256 hash of the token is stored
- * in D1, so a database leak cannot be replayed as a live session.
- *
- * SECURITY NOTE: issuing a session on an unverified address means the session
- * proves "this browser typed this email", not "this person owns this mailbox".
- * Paid-download checks therefore also require a `purchases` row, but a visitor
- * who knows a buyer's address could still impersonate them. Verify the email
- * (magic link / OTP) before granting paid downloads if that matters.
+ * Only mint after email verification. Domain-separate the stored hash so
+ * sessions from the legacy unverified flow require a fresh sign-in.
  */
-
 /** Minimal env surface — keeps this module usable from any handler. */
 type SessionEnv = { DB: D1Database };
 
@@ -118,7 +109,7 @@ export async function createSessionForEmail(
   if (!user) throw new Error("Could not create user row");
 
   const token = randomToken();
-  const sessionId = await sha256Hex(token);
+  const sessionId = await sha256Hex("verified-v1:" + token);
 
   await env.DB.prepare(
     "INSERT INTO sessions (id, user_id, email, created_at, expires_at) VALUES (?, ?, ?, ?, ?)"
@@ -138,7 +129,7 @@ export async function renewSessionToken(req: Request, env: SessionEnv): Promise<
   const token = sessionTokenFromRequest(req);
   if (!token) return null;
 
-  const sessionId = await sha256Hex(token);
+  const sessionId = await sha256Hex("verified-v1:" + token);
   const row = await env.DB.prepare("SELECT expires_at FROM sessions WHERE id = ?")
     .bind(sessionId)
     .first<{ expires_at: string }>();
@@ -163,7 +154,7 @@ export async function getSessionUser(req: Request, env: SessionEnv): Promise<Ses
   const token = sessionTokenFromRequest(req);
   if (!token) return null;
 
-  const sessionId = await sha256Hex(token);
+  const sessionId = await sha256Hex("verified-v1:" + token);
   const row = await env.DB.prepare(
     "SELECT user_id, email, expires_at FROM sessions WHERE id = ?"
   )
@@ -171,7 +162,7 @@ export async function getSessionUser(req: Request, env: SessionEnv): Promise<Ses
     .first<{ user_id: string; email: string; expires_at: string }>();
 
   if (!row) return null;
-  if (Date.parse(row.expires_at) <= Date.now()) return null;
+  if (!(Date.parse(row.expires_at) > Date.now())) return null;
 
   return { id: row.user_id, email: row.email, source: "session" };
 }

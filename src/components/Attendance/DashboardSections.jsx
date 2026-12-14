@@ -1,3 +1,4 @@
+import { QRCodeSVG } from "qrcode.react";
 import React from "react";
 import { 
   Plus, Play, Users, BookOpen, School, Copy, QrCode as QrCodeAlt, 

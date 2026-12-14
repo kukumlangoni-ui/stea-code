@@ -117,41 +117,10 @@ export async function verifyFirebaseToken(env: Env, token: string): Promise<Deco
 
   return {
     uid: payload.sub,
-    email: payload.email,
+    email: payload.email_verified === true ? payload.email : undefined,
     ...payload,
   };
 }
-
-/**
- * Cloudflare Access authentication.
- *
- * When a request passes through a Cloudflare Access application, Cloudflare
- * injects `Cf-Access-Authenticated-User-Email` after the user has logged in.
- * We only need that header — no token verification, no Firebase, no cookies.
- *
- * Returns the normalized (trimmed, lower-cased) email, or null when the
- * request is not authenticated.
- *
- * Note: direct requests that bypass Access never receive this header from
- * Cloudflare (Cloudflare strips client-supplied copies), so the header can be
- * trusted only when every route is fronted by the Access application.
- */
-export function getAuthenticatedUser(request: Request): string | null {
-  const raw = request.headers.get("Cf-Access-Authenticated-User-Email");
-  if (!raw) return null;
-  const email = raw.trim().toLowerCase();
-  return email || null;
-}
-
-// ---------------------------------------------------------------------------
-// CF_Authorization cookie verification
-//
-// The email header above is injected ONLY on requests that pass through an
-// Access application. Our public storefront paths must stay open, so they are
-// not behind Access — yet after login their API calls still need identity.
-// The CF_Authorization cookie is set host-wide by Access, so we verify its
-// signature against the team's published certs and read `email` from it.
-// ---------------------------------------------------------------------------
 
 const ACCESS_TEAM_DOMAIN = "https://ancient-feather-03ae.cloudflareaccess.com";
 const ACCESS_CERTS_URL = `${ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs`;
@@ -184,8 +153,8 @@ export async function verifyAccessToken(token: string): Promise<string | null> {
     const { header, payload, signature, signingInput } = parseJwt(token);
 
     const now = Math.floor(Date.now() / 1000);
-    if (payload.exp && payload.exp < now) return null;
-    if (payload.iss && payload.iss !== ACCESS_TEAM_DOMAIN) return null;
+    if (header.alg !== "RS256" || !Number.isFinite(payload.exp) || payload.exp <= now) return null;
+    if (payload.iss !== ACCESS_TEAM_DOMAIN) return null;
 
     const keys = await getAccessJwks();
     const jwk = keys[header.kid as string];
@@ -228,15 +197,9 @@ function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
-/**
- * Resolve the caller's email from Access: the injected header when the route
- * is Access-protected, otherwise the verified CF_Authorization cookie.
- */
+/** Public Worker routes require a signed assertion even when an email header exists. */
 export async function resolveAccessEmail(request: Request): Promise<string | null> {
-  const header = getAuthenticatedUser(request);
-  if (header) return header;
-
-  const token = readCookie(request, "CF_Authorization");
+  const token = request.headers.get("Cf-Access-Jwt-Assertion") || readCookie(request, "CF_Authorization");
   if (!token) return null;
   return verifyAccessToken(token);
 }

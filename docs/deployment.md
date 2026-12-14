@@ -17,12 +17,7 @@ This document outlines the exact deployment steps to deploy STEA to production.
    - `VITE_ADSENSE_PUBLISHER_ID`: Your AdSense publisher ID (optional).
 
 ## 3. Firebase Deployment Configuration
-The `firestore.rules` and `firebase.json` files are pre-configured.
-
-Execute the following steps:
-1. `firebase login`
-2. `firebase use [YOUR_PROJECT_ID]`
-3. `firebase deploy --only firestore:rules`
+**Stop before any rules deployment.** The local `firestore.rules` contains only analytics rules. Retrieve the complete production ruleset and review a merged version in an emulator first.
 
 ## 4. Frontend & Backend Deployment
 If deploying as a monolith (Vite + Express):

@@ -158,7 +158,12 @@ export default function LibraryReader({ user, authLoading }) {
     return () => { cancelled = true; };
   }, [product?.id, slug, authLoading, effectiveUser?.uid, isPremium, isReaderProduct, navigate]);
 
-  const srcDoc = contentSource === "api" && bookContentHtml ? bookContentHtml : libraryReaderHtml;
+  const bundled = !(contentSource === "api" && bookContentHtml);
+  const progressKey = "stea_library_" + slug + "_progress";
+  const srcDoc = (bundled ? libraryReaderHtml : bookContentHtml) + `
+    <script>window.addEventListener("load", function () {
+      for (const delay of [0, 250, 800]) setTimeout(() => window.dispatchEvent(new Event("resize")), delay);
+    });</script>`;
 
   // Canonical reader URL for the pass. Built from the resolved product slug so
   // a stray query string or hash in the address bar never ends up printed.
@@ -168,25 +173,16 @@ export default function LibraryReader({ user, authLoading }) {
   const sendInit = () => {
     const win = iframeRef.current?.contentWindow;
     if (!win) return;
+    let progress;
+    if (bundled) {
+      try { progress = JSON.parse(localStorage.getItem(progressKey)); } catch (_) {}
+    }
     try {
       win.postMessage(
-        { type: "stea-reader-init", slug, title: product?.titleEn || "STEACODE eBook" },
+        { type: "stea-reader-init", slug, progress, title: product?.titleEn || "STEACODE eBook" },
         "*"
       );
     } catch (_) {}
-
-    // Authored book HTML fits itself on DOMContentLoaded, which can run before
-    // the iframe has its final size (it starts at the 150px default). Re-run
-    // its fit hook once layout settles so the canvas scales to the real frame
-    // instead of staying tiny.
-    const refit = () => {
-      try {
-        win.dispatchEvent(new Event("resize"));
-      } catch (_) {}
-    };
-    requestAnimationFrame(refit);
-    setTimeout(refit, 250);
-    setTimeout(refit, 800);
   };
 
   useEffect(() => {
@@ -197,7 +193,14 @@ export default function LibraryReader({ user, authLoading }) {
 
   useEffect(() => {
     const handler = (e) => {
-      if (!e?.data) return;
+      if (!iframeRef.current || e.source !== iframeRef.current.contentWindow || !e.data) return;
+      if (bundled && e.data.type === "stea-reader-progress") {
+        const { current, done } = e.data;
+        const valid = (n) => Number.isInteger(n) && n >= 0 && n < 15;
+        if (valid(current) && Array.isArray(done) && done.length <= 15 && done.every(valid)) {
+          try { localStorage.setItem(progressKey, JSON.stringify({ current, done })); } catch (_) {}
+        }
+      }
       if (e.data.type === "stea-reader-back") {
         if (window.history.length > 1) navigate(-1);
         else navigate("/");
@@ -207,7 +210,7 @@ export default function LibraryReader({ user, authLoading }) {
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [navigate]);
+  }, [navigate, bundled, progressKey]);
 
   // Direct download when a pre-built PDF/ZIP exists, otherwise print the pass.
   const handleDownload = () => {
@@ -348,7 +351,7 @@ export default function LibraryReader({ user, authLoading }) {
           onLoad={sendInit}
           className="sc-reader-frame"
           style={{ width: "100%", height: "100%", border: "none", background: "#ffffff", display: "block" }}
-          sandbox="allow-scripts allow-same-origin allow-forms"
+          sandbox="allow-scripts"
         />
       </div>
 

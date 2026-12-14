@@ -193,45 +193,12 @@ function buildPreviewFromPublicFiles(publicFiles) {
  * wrapper (translate + scale) can center the demo correctly.
  */
 function resolvePreviewWithFallback(apiPreview, productId) {
-  // Priority:
-  //   1. API preview with non-empty fullDocument (admin-authored, best)
-  //   2. Seed demo with non-empty fullDocument (self-contained HTML,
-  //      renders CSS/layout even in static sandbox="" iframes)
-  //   3. API preview with jsx/css/html/javascript (needs Babel/scripts)
-  //   4. Seed demo with any renderable content
-  //   5. Seed product's publicFiles assembled into html-css-js
-  //
-  // Why #2 before #3: cards beyond the 6-iframe cap render in a static
-  // iframe with sandbox="" (no scripts). React previews (jsx+css with
-  // empty fullDocument) produce a blank #root in static mode because
-  // Babel never runs. Seed demos with fullDocument include inline CSS
-  // that shows visible content even without JS. Preferring them keeps
-  // ALL cards visually populated, not just the top 6.
-  const apiHasFullDoc =
-    typeof apiPreview?.fullDocument === "string" &&
-    apiPreview.fullDocument.trim().length > 0;
-
-  let preview = null;
-
-  if (apiHasFullDoc) {
-    preview = apiPreview;
-  } else {
+  let preview = apiPreview;
+  if (!hasRenderableContent(preview)) {
     const seed = getSteaCodeServerProduct(String(productId || "").trim());
-    const seedDemo = seed?.demoPreview;
-    const seedHasFullDoc =
-      typeof seedDemo?.fullDocument === "string" &&
-      seedDemo.fullDocument.trim().length > 0;
-
-    if (seedHasFullDoc) {
-      preview = { ...seedDemo };
-    } else if (hasRenderableContent(apiPreview)) {
-      preview = apiPreview;
-    } else if (hasRenderableContent(seedDemo)) {
-      preview = { ...seedDemo };
-    } else {
-      const fromFiles = buildPreviewFromPublicFiles(seed?.publicFiles);
-      if (fromFiles) preview = fromFiles;
-    }
+    preview = hasRenderableContent(seed?.demoPreview)
+      ? { ...seed.demoPreview }
+      : buildPreviewFromPublicFiles(seed?.publicFiles);
   }
 
   if (!preview) return null;
@@ -869,7 +836,7 @@ centering: ${fillMode === "scale" ? "flex (center center)" : "tx/ty (top left)"}
             key={reloadKey}
             title={cleanTitle}
             src={externalPreviewUrl}
-            sandbox="allow-scripts allow-same-origin allow-forms"
+            sandbox="allow-scripts"
             allow="webgl; xr-spatial-tracking"
             className="sc-live-preview-iframe"
             style={{ pointerEvents: interactive ? "auto" : "none" }}
@@ -881,7 +848,7 @@ centering: ${fillMode === "scale" ? "flex (center center)" : "tx/ty (top left)"}
               key={`${productId}-${reloadKey}`}
               title={cleanTitle}
               srcDoc={srcDoc}
-              sandbox="allow-scripts allow-same-origin allow-forms"
+              sandbox="allow-scripts"
               allow="webgl; xr-spatial-tracking"
               className="sc-live-preview-iframe"
               style={{ pointerEvents: interactive ? "auto" : "none" }}
@@ -936,7 +903,7 @@ centering: ${fillMode === "scale" ? "flex (center center)" : "tx/ty (top left)"}
               <iframe
                 title={`${cleanTitle} (fullscreen)`}
                 src={externalPreviewUrl}
-                sandbox="allow-scripts allow-same-origin allow-forms"
+                sandbox="allow-scripts"
                 allow="webgl; xr-spatial-tracking"
                 className="sc-live-preview-iframe"
               />
@@ -944,7 +911,7 @@ centering: ${fillMode === "scale" ? "flex (center center)" : "tx/ty (top left)"}
               <iframe
                 title={`${cleanTitle} (fullscreen)`}
                 srcDoc={srcDoc}
-                sandbox="allow-scripts allow-same-origin allow-forms"
+                sandbox="allow-scripts"
                 allow="webgl; xr-spatial-tracking"
                 className="sc-live-preview-iframe"
               />

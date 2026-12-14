@@ -149,53 +149,14 @@ export async function handlePurchases(req: Request, env: WorkerEnv): Promise<Res
   }
 }
 
-/**
- * GET /api/stea-code/products/:id/access
- * Auth: Firebase ID token (Bearer)
- *
- * Returns { access: true } if the user owns this product (per-product OR
- * pro-lifetime). Otherwise 403.
- */
+/** Access reflects publication. Historical purchases remain separate. */
 export async function handleProductAccess(req: Request, env: WorkerEnv, productId: string): Promise<Response> {
-  try {
-    const user = await resolveRequestUser(req, env);
-    if (!user?.email) {
-      return new Response(
-        JSON.stringify({ error: "Authentication required", code: "AUTH_REQUIRED" }),
-        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) } }
-      );
-    }
-    const email = user.email;
-
-    // The product might be fetched by id or slug — normalize to the real id first.
-    let realId = productId;
-    if (productId && productId !== "pro-lifetime") {
-      const product = await env.DB.prepare(
-        "SELECT id FROM products WHERE id = ? OR slug = ?"
-      ).bind(productId, productId).first();
-      realId = String((product as any)?.id || productId);
-    }
-
-    const row = await env.DB.prepare(
-      "SELECT 1 FROM purchases WHERE lower(email) = ? AND (productId = ? OR productId = 'pro-lifetime') AND lower(status) = 'paid' LIMIT 1"
-    ).bind(email, realId).first();
-
-    if (!row) {
-      return new Response(
-        JSON.stringify({ error: "Premium access required", code: "ACCESS_DENIED", access: false }),
-        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) } }
-      );
-    }
-
-    return new Response(
-      JSON.stringify({ access: true }),
-      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) } }
-    );
-  } catch (e: any) {
-    console.error("[product-access] error:", e?.message || e);
-    return new Response(
-      JSON.stringify({ error: e?.message || "Failed to check access", code: "ACCESS_CHECK_FAILED" }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) } }
-    );
-  }
+  const row = await env.DB.prepare(
+    "SELECT status, deleted_at FROM products WHERE id = ? OR slug = ? ORDER BY (id = ?) DESC LIMIT 1"
+  ).bind(productId, productId, productId).first<{ status: string; deleted_at: string | null }>();
+  const access = row?.status === "published" && row.deleted_at == null;
+  return Response.json({ access }, {
+    status: access ? 200 : 404,
+    headers: { "Cache-Control": "no-store", ...corsHeaders(req.headers.get("origin")) },
+  });
 }

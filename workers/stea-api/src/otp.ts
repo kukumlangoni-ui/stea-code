@@ -7,13 +7,6 @@
  *    discarded. Never persisted, never logged.
  *  - TTL is 10 minutes. On verify we mark the row as consumed_at so the
  *    same code cannot be replayed.
- *  - Resend email is best‑effort. When RESEND_API_KEY is missing (local
- *    dev, pre‑setup production), sendVerificationCode logs the plaintext
- *    code to worker console and returns { ok: true, emailSent: false,
- *    code: "424242" } — useful for staging. NEVER expose the plaintext
- *    code to the browser in production; the "not sent" branch only
- *    surfaces it when the API key is absent (a local‑dev / admin test
- *    scenario).
  */
 
 import type { WorkerEnv } from "./index";
@@ -22,11 +15,11 @@ export const CODE_LENGTH = 6;
 export const CODE_TTL_MIN = 10;
 
 export function randomCode(): string {
-  // Math.random() is fine for 10-minute OTPs; 10^6 space is big enough
-  // vs. brute‑force window and the short TTL. If we ever add rate
-  // limiting, switch to crypto.getRandomValues.
   let out = "";
-  for (let i = 0; i < CODE_LENGTH; i++) out += Math.floor(Math.random() * 10);
+  while (out.length < CODE_LENGTH) {
+    const byte = crypto.getRandomValues(new Uint8Array(1))[0];
+    if (byte < 250) out += byte % 10;
+  }
   return out;
 }
 
@@ -47,20 +40,15 @@ export interface SendCodeResult {
   ok: boolean;
   emailSent: boolean;
   expiresAt?: string;
-  warning?: string;
-  /** ONLY surfaced when ALLOW_DEBUG_OTP=true (local‑dev fallback). */
-  debugCode?: string;
   error?: string;
-  /** Upstream provider message (Resend body) so the UI can show WHY it failed. */
-  detail?: string;
   /** HTTP status returned by the provider (403 = sender/domain not allowed). */
   status?: number;
-  code?: "EMAIL_NOT_CONFIGURED" | "EMAIL_REJECTED" | "DB_ERROR";
+  code?: "EMAIL_NOT_CONFIGURED" | "EMAIL_REJECTED" | "DB_ERROR" | "RATE_LIMITED";
 }
 
 /**
  * Generate a fresh code for `email`, save the hash, attempt to email it.
- * Rate‑limit per email: drop any previous unconsumed row before inserting.
+ * Limit sends per mailbox. Only the latest challenge can be verified.
  */
 export async function sendVerificationCode(email: string, env: WorkerEnv): Promise<SendCodeResult> {
   const safeEmail = email.trim().toLowerCase();
@@ -68,6 +56,9 @@ export async function sendVerificationCode(email: string, env: WorkerEnv): Promi
     return { ok: false, emailSent: false, error: "Invalid email address" };
   }
 
+  if (!env.RESEND_API_KEY) {
+    return { ok: false, emailSent: false, error: "Email delivery unavailable.", code: "EMAIL_NOT_CONFIGURED" };
+  }
   const code = randomCode();
   const codeHash = await sha256Hex(code);
   const createdAt = isoNow();
@@ -75,21 +66,20 @@ export async function sendVerificationCode(email: string, env: WorkerEnv): Promi
   const id = crypto.randomUUID();
 
   try {
-    // Invalidate any existing code for this email so the latest one wins.
-    await env.DB.prepare(
-      `UPDATE verification_codes SET consumed_at = ? WHERE email = ? AND consumed_at IS NULL`
-    ).bind(createdAt, safeEmail).run();
-
-    await env.DB.prepare(
+    const result = await env.DB.prepare(
       `INSERT INTO verification_codes (id, email, code_hash, created_at, expires_at, created_by)
-       VALUES (?, ?, ?, ?, ?, 'soft-gate')`
-    ).bind(id, safeEmail, codeHash, createdAt, expiresAt).run();
-  } catch (dbErr: any) {
+       SELECT ?, ?, ?, ?, ?, 'soft-gate'
+       WHERE (SELECT count(*) FROM verification_codes WHERE email = ? AND expires_at > ?) < 5
+       AND NOT EXISTS (SELECT 1 FROM verification_codes WHERE email = ? AND created_at > ?)`
+    ).bind(id, safeEmail, codeHash, createdAt, expiresAt, safeEmail, createdAt, safeEmail, isoMinutesFromNow(-0.5)).run();
+    if (!result.meta.changes) {
+      return { ok: false, emailSent: false, code: "RATE_LIMITED", error: "Wait before requesting another code." };
+    }
+  } catch {
     return {
       ok: false,
       emailSent: false,
       error: "Could not store the verification code.",
-      detail: dbErr?.message || "DB insert failed",
       code: "DB_ERROR",
     };
   }
@@ -99,27 +89,6 @@ export async function sendVerificationCode(email: string, env: WorkerEnv): Promi
   // steacode.com is verified in Resend — default to the domain sender.
   // RESEND_FROM (secret) overrides if we ever need a different sender.
   const from = env.RESEND_FROM || "SteaCode <login@steacode.com>";
-
-  if (!apiKey) {
-    const allowDebug = (env.ALLOW_DEBUG_OTP as string | undefined) === "true";
-    console.warn(`[OTP] RESEND_API_KEY not bound — code for ${safeEmail}: ${code}`);
-    if (!allowDebug) {
-      return {
-        ok: false,
-        emailSent: false,
-        error: "Email provider is not configured on the server.",
-        detail: "RESEND_API_KEY is not bound to the Worker (wrangler secret put RESEND_API_KEY).",
-        code: "EMAIL_NOT_CONFIGURED",
-      };
-    }
-    return {
-      ok: true,
-      emailSent: false,
-      expiresAt,
-      warning: "Email provider not configured. Code was logged to the worker console.",
-      debugCode: code,
-    };
-  }
 
   try {
     const resp = await fetch("https://api.resend.com/emails", {
@@ -143,16 +112,7 @@ export async function sendVerificationCode(email: string, env: WorkerEnv): Promi
         text: `Your SteaCode verification code: ${code}\nExpires in ${CODE_TTL_MIN} minutes.`,
       }),
     });
-    const body = await resp.text();
     if (!resp.ok) {
-      console.warn("[OTP] Resend rejected send:", resp.status, body);
-      let providerMessage = body;
-      try {
-        const parsed = JSON.parse(body);
-        providerMessage = parsed?.message || parsed?.error || body;
-      } catch {
-        /* keep raw body */
-      }
       const isRestrictedSender = resp.status === 403 && from.endsWith("@resend.dev");
       return {
         ok: false,
@@ -161,18 +121,15 @@ export async function sendVerificationCode(email: string, env: WorkerEnv): Promi
         error: isRestrictedSender
           ? "Email provider refused: onboarding@resend.dev can only send to the Resend account owner. Verify steacode.com in Resend and set RESEND_FROM."
           : `Email provider rejected the send (HTTP ${resp.status}).`,
-        detail: String(providerMessage).slice(0, 400),
         code: "EMAIL_REJECTED",
       };
     }
     return { ok: true, emailSent: true, expiresAt };
   } catch (err: any) {
-    console.warn("[OTP] Resend send threw:", err);
     return {
       ok: false,
       emailSent: false,
       error: "Could not reach the email provider.",
-      detail: err?.message || String(err),
       code: "EMAIL_REJECTED",
     };
   }
@@ -194,19 +151,16 @@ export async function verifyCode(email: string, plaintextCode: string, env: Work
   const codeHash = await sha256Hex(code);
   const now = isoNow();
 
+  // Claim one attempt atomically. Only one concurrent correct submission wins.
   const row = await env.DB.prepare(
-    `SELECT id, expires_at, consumed_at FROM verification_codes
-      WHERE email = ? AND code_hash = ?
-      ORDER BY created_at DESC LIMIT 1`
-  ).bind(safeEmail, codeHash).first<{ id: string; expires_at: string; consumed_at: string | null }>();
-
-  if (!row) return { ok: false, reason: "INVALID" };
-  if (row.consumed_at) return { ok: false, reason: "CONSUMED" };
-  if (new Date(row.expires_at).getTime() <= Date.now()) return { ok: false, reason: "EXPIRED", expiresAt: row.expires_at };
-
-  await env.DB.prepare(
-    `UPDATE verification_codes SET consumed_at = ? WHERE id = ?`
-  ).bind(now, row.id).run();
+    `UPDATE verification_codes
+     SET attempts = attempts + 1, consumed_at = CASE WHEN code_hash = ? THEN ? ELSE NULL END
+     WHERE id = (SELECT id FROM verification_codes WHERE email = ? AND created_by = 'soft-gate'
+                 ORDER BY created_at DESC LIMIT 1)
+       AND consumed_at IS NULL AND expires_at > ? AND attempts < 5
+     RETURNING consumed_at, expires_at`
+  ).bind(codeHash, now, safeEmail, now).first<{ consumed_at: string | null; expires_at: string }>();
+  if (!row?.consumed_at) return { ok: false, reason: "INVALID" };
 
   return { ok: true, expiresAt: row.expires_at };
 }

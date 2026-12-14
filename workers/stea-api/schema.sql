@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS products (
   price                 REAL,
   pricingType           TEXT,
   category              TEXT,
+  tab                   TEXT DEFAULT 'components',
   productType           TEXT DEFAULT 'component',  -- 'component' | 'ebook' | 'course'
   salesPageHtml         TEXT,       -- eBook only: PUBLIC 3D cover / sales page
   bookContentHtml       TEXT,       -- eBook only: PAID full book chapters (never public)

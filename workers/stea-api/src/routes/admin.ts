@@ -14,7 +14,7 @@
  * - POST   /admin/stea-code/products/:productId/preview/upload
  */
 
-import { Env, getDoc, listDocs, setDoc } from "../firestore";
+import { Env, getDoc, listDocs, setDoc, createDoc, bumpCatalogVersion } from "../firestore";
 import { corsHeaders } from "../cors";
 import { extractBearerToken, verifyFirebaseToken } from "../auth";
 import { putObject } from "../r2";
@@ -196,7 +196,7 @@ async function requireAdmin(req: Request, env: Env): Promise<{ uid: string; emai
     }
     const email = String(decoded.email || "").toLowerCase();
     if (!email || !ADMIN_EMAILS.has(email)) {
-      console.warn(`[stea-api] requireAdmin: email not in admin whitelist: ${email}`);
+      console.warn("[stea-api] requireAdmin: email not in admin whitelist");
       return null;
     }
     return { uid: String(decoded.uid || decoded.sub || ""), email };
@@ -240,7 +240,7 @@ async function requireOwner(req: Request, env: Env): Promise<{ uid: string; emai
     }
     const email = String(decoded.email || "").toLowerCase();
     if (!email || !ADMIN_EMAILS.has(email)) {
-      console.warn(`[stea-api] requireOwner: email not in admin whitelist: ${email}`);
+      console.warn("[stea-api] requireOwner: email not in admin whitelist");
       return null;
     }
     return { uid: String(decoded.uid || decoded.sub || ""), email };
@@ -307,24 +307,6 @@ function auditActor(writer: Writer): { uid: string; email?: string; role?: strin
     return { uid: writer.ctx.staff.id, email: writer.ctx.staff.email, role: writer.ctx.staff.role };
   }
   return { uid: writer.uid, role: "owner" };
-}
-
-/**
- * Bump the catalog cache version. The public catalog edge-cache key embeds
- * this version, so every admin product write instantly invalidates the stale
- * cached homepage (no more ghost cards for deleted/edited products).
- * Best-effort: never let it break the underlying write.
- */
-async function bumpCatalogVersion(env: Env): Promise<void> {
-  try {
-    const version = Date.now().toString();
-    await env.DB.prepare(
-      `INSERT INTO meta (key, value) VALUES ('catalog_version', ?)
-       ON CONFLICT(key) DO UPDATE SET value = ?`
-    ).bind(version, version).run();
-  } catch {
-    // meta table may not exist yet (pre-migration) — ignore
-  }
 }
 
 export async function handleAdminProducts(req: Request, env: Env): Promise<Response> {
@@ -763,7 +745,11 @@ export async function handleAdminCreateProduct(req: Request, env: Env, ctx?: Exe
       data.createdBy = writer.uid;
     }
 
-    await setDoc(env, PRODUCTS_COLLECTION, productId, data, false);
+    if (!(await createDoc(env, PRODUCTS_COLLECTION, productId, data))) {
+      return Response.json({ error: "Product ID or slug already exists" }, {
+        status: 409, headers: corsHeaders(req.headers.get("origin")),
+      });
+    }
 
     await logProductAudit(
       env,
@@ -930,9 +916,6 @@ export async function handleAdminUpdateProduct(req: Request, env: Env, productId
     }
 
     await setDoc(env, PRODUCTS_COLLECTION, productId, merged, false);
-
-    // Invalidate the cached homepage catalog at the edge.
-    await bumpCatalogVersion(env);
 
     await logProductAudit(
       env,

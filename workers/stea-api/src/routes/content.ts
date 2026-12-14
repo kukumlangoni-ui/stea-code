@@ -21,7 +21,10 @@ export async function handlePreview(req: Request, env: Env, productId: string): 
     // (width, height, enabled, runtime, viewportMode, scaleMode, etc.)
     // which are the source of truth for how the preview should render.
     const productDoc = await getDoc(env, PRODUCTS_COLLECTION, productId, {});
-    const productPreview = productDoc?.data?.preview || {};
+    if (!productDoc || productDoc.data.status !== "published" || productDoc.data.deleted_at) {
+      return Response.json({ error: "Product not found" }, { status: 404, headers: corsHeaders(req.headers.get("origin")) });
+    }
+    const productPreview = productDoc.data.preview || {};
 
     const previewDoc = await getDoc(env, PREVIEWS_COLLECTION, productId, {});
 
@@ -162,7 +165,7 @@ ${previewData.html}
 export async function handleFreeContent(req: Request, env: Env, productId: string): Promise<Response> {
   try {
     const productDoc = await getDoc(env, PRODUCTS_COLLECTION, productId);
-    if (!productDoc) {
+    if (!productDoc || productDoc.data.status !== "published" || productDoc.data.deleted_at) {
       return new Response(JSON.stringify({ error: "Product not found" }), {
         status: 404,
         headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) },
@@ -191,7 +194,7 @@ export async function handleFreeContent(req: Request, env: Env, productId: strin
         product: {
           id: productDoc.id,
           titleEn: productDoc.data.titleEn,
-          pricingType: productDoc.data.pricingType,
+          pricingType: "free",
           fileNames: productDoc.data.fileNames || [],
           files,
         },
@@ -220,7 +223,7 @@ export async function handleContent(req: Request, env: Env, productId: string): 
     }
 
     const productDoc = await getDoc(env, PRODUCTS_COLLECTION, productId);
-    if (!productDoc) {
+    if (!productDoc || productDoc.data.status !== "published" || productDoc.data.deleted_at) {
       return new Response(JSON.stringify({ error: "Product not found" }), {
         status: 404,
         headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) },
@@ -283,7 +286,7 @@ export async function handleSalesPage(req: Request, env: Env, productId: string)
       const all = await listDocs(env, PRODUCTS_COLLECTION, {});
       doc = all.find((d) => d.data.slug === productId) || null;
     }
-    if (!doc) {
+    if (!doc || doc.data.status !== "published" || doc.data.deleted_at) {
       return new Response(JSON.stringify({ error: "Product not found" }), {
         status: 404,
         headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) },
@@ -337,7 +340,7 @@ export async function handleBookContent(req: Request, env: Env, productId: strin
       const all = await listDocs(env, PRODUCTS_COLLECTION, {});
       doc = all.find((d) => d.data.slug === productId) || null;
     }
-    if (!doc) {
+    if (!doc || doc.data.status !== "published" || doc.data.deleted_at) {
       return new Response(JSON.stringify({ error: "Product not found" }), {
         status: 404,
         headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) },
@@ -406,7 +409,7 @@ export async function handleProductPreviewCard(req: Request, env: Env, productId
       product = all.find((d) => d.data.slug === productId) || null;
     }
 
-    if (!product) {
+    if (!product || product.data.status !== "published" || product.data.deleted_at) {
       return new Response(JSON.stringify({ error: "Product not found" }), {
         status: 404,
         headers: { "Content-Type": "application/json", ...corsHeaders(req.headers.get("origin")) },

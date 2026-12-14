@@ -1,0 +1,17 @@
+# Verification matrix
+
+| Command or scenario | Baseline | Checkpoint |
+|---|---|---|
+| npm run lint | 73 errors, 111 warnings | 69 errors, 111 warnings. React compiler, render purity and escaping issues remain. |
+| node_modules/.bin/tsc --noEmit | 61 errors | 7 errors. Capacitor CLI, multer declarations and Worker code under DOM types. |
+| npm --prefix workers/stea-api run typecheck | Passed | Passed |
+| npm run build | Passed | Passed with warnings including CommonJS import.meta. Forced offline sitemap fallback preserved 389 URLs. Live generation unverified. |
+| node --test tests/steaCode*.js | Five failing files | Five failing files. Missing functions/server.cjs and SteaCodePaymentReturnPage.jsx, plus old markup, route, pricing and publication assumptions. Triage individually. |
+| node --test tests/audit.worker.test.mjs | Absent | Three suites passed with esbuild, node:sqlite, D1 shim, simulated cache, staff session and mail transport. |
+| npm run test:engagement:offline | No comparable baseline | 40 passed. Seven engagement/cache checks and 33 Chrome route samples. |
+
+Worker coverage includes authenticated owner API create, duplicate rejection, category, search, free file payload, edit, unpublish, republish, soft delete, guest download denial, retired checkout, challenge replay, attempt limits and session restoration. No provider traffic is required.
+
+Chrome exercised guest discovery, likes, modal state and reload. Desktop samples cover home tabs, both product forms, blog, store, readers, legal and contact routes, guest admin guards and unknown paths. Tablet and phone samples cover home, detail, store and login. Text presence, uncaught page errors, iframe attributes and document overflow are smoke checks. They do not validate every control, content correctness, HTTP response or accessibility.
+
+Pending end-to-end work includes real registration and delivery, role matrix, browser publishing, preview interaction, copy/clipboard, actual free downloads, media upload, reader progress, historical access after device changes, analytics attribution, phone menus, keyboard navigation and full error-state handling. New purchases, subscriptions and mobile payment are out of scope under the free-only decision.

@@ -13,3 +13,30 @@
 
 /*
   Cache-Control: no-cache, must-revalidate
+
+/admin
+  X-Robots-Tag: noindex, nofollow
+
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+
+/code-admin
+  X-Robots-Tag: noindex, nofollow
+
+/code-admin/*
+  X-Robots-Tag: noindex, nofollow
+
+/staff/*
+  X-Robots-Tag: noindex, nofollow
+
+/checkout
+  X-Robots-Tag: noindex, nofollow
+
+/checkout/*
+  X-Robots-Tag: noindex, nofollow
+
+/library/read/*
+  X-Robots-Tag: noindex, nofollow
+
+/store/read/*
+  X-Robots-Tag: noindex, nofollow

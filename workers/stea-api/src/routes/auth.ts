@@ -2,11 +2,11 @@
  * Store authentication routes.
  *
  * The storefront no longer depends on Cloudflare Access: visitors identify
- * themselves with an email, we mint a random session token and set it as an
+ * themselves with a verified email, we mint a random session token and set it as an
  * HttpOnly cookie (`stea_session`). `GET /api/auth/me` reads that cookie (or
  * an `Authorization: Bearer` token) and returns the current email.
  *
- * POST /api/auth/login-email  { email } -> { email, user, token, expiresAt }
+ * POST /api/auth/login-email is retired (410)
  * GET  /api/auth/me                       -> { email, user, source }
  * GET  /api/auth/logout                   -> clears the cookie, redirects "/"
  */
@@ -41,43 +41,9 @@ function json(
   });
 }
 
-/**
- * POST /api/auth/login-email
- *
- * Soft-gate login: validates the address, upserts the `users` row and starts
- * a session. The raw token is returned once in the body (for API clients that
- * prefer a Bearer header) and stored in an HttpOnly cookie for the browser.
- */
-export async function handleLoginEmail(req: Request, env: WorkerEnv): Promise<Response> {
-  let payload: any;
-  try {
-    payload = await req.json();
-  } catch {
-    return json(req, { error: "Invalid JSON body", code: "INVALID_BODY" }, 400);
-  }
-
-  const rawEmail = typeof payload?.email === "string" ? payload.email : "";
-  const email = rawEmail.trim().toLowerCase();
-
-  if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
-    return json(req, { error: "Enter a valid email address.", code: "INVALID_EMAIL" }, 400);
-  }
-
-  try {
-    const { token, user, expiresAt } = await createSessionForEmail(email, env);
-    return json(
-      req,
-      { email: user.email, user, token, expiresAt },
-      200,
-      { "Set-Cookie": sessionCookie(token) }
-    );
-  } catch (e: any) {
-    return json(
-      req,
-      { error: "Could not start your session. Please try again.", code: "SESSION_FAILED", detail: e?.message },
-      500
-    );
-  }
+/** Legacy clients must complete the existing email challenge. */
+export function handleLoginEmail(req: Request): Response {
+  return json(req, { error: "Verify your email to sign in.", code: "OTP_REQUIRED" }, 410);
 }
 
 /**
@@ -112,8 +78,7 @@ export async function handleAuthMe(req: Request, env: WorkerEnv): Promise<Respon
  *
  * 2‑step OTP flow (replaces login‑email): mints a fresh 6‑digit code, stores
  * its SHA‑256 hash in D1 (`verification_codes`), and emails the plaintext
- * to the address. When RESEND_API_KEY is missing the plaintext is also
- * returned (debug fallback) so devs can test without email delivery.
+ * to the address. Missing email delivery configuration fails closed.
  */
 export async function handleAuthSendCode(req: Request, env: WorkerEnv): Promise<Response> {
   let body: any;
@@ -126,14 +91,13 @@ export async function handleAuthSendCode(req: Request, env: WorkerEnv): Promise<
   if (!result.ok) {
     // Surface the provider's actual reason (and its HTTP status) instead of a
     // generic 500 — otherwise the gate can only say "Email send failed".
-    const status = result.code === "EMAIL_NOT_CONFIGURED" ? 503 : 502;
+    const status = result.code === "RATE_LIMITED" ? 429 : result.code === "EMAIL_NOT_CONFIGURED" ? 503 : 502;
     return json(
       req,
       {
         ok: false,
         error: result.error || "Could not send the code.",
         code: result.code || "EMAIL_SEND_FAILED",
-        detail: result.detail,
         providerStatus: result.status,
       },
       status
@@ -141,8 +105,6 @@ export async function handleAuthSendCode(req: Request, env: WorkerEnv): Promise<
   }
   const payload: any = { ok: true, emailSent: result.emailSent };
   if (result.emailSent) payload.email = email;
-  if (result.warning) payload.warning = result.warning;
-  if (result.debugCode) payload.debugCode = result.debugCode;
   return json(req, payload);
 }
 
@@ -150,7 +112,7 @@ export async function handleAuthSendCode(req: Request, env: WorkerEnv): Promise<
  * POST /api/auth/verify-code
  *
  * Consumes the OTP: validates the hash hasn't been used and hasn't expired,
- * then creates the session cookie — same as login‑email.
+ * then creates the session cookie.
  */
 export async function handleAuthVerifyCode(req: Request, env: WorkerEnv): Promise<Response> {
   let body: any;

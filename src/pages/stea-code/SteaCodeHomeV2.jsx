@@ -1697,23 +1697,11 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
               if (!active) return;
               const products = asFreeProducts(fresh?.products);
               setGlobalCatalogTotal(Number(fresh?.globalTotal) || 0);
-              setLiveCatalog((previous) => {
-                const base = Array.isArray(previous) ? previous : [];
-                const byId = new Map();
-                // Base (possibly stale cached rows) first, fresh payload last —
-                // Map.set overwrites, so the server's authoritative views/likes
-                // must be applied AFTER the cached rows or a stale 0-counter
-                // snapshot would keep clobbering the fresh numbers.
-                for (const product of [...base, ...products]) {
-                  const id = getProductIdentity(product);
-                  if (id) byId.set(id, product);
-                }
-                return Array.from(byId.values());
-              });
+              // The response replaces page one, including order and removals.
+              // Unioning cached IDs resurrects withdrawn products.
+              setLiveCatalog(products);
               setCatalogTotal(Number(fresh?.total) || products.length);
-              setCatalogNextOffset((current) =>
-                Math.max(current, Number(fresh?.nextOffset) || products.length)
-              );
+              setCatalogNextOffset(Number(fresh?.nextOffset) || products.length);
               setIsLoading(false);
             },
           }),
@@ -2207,7 +2195,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
         activeTab,
         search: q,
       });
-      const nextProducts = Array.isArray(result?.products) ? result.products : [];
+      const nextProducts = asFreeProducts(result?.products);
       setLiveCatalog((previous) => {
         const byId = new Map();
         for (const product of [...(Array.isArray(previous) ? previous : []), ...nextProducts]) {

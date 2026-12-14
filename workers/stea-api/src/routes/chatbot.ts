@@ -255,7 +255,7 @@ function rowToSlim(row: any): SlimProduct {
     subcategory: String(row.subcategory || ""),
     tab: String(row.tab || ""),
     productType: String(row.productType || ""),
-    pricingType: String(row.pricingType || "free"),
+    pricingType: "free",
     tags: parseStringList(row.tags),
     frameworks: parseStringList(row.frameworks),
     views: Number(row.views) || 0,

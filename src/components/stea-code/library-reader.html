@@ -165,7 +165,6 @@
 
 <script>
 (function () {
-  var SLUG = "stop-letting-ai-break-your-pages";
   var TITLES = [];
   var STAGE_COUNT = 15;
 
@@ -174,19 +173,15 @@
     TITLES.push("Stage " + String(i).padStart(2, "0") + " — Lesson placeholder");
   }
 
-  var storageKey = "stea_library_" + SLUG + "_progress";
   var state = { current: 0, done: [] };
 
-  function load() {
-    try {
-      var raw = localStorage.getItem(storageKey);
-      if (raw) state = JSON.parse(raw);
-    } catch (_) {}
+  function load(progress) {
+    if (progress) state = progress;
     if (!state || typeof state.current !== "number") state = { current: 0, done: [] };
     if (!Array.isArray(state.done)) state.done = [];
     state.current = Math.max(0, Math.min(STAGE_COUNT - 1, state.current || 0));
   }
-  function save() { try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {} }
+  function save() { parent.postMessage({type:"stea-reader-progress", current:state.current, done:state.done}, "*"); }
 
   var rail = document.getElementById("stageList");
   function buildRail() {
@@ -244,12 +239,10 @@
 
   // Host bridge: slug + title (supports multiple books later)
   window.addEventListener("message", function (e) {
-    if (!e.data || e.data.type !== "stea-reader-init") return;
-    if (e.data.slug) SLUG = e.data.slug;
-    storageKey = "stea_library_" + SLUG + "_progress";
+    if (e.source !== parent || !e.data || e.data.type !== "stea-reader-init") return;
     if (e.data.title) document.querySelector(".bt").firstChild.textContent = e.data.title;
     if (Array.isArray(e.data.stageTitles) && e.data.stageTitles.length === STAGE_COUNT) TITLES = e.data.stageTitles;
-    load(); render();
+    load(e.data.progress); render();
   });
 
   load();

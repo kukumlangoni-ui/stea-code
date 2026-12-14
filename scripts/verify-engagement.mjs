@@ -191,6 +191,10 @@ async function fullUiTest() {
         mockState.likes.set(key, likes);
         return json(res, 200, { ok: true, likes });
       }
+      if (sub === "/preview" || sub === "/preview-card") {
+        return json(res, 200, { preview: { enabled: true, runtime: "html",
+          fullDocument: "<!doctype html><button>Fixture preview</button>" } });
+      }
       if (sub === "") {
         return json(res, 200, { product: { ...fixture, views: mockState.views.get(key),
           likes: mockState.likes.get(key), hasSource: false } });
@@ -256,7 +260,7 @@ async function fullUiTest() {
       res.writeHead(500).end(String(e));
     }
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const port = server.address().port;
   const origin = `http://127.0.0.1:${port}`;
 
@@ -277,6 +281,14 @@ async function fullUiTest() {
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const page = await browser.newPage();
+  if (OFFLINE) {
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const url = new URL(req.url());
+      if (url.origin === origin || ["data:", "blob:", "about:"].includes(url.protocol)) return req.continue();
+      return req.abort();
+    });
+  }
   if (process.env.ENG_DEBUG) {
     page.on("console", (m) => console.log("[browser]", m.type(), m.text().slice(0, 300)));
     page.on("pageerror", (e) => console.log("[pageerror]", String(e).slice(0, 500)));
@@ -395,7 +407,9 @@ async function fullUiTest() {
       const KEY = "stea_code_catalog_v2_homepage:100:0::components:";
       const stale = {
         timestamp: Date.now(),
-        data: { products: [], total: 0, globalTotal: 0, offset: 0, limit: 100,
+        data: { products: [{ id: "withdrawn", slug: "withdrawn", titleEn: "Withdrawn",
+            status: "published", homepageVisible: true, tab: "components", pricingType: "free" }],
+          total: 1, globalTotal: 1, offset: 0, limit: 100,
           nextOffset: 0, hasMore: false },
       };
       localStorage.setItem(KEY, JSON.stringify(stale));
@@ -404,9 +418,36 @@ async function fullUiTest() {
     await page.waitForSelector(".sc-code-card", { timeout: 60000 });
     await sleep(4000);
     const cardRecovered = await readCard(slug);
-    ok("grid self-corrects from stale/empty cache without clicks",
+    ok("withdrawn card disappears after refresh", !(await readCard("withdrawn")));
+    ok("grid self-corrects from stale cache without clicks",
       cardRecovered && Number(cardRecovered.views) > 0 && Number(cardRecovered.likes) > 0,
       cardRecovered ? `views=${cardRecovered.views} likes=${cardRecovered.likes}` : "card missing");
+
+    if (OFFLINE) {
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.name));
+      const paths = ["/", "/components", "/templates", "/kits", "/library", "/icons",
+        "/products/" + slug, "/code/products/" + slug, "/blog", "/blog/missing",
+        "/store", "/store/missing", "/store/read/missing", "/library/read/missing",
+        "/about", "/contact", "/privacy", "/cookies", "/terms", "/licensing",
+        "/book-a-call", "/staff/login", "/admin/products", "/code-admin/products", "/unknown-route"];
+      for (const width of [1440, 768, 390]) {
+        await page.setViewport({ width, height: 900 });
+        for (const path of width === 1440 ? paths : ["/", "/products/" + slug, "/store", "/staff/login"]) {
+          await page.goto(origin + path, { waitUntil: "domcontentloaded" });
+          await sleep(1100);
+          const stats = await page.evaluate(() => ({
+            text: document.body.innerText.trim().length,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            dcl: Math.round(performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd),
+            unsafe: document.querySelectorAll('iframe[srcdoc]:not([sandbox]),iframe[srcdoc][sandbox~="allow-same-origin"]').length,
+            path: location.pathname,
+          }));
+          ok(`smoke ${width} ${path}`, stats.text > 0 && stats.overflow < 2 && !stats.unsafe && !errors.length,
+            JSON.stringify({ ...stats, errors: errors.splice(0) }));
+        }
+      }
+    }
   } finally {
     await browser.close();
     server.close();

@@ -233,6 +233,7 @@ export class SportsService {
       });
       
       const responseText = result.text;
+      if (!responseText) throw new Error("Empty prediction response");
       const cleanedJson = responseText.replace(/```json|```/g, '').trim();
       const insights = JSON.parse(cleanedJson);
 

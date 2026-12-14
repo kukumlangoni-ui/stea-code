@@ -51,6 +51,10 @@ export async function handleMedia(req: Request, env: any, key: string): Promise<
 
   // Sanitize: no path traversal, no leading slashes
   const cleanKey = key.replace(/^\/+/, "").replace(/\.\./g, "");
+  // Packages use the authenticated download route. Public media never serves them.
+  if (cleanKey.split("/").includes("packages")) {
+    return Response.json({ error: "Media not found" }, { status: 404, headers: corsHeaders(origin) });
+  }
   if (!cleanKey) {
     return new Response(JSON.stringify({ error: "Invalid media key" }), {
       status: 400,
@@ -98,6 +102,8 @@ export async function handleMedia(req: Request, env: any, key: string): Promise<
 
     const headers = new Headers();
     object.writeHttpMetadata(headers);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
 
     // Override with our cache + CORS policy
     headers.set("Cache-Control", "public, max-age=3600, s-maxage=86400");

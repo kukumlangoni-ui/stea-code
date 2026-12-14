@@ -1,12 +1,4 @@
-# Keeps the views/likes engagement system locked.
-#
-# Job 1 (api-roundtrip): hits production and verifies the real D1-backed API —
-#   numeric counters, no ghost-town zeros, view/like/unlike persistence.
-#   Net data impact per run: +1 view on one product; likes are restored.
-#
-# Job 2 (ui-offline): builds the app and drives the real UI in headless Chrome
-#   against deterministic local fixtures (no network) — card like, modal sync,
-#   unlike, reload persistence, and stale-cache recovery.
+# Test with synthetic data only. Production counters must reflect real visits.
 name: Engagement check
 
 on:
@@ -17,28 +9,18 @@ on:
       - "src/pages/stea-code/**"
       - "src/services/steaCodeCommerce.js"
       - "scripts/verify-engagement.mjs"
+      - "tests/audit.worker.test.mjs"
       - "package.json"
       - ".github/workflows/engagement-check.yml"
   pull_request:
     paths:
+      - "workers/stea-api/**"
+      - "tests/audit.worker.test.mjs"
       - "src/pages/stea-code/**"
       - "src/services/steaCodeCommerce.js"
   workflow_dispatch:
 
 jobs:
-  api-roundtrip:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Run engagement API round-trip
-        run: node scripts/verify-engagement.mjs
-        env:
-          STEA_API_BASE: https://steacode.com
-
   ui-offline:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -52,6 +34,8 @@ jobs:
         run: npm ci
         env:
           PUPPETEER_SKIP_DOWNLOAD: "1"
+      - name: Worker publishing, free access and authentication
+        run: node --test tests/audit.worker.test.mjs
       - name: Build
         run: npm run build
       - name: UI flow against deterministic fixtures

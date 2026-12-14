@@ -11,7 +11,7 @@ import { applicationDefault, getApps, initializeApp as initializeAdminApp } from
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore as getAdminFirestore } from "firebase-admin/firestore";
 import { getMessaging as getAdminMessaging } from "firebase-admin/messaging";
-import { getSteaCodeServerProduct, STEA_CODE_SERVER_PRODUCTS } from "./src/data/stea-code/codeProductsServer.js";
+import { getSteaCodeServerProduct } from "./src/data/stea-code/codeProductsServer.js";
 import { uploadAsset, getSignedDownloadUrl, isR2Configured, headAsset } from "./src/services/r2Client.js";
 
 const VALID_NECTA_EXAMS = new Set(["psle", "sfna", "ftna", "csee", "acsee"]);
@@ -41,7 +41,7 @@ try {
 const FIREBASE_PROJECT_ID = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCLOUD_PROJECT || APPLET_PROJECT_ID || "swahilitecheliteacademy";
 
 function getFirestoreInstance(app: any) {
-  return getAdminFirestore(app, APPLET_DB_ID);
+  return APPLET_DB_ID ? getAdminFirestore(app, APPLET_DB_ID) : getAdminFirestore(app);
 }
 
 // Wraps a Firestore promise with a timeout so slow/unreachable Firestore
@@ -164,10 +164,10 @@ async function startServer() {
   // STEA Code API proxy — local dev reads straight from the Cloudflare Worker
   // (D1-backed). Production routes /api/* on steacode.com to the Worker; mirroring
   // that here means localhost sees the same real D1 data instead of Firestore
-  // demo/seed products. Disable with STEA_CODE_API_ORIGIN="" to fall back to the
+  // products. Disable with STEA_CODE_API_ORIGIN="" to fall back to the
   // local handlers below.
   // ---------------------------------------------------------------------------
-  const STEA_CODE_API_ORIGIN = (process.env.STEA_CODE_API_ORIGIN || "https://steacode.com").replace(/\/+$/, "");
+  const STEA_CODE_API_ORIGIN = (process.env.STEA_CODE_API_ORIGIN ?? "https://steacode.com").replace(/\/+$/, "");
 
   function proxySteaCodeApi(req: any, res: any) {
     const bodyless = req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS";
@@ -230,6 +230,11 @@ async function startServer() {
 
     attempt();
   }
+
+  // Catalog access is free. Keep historical order reads and webhook reconciliation.
+  app.post(["/api/stea-code/orders", "/api/stea-code/checkout", "/api/stea-code/checkout-product"], (_req, res) => {
+    res.status(410).json({ code: "CHECKOUT_DISABLED", error: "The STEACODE catalog is free." });
+  });
 
   if (STEA_CODE_API_ORIGIN) {
     app.use("/api/stea-code", proxySteaCodeApi);
@@ -306,64 +311,35 @@ async function startServer() {
     try {
       const sig = req.headers["stripe-signature"];
       const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || "";
-      let event: any;
-
-      if (webhookSecret && sig) {
-        event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
-      } else {
-        event = JSON.parse(req.body.toString("utf8"));
-      }
+      if (!webhookSecret) return res.sendStatus(503);
+      if (!sig) return res.sendStatus(400);
+      const event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
 
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
 
-      // Replay attack prevention via stea_code_webhook_events
-      if (event?.id) {
-        const eventRef = adminDb.collection("stea_code_webhook_events").doc(event.id);
-        const eventSnap = await eventRef.get();
-        if (eventSnap.exists) {
-          return res.json({ received: true, note: "Event already processed" });
+      const eventRef = adminDb.collection("stea_code_webhook_events").doc(event.id);
+      await adminDb.runTransaction(async (tx) => {
+        if ((await tx.get(eventRef)).exists) return;
+        if (event.type === "payment_intent.succeeded") {
+          const intent = event.data.object;
+          const { orderId, userId: uid, productId, licenseType = "personal" } = intent.metadata;
+          if (orderId && uid && productId) {
+            const orderRef = adminDb.collection("stea_code_orders").doc(orderId);
+            const order = (await tx.get(orderRef)).data();
+            if (!order || order.userId !== uid || order.productId !== productId ||
+                order.stripePaymentIntentId !== intent.id) throw new Error("Order mismatch");
+            tx.update(orderRef, { status: "paid", paidAt: FieldValue.serverTimestamp() });
+            tx.set(adminDb.collection("stea_code_entitlements").doc(`${uid}_${productId}`), {
+              uid, productId, orderId, licenseType, status: "active", createdAt: FieldValue.serverTimestamp(),
+            }, { merge: true });
+          }
         }
-        await eventRef.set({
-          eventId: event.id,
-          type: event.type,
-          processedAt: FieldValue.serverTimestamp(),
-        });
-      }
-
-      if (event.type === "payment_intent.succeeded") {
-        const paymentIntent = event.data.object;
-        const orderId = paymentIntent.metadata?.orderId;
-        const uid = paymentIntent.metadata?.userId;
-        const productId = paymentIntent.metadata?.productId;
-        const licenseType = paymentIntent.metadata?.licenseType || "personal";
-
-        if (orderId) {
-          const orderRef = adminDb.collection("stea_code_orders").doc(orderId);
-          await orderRef.set({
-            status: "paid",
-            paidAt: FieldValue.serverTimestamp(),
-            stripePaymentIntentId: paymentIntent.id,
-          }, { merge: true });
-        }
-
-        if (uid && productId) {
-          const entitlementId = `${uid}_${productId}`;
-          await adminDb.collection("stea_code_entitlements").doc(entitlementId).set({
-            uid,
-            productId,
-            orderId: orderId || null,
-            licenseType,
-            status: "active",
-            createdAt: FieldValue.serverTimestamp(),
-          }, { merge: true });
-        }
-      }
-
+        tx.create(eventRef, { eventId: event.id, type: event.type, processedAt: FieldValue.serverTimestamp() });
+      });
       res.json({ received: true });
-    } catch (err: any) {
-      console.error("[stea-code webhook error]:", err?.message || err);
-      res.status(400).json({ error: `Webhook Error: ${err.message}` });
+    } catch {
+      res.status(400).json({ error: "Webhook processing failed" });
     }
   });
 
@@ -467,7 +443,7 @@ async function startServer() {
             createdAt: FieldValue.serverTimestamp(),
             displayName: u.displayName || "",
             photoURL: u.photoURL || "",
-            provider: u.providerData.map(p => p.providerId).join(",") || "email"
+            provider: u.providerData.map((p: { providerId: string }) => p.providerId).join(",") || "email"
           });
           syncedCount++;
         }
@@ -570,7 +546,7 @@ async function startServer() {
           photoURL: u.photoURL || p?.photoURL || "",
           authStatus: u.disabled ? "disabled" : "active",
           profileStatus: p ? "exists" : "missing",
-          provider: u.providerData.map(prov => prov.providerId).join(",") || p?.provider || "email",
+          provider: u.providerData.map((prov: { providerId: string }) => prov.providerId).join(",") || p?.provider || "email",
           createdAt: u.metadata.creationTime,
           lastSignIn: u.metadata.lastSignInTime,
           role: p?.role || "user",
@@ -663,7 +639,7 @@ async function startServer() {
 
   app.delete("/api/admin/users/:uid", requireAdmin, async (req, res) => {
     try {
-      const uid = req.params.uid;
+      const uid = String(req.params.uid);
       const adminApp = getAdminApp();
       const adminAuth = getAdminAuth(adminApp);
       const adminDb = getFirestoreInstance(adminApp);
@@ -692,7 +668,7 @@ async function startServer() {
 
   app.patch("/api/admin/users/:uid/status", requireAdmin, async (req, res) => {
     try {
-      const uid = req.params.uid;
+      const uid = String(req.params.uid);
       const { disabled } = req.body;
       const adminApp = getAdminApp();
       const adminAuth = getAdminAuth(adminApp);
@@ -713,7 +689,7 @@ async function startServer() {
 
   app.patch("/api/admin/users/:uid/role", requireAdmin, async (req, res) => {
     try {
-      const uid = req.params.uid;
+      const uid = String(req.params.uid);
       const { role, sector } = req.body;
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
@@ -1243,7 +1219,7 @@ async function startServer() {
     return clean;
   }
 
-  async function getSteaCodePreviewSource(adminDb: any, productId: string, legacyProductData?: any) {
+  async function getSteaCodePreviewSource(adminDb: ReturnType<typeof getFirestoreInstance>, productId: string, legacyProductData?: any) {
     // Firestore lookup is best-effort. If the DB is unreachable, fall through
     // to the legacy preview field and then to the source-files fallback so
     // seed/legacy products still render a live preview.
@@ -1457,33 +1433,18 @@ async function startServer() {
     return null;
   }
 
-  async function getResolvedSteaCodeProduct(productId: string, publishedOnly = false) {
+  async function getResolvedSteaCodeProduct(productId: string): Promise<FirebaseFirestore.DocumentData | null> {
     const id = String(productId || "").trim();
-    try {
-      const adminApp = getAdminApp();
-      const adminDb = getFirestoreInstance(adminApp);
-      let docSnap = await withTimeout(adminDb.collection("stea_code_products").doc(id).get(), 2500).catch(() => null);
-      if (docSnap && !docSnap.exists) {
-        const slugQuery = await withTimeout(adminDb.collection("stea_code_products").where("slug", "==", id).limit(1).get(), 2500).catch(() => null);
-        if (slugQuery && !slugQuery.empty) {
-          docSnap = slugQuery.docs[0];
-        }
-      }
-      if (docSnap && docSnap.exists) {
-        const firestoreProduct = docSnap.data();
-        if (publishedOnly && firestoreProduct.status !== "published") {
-          return null;
-        }
-        return { id: docSnap.id, ...firestoreProduct };
-      }
-    } catch {
-      // Fall through to catalog
+    const products = getFirestoreInstance(getAdminApp()).collection("stea_code_products");
+    let snap = await withTimeout(products.doc(id).get(), 2500);
+    if (!snap.exists) {
+      const matches = await withTimeout(products.where("slug", "==", id).limit(1).get(), 2500);
+      if (matches.empty) return null;
+      snap = matches.docs[0];
     }
-    const fromCatalog = getSteaCodeServerProduct(id);
-    if (fromCatalog && (!publishedOnly || fromCatalog.status === "published")) {
-      return fromCatalog;
-    }
-    return null;
+    const data = snap.data();
+    if (data?.status !== "published" || data.deleted_at) return null;
+    return { ...data, id: snap.id, pricingType: "free", price: 0 };
   }
 
   // --- Public Catalog ---
@@ -1506,23 +1467,13 @@ async function startServer() {
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
 
-      const productsSnap = await withTimeout(adminDb.collection("stea_code_products").get(), 3000).catch(() => null);
-      const allFirestoreProducts = productsSnap ? productsSnap.docs.map((d: any) => ({ id: d.id, ...d.data() })) : [];
-      const firestoreIds = new Set(allFirestoreProducts.map((p: any) => p.id));
+      const productsSnap = await withTimeout(adminDb.collection("stea_code_products").get(), 3000);
       const sourceIds = new Set(
-        (await withTimeout(adminDb.collection("stea_code_product_sources").get(), 3000).catch(() => null))?.docs?.map((d: any) => d.id) ||
-        STEA_CODE_SERVER_PRODUCTS.map((p) => p.id)
+        (await withTimeout(adminDb.collection("stea_code_product_sources").get(), 3000).catch(() => null))?.docs?.map((d: any) => d.id) || []
       );
-
-      let list: any[] = [];
-      if (productsSnap && !productsSnap.empty) {
-        list = allFirestoreProducts;
-      } else {
-        list = STEA_CODE_SERVER_PRODUCTS.filter((p) => !firestoreIds.has(p.id)).concat(allFirestoreProducts);
-      }
-
-      const products = list
-        .filter((product: any) => product.status === "published")
+      const products = productsSnap.docs
+        .map((doc: any) => ({ ...doc.data(), id: doc.id, pricingType: "free", price: 0 }))
+        .filter((product: any) => product.status === "published" && !product.deleted_at)
         .map((product: any) => {
           // A product "has source" if it has a row in the dedicated sources
           // collection OR if its document carries embedded files / a public
@@ -1555,12 +1506,7 @@ async function startServer() {
       res.json({ ok: true, products: filtered });
     } catch (e: any) {
       console.error("[stea-code products error]:", e);
-      // Fallback: serve seed products if Firestore is unreachable.
-      const fallback = STEA_CODE_SERVER_PRODUCTS
-        .filter((p: any) => p.status === "published")
-        .filter((p: any) => (req.query.scope === "homepage" ? Boolean(p?.homepageVisible) : true))
-        .map((p: any) => ({ ...safeSteaCodeProductMetadata(p), hasSource: true }));
-      res.json({ ok: true, products: fallback });
+      res.status(503).json({ error: "Catalog unavailable", code: "CATALOG_UNAVAILABLE" });
     }
   };
 
@@ -1570,7 +1516,7 @@ async function startServer() {
   // --- Public Product Detail ---
   app.get("/api/stea-code/products/:productId", async (req, res) => {
     try {
-      const product = await getResolvedSteaCodeProduct(req.params.productId, true);
+      const product = await getResolvedSteaCodeProduct(req.params.productId);
       if (!product) {
         return res.status(404).json({ error: "Product not found", code: "PRODUCT_NOT_FOUND" });
       }
@@ -1583,10 +1529,10 @@ async function startServer() {
   // --- Public Preview Endpoint ---
   app.get("/api/stea-code/products/:productId/preview", async (req, res) => {
     try {
-      const productId = req.params.productId;
+      const productId = String(req.params.productId);
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
-      const product = await getResolvedSteaCodeProduct(productId, false);
+      const product = await getResolvedSteaCodeProduct(productId);
 
       if (!product || product.status !== "published") {
         return res.status(404).json({ error: "Preview not available", code: "NOT_FOUND" });
@@ -1602,7 +1548,7 @@ async function startServer() {
         preview: {
           html: preview.html || "",
           css: preview.css || "",
-          javascript: preview.javascript || preview.js || "",
+          javascript: preview.javascript || ("js" in preview && preview.js) || "",
           jsx: preview.jsx || "",
           fullDocument: preview?.fullDocument || "",
           mode: preview.mode || "html-css-js",
@@ -1632,23 +1578,14 @@ async function startServer() {
   // --- Protected Product Access Check ---
   app.get("/api/stea-code/products/:productId/access", requireSteaCodeUser, async (req, res) => {
     try {
-      const productId = req.params.productId;
-      const user = (req as any).user;
-      const adminApp = getAdminApp();
-      const adminDb = getFirestoreInstance(adminApp);
-      const product = await getResolvedSteaCodeProduct(productId, false);
+      const productId = String(req.params.productId);
+      const product = await getResolvedSteaCodeProduct(productId);
 
       if (!product) {
         return res.status(404).json({ error: "Product not found", code: "PRODUCT_NOT_FOUND" });
       }
 
-      if (product.pricingType === "free") {
-        return res.json({ ok: true, entitled: true, pricingType: "free" });
-      }
-
-      const entitlementId = `${user.uid}_${product.id}`;
-      const entitlementSnap = await adminDb.collection("stea_code_entitlements").doc(entitlementId).get();
-      res.json({ ok: true, entitled: Boolean(entitlementSnap.exists) });
+      return res.json({ ok: true, access: true, entitled: true, pricingType: "free" });
     } catch (e: any) {
       // requireSteaCodeUser check fallback
       res.status(500).json({ error: "Failed to check access", code: "ACCESS_CHECK_FAILED" });
@@ -1659,22 +1596,17 @@ async function startServer() {
   // --- Free Content Endpoint ---
   app.get("/api/stea-code/products/:productId/free-content", async (req, res) => {
     try {
-      const productId = req.params.productId;
+      const productId = String(req.params.productId);
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
-      const product = await getResolvedSteaCodeProduct(productId, false);
+      const product = await getResolvedSteaCodeProduct(productId);
 
       if (!product) {
         return res.status(404).json({ error: "Product not found", code: "PRODUCT_NOT_FOUND" });
       }
 
-      if (product.pricingType !== "free") {
-        // FREE_CONTENT_ONLY check
-        return res.status(403).json({ error: "Product is not free", code: "NOT_FREE" });
-      }
-
       const sourceSnap = await adminDb.collection("stea_code_product_sources").doc(product.id).get();
-      const files = sourceSnap.exists ? sourceSnap.data()?.files : product.protectedFiles || [];
+      const files = sourceSnap.exists ? sourceSnap.data()?.files : product.publicFiles?.length ? product.publicFiles : product.protectedFiles || [];
 
       res.json({ ok: true, files: files || [] });
     } catch (e: any) {
@@ -1686,26 +1618,17 @@ async function startServer() {
   // --- Premium Content Endpoint (Requires Entitlement) ---
   app.get("/api/stea-code/products/:productId/content", requireSteaCodeUser, async (req, res) => {
     try {
-      const productId = req.params.productId;
-      const user = (req as any).user;
+      const productId = String(req.params.productId);
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
-      const product = await getResolvedSteaCodeProduct(productId, false);
+      const product = await getResolvedSteaCodeProduct(productId);
 
       if (!product) {
         return res.status(404).json({ error: "Product not found", code: "PRODUCT_NOT_FOUND" });
       }
 
-      if (product.pricingType !== "free") {
-        const entitlementId = `${user.uid}_${product.id}`;
-        const entitlementSnap = await adminDb.collection("stea_code_entitlements").doc(entitlementId).get();
-        if (!entitlementSnap.exists) {
-          return res.status(403).json({ error: "Access denied. Purchase required.", code: "ACCESS_DENIED" });
-        }
-      }
-
       const sourceSnap = await adminDb.collection("stea_code_product_sources").doc(product.id).get();
-      const files = sourceSnap.exists ? sourceSnap.data()?.files : product.protectedFiles || [];
+      const files = sourceSnap.exists ? sourceSnap.data()?.files : product.publicFiles?.length ? product.publicFiles : product.protectedFiles || [];
 
       res.json({ ok: true, files: files || [] });
     } catch (e: any) {
@@ -1715,80 +1638,20 @@ async function startServer() {
     }
   });
 
-  // --- Create Checkout Order ---
-  app.post("/api/stea-code/orders", requireSteaCodeUser, async (req, res) => {
-    try {
-      const { productId, licenseType = "personal", preferredCurrency = "USD" } = req.body;
-      const user = (req as any).user;
-      const adminApp = getAdminApp();
-      const adminDb = getFirestoreInstance(adminApp);
-
-      const product = await getResolvedSteaCodeProduct(productId, true);
-      if (!product) {
-        return res.status(404).json({ error: "Product not found", code: "PRODUCT_NOT_FOUND" });
-      }
-
-      const subtotal = Number(product.price);
-      const currency = String(product.currency || preferredCurrency || "USD").toLowerCase();
-      const orderId = `ord_${Math.random().toString(36).slice(2, 10)}_${Date.now()}`;
-      const idempotencyKey = `steacode-order-${orderId}-payment-intent-v1`;
-
-      const paymentIntent = await stripe.paymentIntents.create(
-        {
-          amount: Math.round(subtotal * 100),
-          currency,
-          metadata: {
-            orderId,
-            userId: user.uid,
-            userEmail: user.email || "",
-            productId: product.id,
-            licenseType,
-          },
-        },
-        { idempotencyKey }
-      );
-
-      const orderData = {
-        orderId,
-        userId: user.uid,
-        userEmail: user.email || "",
-        productId: product.id,
-        productTitle: product.titleEn || product.title || "",
-        price: subtotal,
-        currency: currency.toUpperCase(),
-        licenseType,
-        status: "pending",
-        stripePaymentIntentId: paymentIntent.id,
-        createdAt: FieldValue.serverTimestamp(),
-      };
-
-      await adminDb.collection("stea_code_orders").doc(orderId).set(orderData);
-
-      res.status(201).json({
-        ok: true,
-        order: orderData,
-        clientSecret: paymentIntent.client_secret,
-      });
-    } catch (e: any) {
-      console.error("[stea-code order creation error]:", e);
-      res.status(500).json({ error: "Failed to initialize order", code: "ORDER_CREATION_FAILED" });
-    }
-  });
-
   // --- Get Order by ID ---
   app.get("/api/stea-code/orders/:orderId", requireSteaCodeUser, async (req, res) => {
     try {
       const user = (req as any).user;
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
-      const orderDoc = await adminDb.collection("stea_code_orders").doc(req.params.orderId).get();
+      const orderDoc = await adminDb.collection("stea_code_orders").doc(String(req.params.orderId)).get();
 
       if (!orderDoc.exists) {
         return res.status(404).json({ error: "Order not found", code: "ORDER_NOT_FOUND" });
       }
 
       const order = orderDoc.data()!;
-      if (orderDoc.data().userId !== user.uid || order.userId !== user.uid) {
+      if (order.userId !== user.uid) {
         return res.status(403).json({ error: "Access denied", code: "FORBIDDEN" });
       }
 
@@ -1866,9 +1729,7 @@ async function startServer() {
       const products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       res.json({ ok: true, products });
     } catch (e: any) {
-      // Dev fallback: return products from in-memory store
-      const products = Object.entries(_localStore._products).map(([id, data]) => ({ id, ...data }));
-      res.json({ ok: true, products });
+      return res.status(503).json({ error: "Product storage unavailable", code: "STORAGE_UNAVAILABLE" });
     }
   });
 
@@ -1881,7 +1742,8 @@ async function startServer() {
       const storedProduct = sanitizeSteaCodeProductInput(req.body);
       storedProduct.createdAt = FieldValue.serverTimestamp();
 
-      await ref.set(storedProduct);
+      await ref.create(storedProduct);
+      catalogCache = null;
       const savedSnap = await ref.get();
       if (!savedSnap.exists) {
         return res.status(500).json({ error: "Product creation failed verification", code: "WRITE_FAILED" });
@@ -1897,17 +1759,8 @@ async function startServer() {
           },
       });
     } catch (e: any) {
-      // Dev fallback: save to in-memory store
-      const productId = String(req.body.id || req.body.slug || `prod_${Date.now()}`).trim();
-      const storedProduct = sanitizeSteaCodeProductInput(req.body);
-      storedProduct.createdAt = new Date().toISOString();
-      _localStore._products[productId] = storedProduct;
-      console.log("[stea-code admin create (dev fallback)]", productId);
-      return res.status(201).json({
-          success: true,
-          productId,
-          product: { id: productId, ...storedProduct },
-      });
+      if (e?.code === 6) return res.status(409).json({ error: "Product already exists" });
+      return res.status(503).json({ error: "Product storage unavailable", code: "STORAGE_UNAVAILABLE" });
     }
   });
 
@@ -1915,24 +1768,19 @@ async function startServer() {
     try {
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
-      const docSnap = await adminDb.collection("stea_code_products").doc(req.params.productId).get();
+      const docSnap = await adminDb.collection("stea_code_products").doc(String(req.params.productId)).get();
       if (!docSnap.exists) {
         return res.status(404).json({ error: "Product not found", code: "NOT_FOUND" });
       }
       res.json({ ok: true, product: { id: docSnap.id, ...docSnap.data() } });
     } catch (e: any) {
-      // Dev fallback: return from in-memory store
-      const local = _localStore._products[req.params.productId];
-      if (local) {
-        return res.json({ ok: true, product: { id: req.params.productId, ...local } });
-      }
-      res.status(404).json({ error: "Product not found", code: "NOT_FOUND" });
+      return res.status(503).json({ error: "Product storage unavailable", code: "STORAGE_UNAVAILABLE" });
     }
   });
 
   const handleAdminProductUpdate = async (req: any, res: any) => {
     try {
-      const productId = req.params.productId;
+      const productId = String(req.params.productId);
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
       const ref = adminDb.collection("stea_code_products").doc(productId);
@@ -1944,16 +1792,11 @@ async function startServer() {
         console.log("[stea-code publish]", productId);
       }
 
-      await ref.set(updated, { merge: true });
+      await ref.update(updated);
+      catalogCache = null;
       res.json({ success: true, productId, product: updated });
     } catch (e: any) {
-      // Dev fallback: update in-memory store
-      const productId = req.params.productId;
-      const updated = sanitizeSteaCodeProductInput(req.body);
-      if (req.body.status === "published") updated.status = "published";
-      _localStore._products[productId] = { ...(_localStore._products[productId] || {}), ...updated };
-      console.log("[stea-code update (dev fallback)]", productId);
-      res.json({ success: true, productId, product: updated });
+      return res.status(503).json({ error: "Product storage unavailable", code: "STORAGE_UNAVAILABLE" });
     }
   };
 
@@ -1962,51 +1805,34 @@ async function startServer() {
 
   app.delete("/api/admin/stea-code/products/:productId", requireAdmin, async (req, res) => {
     try {
-      const productId = req.params.productId;
+      const productId = String(req.params.productId);
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
-      await adminDb.collection("stea_code_products").doc(productId).delete();
-      await adminDb.collection("stea_code_product_previews").doc(productId).delete().catch(() => {});
-      await adminDb.collection("stea_code_product_sources").doc(productId).delete().catch(() => {});
+      await adminDb.collection("stea_code_products").doc(productId).update({
+        deleted_at: FieldValue.serverTimestamp(), status: "draft", homepageVisible: false,
+      });
+      catalogCache = null;
       res.json({ success: true });
     } catch (e: any) {
-      // Dev fallback: delete from in-memory store
-      const productId = req.params.productId;
-      delete _localStore._products[productId];
-      delete _localStore._previews[productId];
-      delete _localStore._sources[productId];
-      res.json({ success: true });
+      return res.status(503).json({ error: "Product storage unavailable", code: "STORAGE_UNAVAILABLE" });
     }
   });
 
-// In-memory fallback store for dev environments where the Firebase Admin
-// SDK is not configured (no service account credentials). This allows the
-// admin panel to fully work in local development without Firestore.
-const _localStore: Record<string, any> = {
-  _sources: {},
-  _previews: {},
-  _products: {},
-};
 
   app.get("/api/admin/stea-code/products/:productId/preview", requireAdmin, async (req, res) => {
     try {
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
-      const previewSnap = await adminDb.collection("stea_code_product_previews").doc(req.params.productId).get();
+      const previewSnap = await adminDb.collection("stea_code_product_previews").doc(String(req.params.productId)).get();
       res.json({ ok: true, preview: previewSnap.exists ? previewSnap.data() : null });
     } catch (e: any) {
-      // Dev fallback: return from in-memory store if Firestore is unavailable
-      const local = _localStore._previews[req.params.productId];
-      if (local !== undefined) {
-        return res.json({ ok: true, preview: local });
-      }
-      res.status(500).json({ error: "Failed to get admin preview", code: "PREVIEW_GET_FAILED" });
+      return res.status(503).json({ error: "Product storage unavailable", code: "STORAGE_UNAVAILABLE" });
     }
   });
 
   app.put("/api/admin/stea-code/products/:productId/preview", requireAdmin, async (req, res) => {
     try {
-      const productId = req.params.productId;
+      const productId = String(req.params.productId);
       const { html, css, javascript, fullDocument, mode, width, height, scaleMode, viewportMode } = req.body;
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
@@ -2040,20 +1866,10 @@ const _localStore: Record<string, any> = {
         }
       }
 
-      console.log("[stea-code preview save]", productId);
+      catalogCache = null;
       res.json({ success: true, productId });
     } catch (e: any) {
-      // Dev fallback: save to in-memory store if Firestore is unavailable
-      const productId = req.params.productId;
-      const { html, css, javascript, fullDocument, mode, width, height, scaleMode, viewportMode } = req.body;
-      _localStore._previews[productId] = {
-        html: html || "", css: css || "", javascript: javascript || "",
-        fullDocument: fullDocument || "", mode: mode || "html-css-js",
-        width: Number(width) || 0, height: Number(height) || 0,
-        scaleMode: String(scaleMode || "fit"), viewportMode: String(viewportMode || "desktop"),
-      };
-      console.log("[stea-code preview save (dev fallback)]", productId);
-      res.json({ success: true, productId });
+      return res.status(503).json({ error: "Product storage unavailable", code: "STORAGE_UNAVAILABLE" });
     }
   });
 
@@ -2061,7 +1877,7 @@ const _localStore: Record<string, any> = {
     try {
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
-      const sourceSnap = await adminDb.collection("stea_code_product_sources").doc(req.params.productId).get();
+      const sourceSnap = await adminDb.collection("stea_code_product_sources").doc(String(req.params.productId)).get();
       const sourceData = sourceSnap.exists ? sourceSnap.data() : null;
       // Return both `source` (full doc) and `files` (top-level array) so the
       // frontend admin panel (which reads result.files) works in local dev.
@@ -2072,23 +1888,13 @@ const _localStore: Record<string, any> = {
         source: sourceData,
       });
     } catch (e: any) {
-      // Dev fallback: return from in-memory store if Firestore is unavailable
-      const local = _localStore._sources[req.params.productId];
-      if (local !== undefined) {
-        return res.json({
-          ok: true,
-          files: Array.isArray(local?.files) ? local.files : [],
-          source: local,
-        });
-      }
-      // No source saved yet — return empty (not an error)
-      res.json({ ok: true, files: [], source: null });
+      return res.status(503).json({ error: "Product storage unavailable", code: "STORAGE_UNAVAILABLE" });
     }
   });
 
   app.put("/api/admin/stea-code/products/:productId/source", requireAdmin, async (req, res) => {
     try {
-      const productId = req.params.productId;
+      const productId = String(req.params.productId);
       const { files } = req.body;
       const adminApp = getAdminApp();
       const adminDb = getFirestoreInstance(adminApp);
@@ -2098,17 +1904,10 @@ const _localStore: Record<string, any> = {
         updatedAt: FieldValue.serverTimestamp(),
       });
 
-      console.log("[stea-code source save]", productId);
+      catalogCache = null;
       res.json({ success: true, productId });
     } catch (e: any) {
-      // Dev fallback: save to in-memory store if Firestore is unavailable
-      const productId = req.params.productId;
-      const { files } = req.body;
-      _localStore._sources[productId] = {
-        files: Array.isArray(files) ? files : [],
-      };
-      console.log("[stea-code source save (dev fallback)]", productId);
-      res.json({ success: true, productId });
+      return res.status(503).json({ error: "Product storage unavailable", code: "STORAGE_UNAVAILABLE" });
     }
   });
 
@@ -2146,7 +1945,7 @@ const _localStore: Record<string, any> = {
 
         const result = await uploadAsset(key, req.file.buffer, contentType);
 
-        // Store package metadata in Firestore (dev fallback to in-memory).
+        // Store package metadata in Firestore.
         try {
           const adminApp = getAdminApp();
           const adminDb = getFirestoreInstance(adminApp);
@@ -2161,11 +1960,9 @@ const _localStore: Record<string, any> = {
             },
             { merge: true }
           );
+          catalogCache = null;
         } catch {
-          _localStore._products[productId] = {
-            ...(_localStore._products[productId] || {}),
-            package: { storageKey: key, size: result.size, filename: safeName },
-          };
+          return res.status(503).json({ error: "Could not persist asset metadata", code: "STORAGE_UNAVAILABLE" });
         }
 
         res.json({ success: true, key, size: result.size, filename: safeName });
@@ -2217,7 +2014,7 @@ const _localStore: Record<string, any> = {
           return res.status(400).json({ error: "No video or poster file uploaded.", code: "NO_FILE" });
         }
 
-        // Store preview metadata in Firestore (dev fallback to in-memory).
+        // Store preview metadata in Firestore.
         try {
           const adminApp = getAdminApp();
           const adminDb = getFirestoreInstance(adminApp);
@@ -2228,15 +2025,9 @@ const _localStore: Record<string, any> = {
             { preview: previewMeta },
             { merge: true }
           );
+          catalogCache = null;
         } catch {
-          _localStore._products[productId] = {
-            ...(_localStore._products[productId] || {}),
-            preview: {
-              ...((_localStore._products[productId]?.preview) || {}),
-              ...(result.video ? { videoKey: result.video.key } : {}),
-              ...(result.poster ? { posterKey: result.poster.key } : {}),
-            },
-          };
+          return res.status(503).json({ error: "Could not persist asset metadata", code: "STORAGE_UNAVAILABLE" });
         }
 
         res.json({ success: true, ...result });
@@ -2250,36 +2041,12 @@ const _localStore: Record<string, any> = {
   // GET /api/stea-code/products/:productId/download
   // Returns a 302 redirect to a signed R2 download URL for the product package.
   // Free products: no auth required. Premium: requires a valid entitlement.
-  app.get("/api/stea-code/products/:productId/download", async (req: any, res) => {
+  app.get("/api/stea-code/products/:productId/download", requireSteaCodeUser, async (req: any, res) => {
     try {
       const productId = String(req.params.productId).trim();
-      const product = await getResolvedSteaCodeProduct(productId, false);
+      const product = await getResolvedSteaCodeProduct(productId);
       if (!product) {
         return res.status(404).json({ error: "Product not found", code: "PRODUCT_NOT_FOUND" });
-      }
-
-      // For premium products, require auth + entitlement. For free products,
-      // skip auth entirely.
-      if (product.pricingType !== "free") {
-        const authHeader = req.headers.authorization || "";
-        const match = authHeader.match(/^Bearer\s+(.+)$/i);
-        if (!match) {
-          return res.status(401).json({ error: "Authentication required.", code: "AUTH_REQUIRED" });
-        }
-        let decoded: any;
-        try {
-          const adminApp = getAdminApp();
-          decoded = await getAdminAuth(adminApp).verifyIdToken(match[1]);
-        } catch {
-          return res.status(401).json({ error: "Invalid or expired token", code: "AUTH_REQUIRED" });
-        }
-        const adminApp = getAdminApp();
-        const adminDb = getFirestoreInstance(adminApp);
-        const entitlementId = `${decoded.uid}_${product.id}`;
-        const entitlementSnap = await adminDb.collection("stea_code_entitlements").doc(entitlementId).get();
-        if (!entitlementSnap.exists) {
-          return res.status(403).json({ error: "Premium access required.", code: "ACCESS_DENIED" });
-        }
       }
 
       // Get the package storage key from product metadata

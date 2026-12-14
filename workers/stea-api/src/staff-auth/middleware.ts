@@ -64,6 +64,10 @@ export async function requireStaff(
     return json("Access revoked", 403);
   }
 
+  if (!Object.prototype.hasOwnProperty.call(ROLE_ORDER, staff.role)) {
+    return json("Unknown staff role", 403);
+  }
+
   // Role hierarchy check
   if (minRole) {
     if (ROLE_ORDER[staff.role as StaffRole] < ROLE_ORDER[minRole]) {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { X, Search, School, BookOpen, Users, Loader2, MapPin, Check, AlertCircle } from "lucide-react";
+import { Copy, X, Search, School, BookOpen, Users, Loader2, MapPin, Check, AlertCircle } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { getFirebaseDb } from "../../firebase";

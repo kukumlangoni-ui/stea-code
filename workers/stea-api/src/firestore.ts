@@ -293,6 +293,36 @@ export async function listDocs(
   });
 }
 
+/**
+ * Bump the catalog cache version. The public catalog edge-cache key embeds
+ * this version, so every admin product write instantly invalidates the stale
+ * cached homepage (no more ghost cards for deleted/edited products).
+ * Best-effort: never let it break the underlying write.
+ */
+export async function bumpCatalogVersion(env: Env): Promise<void> {
+  try {
+    const version = crypto.randomUUID();
+    await env.DB.prepare(
+      `INSERT INTO meta (key, value) VALUES ('catalog_version', ?)
+       ON CONFLICT(key) DO UPDATE SET value = ?`
+    ).bind(version, version).run();
+  } catch {
+    // meta table may not exist yet (pre-migration) — ignore
+  }
+}
+
+/** Atomic insert. A duplicate must never become an update, even on concurrent creates. */
+export async function createDoc(env: Env, collection: string, id: string, data: Record<string, any>): Promise<boolean> {
+  const { tableName, schema } = resolveTable(collection);
+  const { columns, values } = prepareRow(data, id, schema);
+  const result = await env.DB.prepare(
+    `INSERT INTO ${tableName} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")}) ON CONFLICT DO NOTHING`
+  ).bind(...values).run();
+  if (result.meta.changes !== 1) return false;
+  if (tableName === "products") await bumpCatalogVersion(env);
+  return true;
+}
+
 export async function setDoc(
   env: Env,
   collection: string,
@@ -344,6 +374,7 @@ export async function setDoc(
       : `INSERT INTO ${tableName} (${columns.join(", ")}) VALUES (${placeholders}) ON CONFLICT(${pk}) DO NOTHING`;
 
   await env.DB.prepare(sql).bind(...values).run();
+  if (tableName === "products") await bumpCatalogVersion(env);
 }
 
 export async function deleteDoc(

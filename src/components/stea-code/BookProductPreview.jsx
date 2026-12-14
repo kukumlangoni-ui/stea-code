@@ -44,32 +44,27 @@ import { getSteaCodeEbookSalesPage } from "../../services/steaCodeCommerce.js";
  *
  * Card mode is a static preview on purpose: the iframe is `pointer-events: none`
  * so the whole card is one click target that opens the modal, and the cover's
- * own controls are hidden there (see hideCardChrome) rather than left dead.
+ * own controls are hidden there (see coverBridge) rather than left dead.
  * Clicking inside an iframe never bubbles to the parent document, so if the
  * iframe were interactive the card's modal would silently stop opening.
  */
-const CARD_CHROME_STYLE_ID = "stea-card-static";
-
-/**
- * A card is a single click target: the card's button opens the detail modal and
- * the iframe is transparent to clicks (see the `pointerEvents` below), so the
- * cover's own interactivity cannot work there. Its control row ("Front / Spine /
- * Back / Pages") and its "Drag to rotate" hint are only *shrunk* by the covers in
- * card mode, never hidden — so the card advertises buttons that do nothing.
- * Hide exactly those affordances, and only in card mode, so the book still fills
- * the card. The controls stay live inside the detail modal.
- *
- * Same document as the host (srcdoc + allow-same-origin), so a <style> tag is
- * enough and no Admin re-paste is needed for covers already in the database.
- * Idempotent: applyMode runs again on every resize / mode change.
- */
-function hideCardChrome(doc) {
-  if (doc.getElementById(CARD_CHROME_STYLE_ID)) return;
-  const el = doc.createElement("style");
-  el.id = CARD_CHROME_STYLE_ID;
-  el.textContent = "body.mode-card .ctrl,body.mode-card .hint{display:none !important}";
-  (doc.head || doc.documentElement).appendChild(el);
-}
+// Run layout adjustments inside the opaque frame. Covers may also implement
+// stea-preview-mode themselves. Only the embedding window may switch modes.
+const coverBridge = `
+<style>body.mode-card .ctrl,body.mode-card .hint{display:none !important}</style>
+<script>
+window.addEventListener("message", function (e) {
+  if (e.source !== parent || e.data?.type !== "stea-preview-mode") return;
+  const card = e.data.mode === "card";
+  document.documentElement.classList.toggle("card", card);
+  document.documentElement.classList.toggle("modal", !card);
+  document.body.classList.toggle("mode-card", card);
+  document.body.classList.toggle("mode-detail", !card);
+  window.dispatchEvent(new Event("resize"));
+  const fitCover = window.__fit || window.fit;
+  if (typeof fitCover === "function") fitCover.call(window);
+});
+</script>`;
 
 export default function BookProductPreview({ product, onBuy, mode = "detail", className = "", style, ...rest }) {
   const iframeRef = useRef(null);
@@ -110,61 +105,17 @@ export default function BookProductPreview({ product, onBuy, mode = "detail", cl
   // without refetching.
   const chosenHtml = mode === "card" && cardCoverHtml.trim() ? cardCoverHtml : salesPageHtml;
   const useBundledCover = state === "offline";
-  const srcDoc = useBundledCover ? bookPreviewHtml : chosenHtml;
+  const srcDoc = (useBundledCover ? bookPreviewHtml : chosenHtml) + coverBridge;
 
-  // Host → iframe: tell the embedded page which layout mode to use, and force the
-  // mode if the cover does not listen for the message.
-  //
-  // Not every authored cover handles `stea-preview-mode`. The STEACODE covers
-  // detect the card themselves with a viewport heuristic (roughly
-  // `innerWidth < 640 || innerHeight < 520`) and only re-run their sizing on a
-  // window `resize`. Inside a card frame both can misfire in ways that crop the
-  // book: the heuristic can pick the full sales-page layout, and a `fit()` that
-  // measured before layout settled keeps a stale, too-large scale — which shows
-  // up as the book running past the right/bottom edge of the card.
-  //
-  // So after the message: mirror the mode onto the document classes those covers
-  // key off, then dispatch `resize` so any resize-bound `fit()` re-measures
-  // against the settled layout. All of it is inside one try/catch because a cover
-  // served from another origin would make `contentDocument` throw.
   const applyMode = () => {
-    const frame = iframeRef.current;
-    const win = frame?.contentWindow;
-    if (!win) return;
-    try {
-      win.postMessage({ type: "stea-preview-mode", mode }, "*");
-    } catch (_) {}
-    try {
-      const doc = frame.contentDocument;
-      if (!doc?.documentElement) return;
-      const card = mode === "card";
-      doc.documentElement.classList.toggle("card", card);
-      doc.documentElement.classList.toggle("modal", !card);
-      if (doc.body) {
-        doc.body.classList.toggle("mode-card", card);
-        doc.body.classList.toggle("mode-detail", !card);
-      }
-      // Before measuring: hiding the control row / hint frees vertical space, so
-      // the fit below must see the final layout.
-      if (card) hideCardChrome(doc);
-      win.dispatchEvent(new Event("resize"));
-      // A cover usually exposes its own fit() — the STEACODE covers publish it as
-      // `window.__fit`, authored ones as a top-level `function fit()`. Calling it
-      // directly is stronger than relying on the `resize` listener above, because
-      // several authored covers never register one. `win.fit` is guarded by the
-      // typeof check so an unrelated global of that name is not invoked.
-      const refit = win.__fit || win.fit;
-      if (typeof refit === "function") refit.call(win);
-    } catch (_) {
-      /* cross-origin cover — the postMessage above is all we can do */
-    }
+    iframeRef.current?.contentWindow?.postMessage({ type: "stea-preview-mode", mode }, "*");
   };
 
   // iframe → host: forward the "Get the book" CTA.
   useEffect(() => {
     if (typeof onBuy !== "function") return;
     const handler = (event) => {
-      if (event?.data && event.data.type === "stea-ebook-buy") {
+      if (iframeRef.current && event.source === iframeRef.current.contentWindow && event.data?.type === "stea-ebook-buy") {
         onBuy(product);
       }
     };
@@ -207,6 +158,7 @@ export default function BookProductPreview({ product, onBuy, mode = "detail", cl
 
   return (
     <iframe
+      {...rest}
       ref={iframeRef}
       title={product?.titleEn || product?.title || "STEACODE eBook"}
       srcDoc={srcDoc}
@@ -223,9 +175,8 @@ export default function BookProductPreview({ product, onBuy, mode = "detail", cl
         pointerEvents: mode === "card" ? "none" : undefined,
         ...style,
       }}
-      sandbox="allow-scripts allow-same-origin allow-forms"
+      sandbox="allow-scripts"
       loading="lazy"
-      {...rest}
     />
   );
 }

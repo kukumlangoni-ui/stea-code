@@ -91,8 +91,6 @@ export interface WorkerEnv {
   RESEND_FROM?: string;
   /** Display name for the sender, e.g. "SteaCode". */
   RESEND_FROM_NAME?: string;
-  /** Set to "true" only on dev/staging to return the OTP in the API body. */
-  ALLOW_DEBUG_OTP?: string;
   // R2
   R2_ACCOUNT_ID: string;
   R2_ACCESS_KEY_ID: string;
@@ -118,17 +116,23 @@ export default {
     try {
       // ============ Public routes ============
 
+      if (method === "POST" && ["/stea-code/checkout", "/stea-code/checkout-product", "/stea-code/orders"].includes(apiPath)) {
+        return Response.json({ code: "CHECKOUT_DISABLED", error: "The STEACODE catalog is free." }, {
+          status: 410, headers: corsHeaders(request.headers.get("origin")),
+        });
+      }
+
       // Cloudflare Access session check — must be excluded from the Access app
       if (apiPath === "/auth/me" && method === "GET") {
         return handleAuthMe(request, env);
       }
 
-      // First-party email login (soft gate) — sets the `stea_session` cookie
+      // Retired unverified login
       if (apiPath === "/auth/login-email" && method === "POST") {
-        return handleLoginEmail(request, env);
+        return handleLoginEmail(request);
       }
 
-            // POST /api/auth/send-code — issue 6‑digit OTP
+      // POST /api/auth/send-code — issue 6‑digit OTP
       if (apiPath === "/auth/send-code" && method === "POST") {
         return handleAuthSendCode(request, env);
       }

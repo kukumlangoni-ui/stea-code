@@ -105,13 +105,11 @@ function buildSeoPayload(product, slug) {
   const canonical = `${SITE_ORIGIN}/products/${encodeURIComponent(productSlug)}`;
   const image = absoluteUrl(product.posterImageUrl, SITE_ORIGIN) || DEFAULT_OG_IMAGE;
 
-  const isFree = product.pricingType === "free";
-  const price = isFree ? "0" : Number(product.price || 0).toFixed(2);
   const offers = {
     "@type": "Offer",
     url: canonical,
     priceCurrency: product.currency || "USD",
-    price,
+    price: "0",
     availability: "https://schema.org/InStock",
     seller: { "@type": "Organization", name: SITE_NAME },
   };

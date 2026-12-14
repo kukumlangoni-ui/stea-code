@@ -298,7 +298,7 @@ function readCatalogCache(scope) {
     const raw = localStorage.getItem(getCatalogCacheKey(scope));
     if (!raw) return null;
     const entry = JSON.parse(raw);
-    if (!entry?.data) return null;
+    if (!Array.isArray(entry?.data?.products) || !Number.isFinite(entry.timestamp) || Date.now() - entry.timestamp > 300_000) return null;
     return entry;
   } catch {
     return null;
@@ -418,7 +418,7 @@ export async function getSteaCodeCatalog(options = {}) {
     : `${API_BASE}/api/stea-code/catalog`;
 
   // Try cache first for instant response unless forceFresh is set
-  const cachedEntry = options?.forceFresh ? null : readCatalogCache(cacheScope);
+  const cachedEntry = options?.forceFresh || !onFresh ? null : readCatalogCache(cacheScope);
 
   const fetchFresh = async () => {
     const sep = baseUrl.includes("?") ? "&" : "?";
@@ -448,7 +448,8 @@ export async function getSteaCodeCatalog(options = {}) {
       // so the retry returns the complete payload.
       data = await requestOnce();
     }
-    writeCatalogCache(cacheScope, data);
+    if (!Array.isArray(data?.products)) throw new Error("Invalid catalog response");
+    if (onFresh) writeCatalogCache(cacheScope, data);
     indexCatalogEngagement(data);
     if (onFresh) onFresh(data);
     return data;
