@@ -191,6 +191,10 @@ async function fullUiTest() {
         mockState.likes.set(key, likes);
         return json(res, 200, { ok: true, likes });
       }
+      if (sub === "/preview" || sub === "/preview-card") {
+        return json(res, 200, { preview: { enabled: true, runtime: "html",
+          fullDocument: "<!doctype html><button>Fixture preview</button>" } });
+      }
       if (sub === "") {
         return json(res, 200, { product: { ...fixture, views: mockState.views.get(key),
           likes: mockState.likes.get(key), hasSource: false } });
@@ -256,7 +260,7 @@ async function fullUiTest() {
       res.writeHead(500).end(String(e));
     }
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const port = server.address().port;
   const origin = `http://127.0.0.1:${port}`;
 
@@ -277,6 +281,14 @@ async function fullUiTest() {
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const page = await browser.newPage();
+  if (OFFLINE) {
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const url = new URL(req.url());
+      if (url.origin === origin || ["data:", "blob:", "about:"].includes(url.protocol)) return req.continue();
+      return req.abort();
+    });
+  }
   if (process.env.ENG_DEBUG) {
     page.on("console", (m) => console.log("[browser]", m.type(), m.text().slice(0, 300)));
     page.on("pageerror", (e) => console.log("[pageerror]", String(e).slice(0, 500)));
@@ -326,12 +338,17 @@ async function fullUiTest() {
 
     // 1) Like on the card.
     const before = Number(card0.likes);
-    await page.evaluate((s) => {
-      const el = document.querySelector(`.sc-code-card[data-slug="${s}"] .sc-code-card__social-like`);
-      el?.scrollIntoView({ block: "center" });
-    }, slug);
-    await sleep(300);
-    await page.click(`.sc-code-card[data-slug="${slug}"] .sc-code-card__social-like`);
+    const likeSelector = `.sc-code-card[data-slug="${slug}"] .sc-code-card__social-like`;
+    await page.$eval(likeSelector, el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    // Wait for layout and hover transitions before sending a real pointer click.
+    await page.hover(likeSelector);
+    await page.waitForFunction(selector => {
+      const el = document.querySelector(selector);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }, { timeout: 5000 }, likeSelector);
+    await page.locator(likeSelector).setTimeout(5000).click();
     if (process.env.ENG_DEBUG) {
       const dbg = await page.evaluate((s) => {
         const el = document.querySelector(`.sc-code-card[data-slug="${s}"] .sc-code-card__social-like`);

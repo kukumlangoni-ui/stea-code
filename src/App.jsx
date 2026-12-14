@@ -14,6 +14,7 @@ import { useAuth } from "./hooks/useAuth.js";
 import { useCloudflareAuth } from "./hooks/useCloudflareAuth.js";
 
 // Code pages
+const SteaCodeToolsPage = lazy(() => import("./pages/stea-code/tools/SteaCodeToolsPage.jsx"));
 const SteaCodeHomeV2 = lazy(() => import("./pages/stea-code/SteaCodeHomeV2.jsx"));
 const SteaCodeAdminApp = lazy(() => import("./admin-v2/SteaCodeAdminApp.jsx"));
 const StaffAuthGate = lazy(() => import("./admin-v2/StaffAuthGate.jsx"));
@@ -358,7 +359,10 @@ export default function App() {
                   <Route path="/prompts" element={<Navigate to="/code?view=tools" replace />} />
                   <Route path="/prompt/*" element={<Navigate to="/code?view=tools" replace />} />
                   <Route path="/digital-tools" element={<Navigate to="/code?view=tools" replace />} />
-                  <Route path="/tools" element={<Navigate to="/code?view=tools" replace />} />
+                  <Route path="/tools" element={<SteaCodeToolsPage />} />
+                  <Route path="/tools/gradient-generator" element={<SteaCodeToolsPage />} />
+                  <Route path="/tools/box-shadow-generator" element={<SteaCodeToolsPage />} />
+                  <Route path="/tools/json-formatter" element={<SteaCodeToolsPage />} />
                   <Route path="/subscriptions" element={<Navigate to="/code?view=tools" replace />} />
                   <Route path="/chatgpt" element={<Navigate to="/code?view=tools" replace />} />
                   <Route path="/ai" element={<Navigate to="/code?view=tools" replace />} />

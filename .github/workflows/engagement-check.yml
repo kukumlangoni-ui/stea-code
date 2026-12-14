@@ -1,12 +1,4 @@
-# Keeps the views/likes engagement system locked.
-#
-# Job 1 (api-roundtrip): hits production and verifies the real D1-backed API —
-#   numeric counters, no ghost-town zeros, view/like/unlike persistence.
-#   Net data impact per run: +1 view on one product; likes are restored.
-#
-# Job 2 (ui-offline): builds the app and drives the real UI in headless Chrome
-#   against deterministic local fixtures (no network) — card like, modal sync,
-#   unlike, reload persistence, and stale-cache recovery.
+# CI must never increment production counters.
 name: Engagement check
 
 on:
@@ -26,19 +18,6 @@ on:
   workflow_dispatch:
 
 jobs:
-  api-roundtrip:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Run engagement API round-trip
-        run: node scripts/verify-engagement.mjs
-        env:
-          STEA_API_BASE: https://steacode.com
-
   ui-offline:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -52,8 +31,18 @@ jobs:
         run: npm ci
         env:
           PUPPETEER_SKIP_DOWNLOAD: "1"
-      - name: Build
+      - name: Run engagement API round-trip against local Worker handlers
+        run: node tests/engagement.local.mjs
+      - name: Build with offline Firebase identifiers
         run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: offline-fixture
+          VITE_FIREBASE_AUTH_DOMAIN: fixture.invalid
+          VITE_FIREBASE_PROJECT_ID: demo-offline
+          VITE_FIREBASE_STORAGE_BUCKET: fixture.invalid
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "100000000000"
+          VITE_FIREBASE_APP_ID: "1:100000000000:web:000000000000"
+          SITEMAP_CATALOG_URL: http://127.0.0.1:9
       - name: UI flow against deterministic fixtures
         run: node scripts/verify-engagement.mjs --offline
         env:
