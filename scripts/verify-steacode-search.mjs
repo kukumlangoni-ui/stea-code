@@ -5,7 +5,7 @@ import { onRequestGet } from "../functions/products/[slug].js";
 
 const shell = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const json = (body, status = 200) => Response.json(body, { status });
-function render({ url = "https://steacode.com/products/sidebar?utm_source=test", slug = "sidebar", api, html = shell }) {
+function render({ url = "https://steacode.com/products/sidebar?utm_source=test", slug = "sidebar", api, html = shell, assetError = false }) {
   globalThis.fetch = async (upstream) => {
     assert.equal(new URL(upstream).pathname, "/api/stea-code/products/" + slug);
     return api();
@@ -30,11 +30,12 @@ function render({ url = "https://steacode.com/products/sidebar?utm_source=test",
   return onRequestGet({ request: new Request(url), params: { slug }, env: {
     ASSETS: { fetch: async (req) => {
       assert.equal(new URL(req.url).pathname, "/");
+      if (assetError) throw new Error("asset unavailable");
       return new Response(html, { headers: { "content-type": "text/html" } });
     } },
   } });
 }
-const product = { titleEn: "Sidebar <example>", shortDescriptionEn: "Useful & clear", slug: "sidebar", price: 0 };
+const product = { titleEn: "Sidebar <example>", shortDescriptionEn: "Useful & clear", status: "published", slug: "sidebar", price: 0 };
 test("renders metadata, plain product body and canonical; prevents shell overrides", async () => {
   const res = await render({ api: () => json({ product }) });
   assert.equal(res.status, 200);
@@ -66,4 +67,22 @@ test("non-production rendering is noindex", async () => {
   const res = await render({ url: "https://fixture.pages.dev/products/sidebar", api: () => json({ product }) });
   assert.equal(res.headers.get("x-robots-tag"), "noindex");
   assert.equal(res.headers.get("cache-control"), "no-store");
+});
+
+test("nonpublic records never become crawlable product HTML", async () => {
+  for (const state of [{ status: "draft" }, { status: "unpublished" }, { status: "archived" }, { deleted_at: "timestamp" }]) {
+    const res = await render({ api: () => json({ product: { ...product, ...state } }) });
+    assert.equal(res.status, 404);
+    assert.doesNotMatch(await res.text(), /Sidebar/);
+  }
+});
+test("ambiguous publication state and missing assets fail closed with 503", async () => {
+  for (const status of [undefined, null, "", 1]) {
+    const res = await render({ api: () => json({ product: { ...product, status } }) });
+    assert.equal(res.status, 503);
+    assert.doesNotMatch(await res.text(), /Sidebar/);
+  }
+  const res = await render({ api: () => json({ product }), assetError: true });
+  assert.equal(res.status, 503);
+  assert.equal(res.headers.get("retry-after"), "60");
 });

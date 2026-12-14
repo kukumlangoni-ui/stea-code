@@ -72,7 +72,7 @@ class AppendJsonLd {
 
 /**
  * Fetch the product from the existing Worker API (same origin → hits the
- * steacode.com/api/* route). Cached at the edge for 5 minutes.
+ * steacode.com/api/* route). Successful lookups may be cached briefly.
  */
 async function fetchProduct(request, slug) {
   try {
@@ -85,7 +85,12 @@ async function fetchProduct(request, slug) {
     const data = await res.json();
     if (res.status === 404 && data?.error === "Product not found") return { status: 404 };
     const product = data?.product;
-    if (!res.ok || !product || !(product.titleEn || product.title || product.titleZh)) return { status: 503 };
+    if (!res.ok || !product || typeof product !== "object" ||
+        typeof product.status !== "string" || !product.status.trim()) return { status: 503 };
+    // Do not depend on the upstream deployment to enforce publication.
+    if (product.status !== "published" || product.deleted_at) return { status: 404 };
+    if (![product.titleEn, product.title, product.titleZh].some((title) =>
+      typeof title === "string" && title.trim())) return { status: 503 };
     return { status: 200, product };
   } catch {
     return { status: 503 };
