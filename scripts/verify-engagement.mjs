@@ -191,6 +191,10 @@ async function fullUiTest() {
         mockState.likes.set(key, likes);
         return json(res, 200, { ok: true, likes });
       }
+      if (sub === "/preview" || sub === "/preview-card") {
+        return json(res, 200, { preview: { enabled: true, runtime: "html",
+          fullDocument: "<!doctype html><button>Fixture preview</button>" } });
+      }
       if (sub === "") {
         return json(res, 200, { product: { ...fixture, views: mockState.views.get(key),
           likes: mockState.likes.get(key), hasSource: false } });
@@ -256,7 +260,7 @@ async function fullUiTest() {
       res.writeHead(500).end(String(e));
     }
   });
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const port = server.address().port;
   const origin = `http://127.0.0.1:${port}`;
 
@@ -277,6 +281,14 @@ async function fullUiTest() {
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const page = await browser.newPage();
+  if (OFFLINE) {
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const url = new URL(req.url());
+      if (url.origin === origin || ["data:", "blob:", "about:"].includes(url.protocol)) return req.continue();
+      return req.abort();
+    });
+  }
   if (process.env.ENG_DEBUG) {
     page.on("console", (m) => console.log("[browser]", m.type(), m.text().slice(0, 300)));
     page.on("pageerror", (e) => console.log("[pageerror]", String(e).slice(0, 500)));
