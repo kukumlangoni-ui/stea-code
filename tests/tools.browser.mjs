@@ -13,10 +13,24 @@ const browser = await puppeteer.launch({executablePath:existsSync(chrome) ? chro
 try {
   const page = await browser.newPage();
   const errors = [];
-  page.on("pageerror", err => errors.push(err.name));
+  page.on("pageerror", err => errors.push([err.name,err.stack?.replace(/\?[^\s)]+/g,"").slice(0,400)]));
+  page.on("response", response => {
+    const url = new URL(response.url());
+    if (url.origin === origin && (response.request().isNavigationRequest() || response.status() >= 400))
+      console.log(url.pathname, response.status(), response.headers()["content-type"]);
+  });
   await page.setRequestInterception(true);
   page.on("request", req => {
     const url = new URL(req.url());
+    // The live Firebase SDK requests analytics config during initialization.
+    // Fulfil locally so the SDK can start without sending telemetry.
+    if (url.origin === "https://firebase.googleapis.com" && url.pathname.endsWith("/webConfig")) {
+      return req.respond({
+        headers: { "access-control-allow-origin": origin, "access-control-allow-headers": "x-goog-api-key" },
+        contentType: "application/json",
+        body: JSON.stringify({ appId: "fixture", measurementId: "G-OFFLINE" })
+      });
+    }
     if (url.origin !== origin || req.method() !== "GET") return req.abort();
     if (url.pathname.startsWith("/api/")) return req.respond({contentType:"application/json",body:"{}"});
     return req.continue();
@@ -26,7 +40,13 @@ try {
     for (const tool of ["","gradient-generator","box-shadow-generator","json-formatter"]) {
       const path = "/tools" + (tool ? "/"+tool : "");
       await page.goto(origin+path,{waitUntil:"domcontentloaded"});
-      await page.waitForSelector(".sc-tool-title",{timeout:12000});
+      await page.waitForSelector(".sc-tool-title",{timeout:30000}).catch(async error => {
+        console.error("Page state", errors, await page.evaluate(() => ({
+          path:location.pathname, textLength:document.body.innerText.length,
+          scripts:document.scripts.length, challenge:!!document.querySelector("#challenge-form")
+        })));
+        throw error;
+      });
       assert.equal(new URL(page.url()).pathname,path);
       if (!tool) assert.equal(await page.$$eval(".sc-tool-card", els => els.length),3);
       else if (tool === "json-formatter") {

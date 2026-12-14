@@ -27,3 +27,7 @@ Build with preserved sitemap, npm run typecheck and lint pass. 0 errors and 111 
 | regression | Updated stale host, dual-fetch, toolbar, insert, filtering, preview and audit contracts. |
 | v1 | Retired hero buttons replaced by search. Real defects in tools and prompt mapping repaired. |
 | moneyFlow | Paid initiation and payment return retired. Prior assertions retained in Git at 1ec0138. Test disabled initiation, signed transactional fulfillment, ownership and purchases. No real payments. |
+
+## Post-release validation
+
+Node 26 passed 12 runner entries including workerd and SQLite backup recovery, nine isolated engagement API assertions and 40 offline browser assertions. Build and both type checks passed. Lint returned zero errors and 111 warnings. The independent tools release passed scoped lint, Worker types, build, PR CI, 12 preview and 12 live browser checks. Main-based whole-project lint and root typing still have 73 and 59 errors respectively in the local release checkout. Do not infer those broad fixes shipped. See docs/operations/DEPLOYMENT_LOG.md for scope.

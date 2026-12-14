@@ -338,12 +338,17 @@ async function fullUiTest() {
 
     // 1) Like on the card.
     const before = Number(card0.likes);
-    await page.evaluate((s) => {
-      const el = document.querySelector(`.sc-code-card[data-slug="${s}"] .sc-code-card__social-like`);
-      el?.scrollIntoView({ block: "center" });
-    }, slug);
-    await sleep(300);
-    await page.click(`.sc-code-card[data-slug="${slug}"] .sc-code-card__social-like`);
+    const likeSelector = `.sc-code-card[data-slug="${slug}"] .sc-code-card__social-like`;
+    await page.$eval(likeSelector, el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    // Wait for layout and hover transitions before sending a real pointer click.
+    await page.hover(likeSelector);
+    await page.waitForFunction(selector => {
+      const el = document.querySelector(selector);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }, { timeout: 5000 }, likeSelector);
+    await page.locator(likeSelector).setTimeout(5000).click();
     if (process.env.ENG_DEBUG) {
       const dbg = await page.evaluate((s) => {
         const el = document.querySelector(`.sc-code-card[data-slug="${s}"] .sc-code-card__social-like`);
