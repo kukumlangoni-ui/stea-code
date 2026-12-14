@@ -36,13 +36,13 @@ export default function SteaCodeToolsPage() {
 
       {/* Header */}
       <header className="sc-market-header">
-        <a className="sc-market-brand" href="/code" aria-label="steacode home">
+        <a className="sc-market-brand" href="/" aria-label="steacode home">
           <img src="/stea-apps/stea-code.png" alt="" width={34} height={34} />
           <strong>steacode</strong>
         </a>
 
         <nav className="sc-market-nav" aria-label="Tools navigation">
-          <a href="/code">Explore</a>
+          <a href="/">Explore</a>
           <a href="/tools" className={!activeTool ? "is-active" : ""}>Tools</a>
           {DEV_TOOLS.map((t) => (
             <a
@@ -56,7 +56,7 @@ export default function SteaCodeToolsPage() {
         </nav>
 
         <div className="sc-market-actions">
-          <a href="/code" className="sc-tool-back-link">
+          <a href="/" className="sc-tool-back-link">
             <ArrowLeft size={15} />
             <span>steacode</span>
           </a>
@@ -80,10 +80,10 @@ export default function SteaCodeToolsPage() {
       <footer className="sc-market-footer">
         <strong>steacode Tools</strong>
         <nav aria-label="steacode footer">
-          <a href="/code">steacode</a>
+          <a href="/">steacode</a>
           <a href="/tools">All Tools</a>
-          <a href="/code">Components</a>
-          <a href="/code">Changelog</a>
+          <a href="/components">Components</a>
+          <a href="/blog">Blog</a>
         </nav>
       </footer>
     </div>
