@@ -432,6 +432,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState("home");
   const [q, setQ] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [activeSubcategory, setActiveSubcategory] = useState("All");
   const [activeTab, setActiveTab] = useState(DEFAULT_TAB);
@@ -1682,7 +1683,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
             offset: 0,
             category: activeTab === "library" && category === "Cheat Sheets" ? "" : category,
             activeTab,
-            search: q,
+            search: submittedSearch,
             forceFresh,
             onFresh: (fresh) => {
               if (!active) return;
@@ -1746,7 +1747,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     return () => {
       active = false;
     };
-  }, [catalogReloadToken, category, activeTab]);
+  }, [catalogReloadToken, category, activeTab, submittedSearch]);
 
     // Explore Code homepage products.
   //
@@ -2154,7 +2155,9 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       onOpenSearch({ query });
       return;
     }
-    // The storefront already filters this grid with q, but has no palette prop.
+    // Search the full published catalog on submit, not just items already loaded.
+    // Keep the draft input separate so typing does not hit the Worker on every key.
+    setSubmittedSearch(query);
     event.currentTarget?.querySelector("input")?.blur();
     const results = document.getElementById("trending");
     results?.focus({ preventScroll: true });
@@ -2166,7 +2169,9 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   useEffect(() => {
     let focusFrame;
     const onChatbotSearch = (event) => {
-      setQ(String(event.detail || "").trim());
+      const query = String(event.detail || "").trim();
+      setQ(query);
+      if (!query) setSubmittedSearch("");
       const input = heroV4Ref.current?.querySelector(".sc-welcome-search input");
       if (!input) return;
       cancelAnimationFrame(focusFrame);
@@ -2220,7 +2225,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
         offset: catalogNextOffset,
         category: activeTab === "library" && category === "Cheat Sheets" ? "" : category,
         activeTab,
-        search: q,
+        search: submittedSearch,
       });
       const nextProducts = Array.isArray(result?.products) ? result.products : [];
       setLiveCatalog((previous) => {
@@ -2249,6 +2254,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     catalogTotal,
     category,
     activeTab,
+    submittedSearch,
   ]);
 
   const handleProductExpansion = async () => {
@@ -2793,7 +2799,11 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   <form className="sc-welcome-search" onSubmit={submit} role="search">
                     <input
                       value={q}
-                      onChange={(event) => setQ(event.target.value)}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setQ(value);
+                        if (!value.trim()) setSubmittedSearch("");
+                      }}
                       placeholder={tLocal({ en: "Search components…", zhCN: "搜索组件…" })}
                       aria-label={tLocal({ en: "Search components", zhCN: "搜索组件" })}
                     />
