@@ -17,6 +17,7 @@ import {
   createSessionForEmail,
   clearedSessionCookie,
   renewSessionToken,
+  revokeSession,
   sessionCookie,
 } from "../session";
 import { sendVerificationCode, verifyCode } from "../otp";
@@ -169,7 +170,8 @@ export function handleAccessLogin(req: Request): Response {
  *
  * Clears the first-party session cookie and returns to the homepage.
  */
-export function handleAccessLogout(req: Request): Response {
+export async function handleAccessLogout(req: Request, env: WorkerEnv): Promise<Response> {
+  await revokeSession(req, env);
   const url = new URL(req.url);
   return new Response(null, {
     status: 302,

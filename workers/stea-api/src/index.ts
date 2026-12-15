@@ -147,7 +147,7 @@ export default {
         return handleAccessLogin(request);
       }
       if (apiPath === "/auth/logout" && method === "GET") {
-        return handleAccessLogout(request);
+        return await handleAccessLogout(request, env);
       }
 
       // Public lead capture for the premium soft gate (no auth by design)

@@ -63,6 +63,14 @@ function sessionTokenFromRequest(req: Request): string | null {
   return null;
 }
 
+/** Revoke only the active device. Other signed-in devices retain their sessions. */
+export async function revokeSession(req: Request, env: SessionEnv): Promise<void> {
+  const token = sessionTokenFromRequest(req);
+  if (!token) return;
+  const id = await sha256Hex("verified-v1:" + token);
+  await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
+}
+
 export function sessionCookie(token: string): string {
   return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}`;
 }

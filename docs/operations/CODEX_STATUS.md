@@ -13,3 +13,11 @@ Validation branch codex/release-validation restores developer tools, prompt copy
 - STAGING https://366d312d.steacode.pages.dev/tools verified for the frontend only. Broader recovery preview https://e4e7b3e7.steacode.pages.dev at eb6fb3a. No isolated cloud data plane verified.
 - BLOCKED OTP 016, free-only enforcement rollout and Studio backend changes remain separate. Require isolated D1 recovery, email delivery, permissions and signed-download verification before high-risk approval. Dependency upgrades, lint and type repairs remain on codex/release-validation.
 - Dot please independently check direct URLs, back navigation, keyboard focus, copy feedback, small-screen touch controls and behavior with tracking protection. Record SHA, browser and viewport. The six SEO fixture checks on Dot's isolated e4f9d0b passed locally. Still verify actual Pages product responses through a working API before release. Keep the earlier recovery-based branch off main.
+
+## 15 December · product indexing
+
+LIVE ad7aa6545438f54213f186674a1c182442b80dfe supersedes the tools baseline. See DEPLOYMENT_LOG.md for the incident, recovery and hosted checks. Dot should verify multiple published slugs including legacy price records, an unknown URL, crawler parity, canonical URLs, sitemap discovery and the mobile modal. No manual indexing submissions made.
+
+GITHUB eacae74023802297f4689d6bc2a31d9ce0adb64d reduces validation advisories to 37 high and 27 moderate. See docs/audit/DEPENDENCY_REVIEW.md. LOCAL registration, OTP reuse rejection, independent sessions, logout revocation, Studio poster/package upload, publish, search, preview, guest source response, signed download generation, unpublish and republish passed in isolated workerd. Provider delivery and signature acceptance remain unverified.
+
+All offered resources stay free through 1,000 genuine registered users and afterward unless explicitly changed by the founder. No automatic activation or new payment requirement. Preserve historical payment records.
