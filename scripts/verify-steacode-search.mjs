@@ -10,7 +10,7 @@ function render({ url = "https://steacode.com/products/sidebar?utm_source=test",
     assert.equal(new URL(upstream).origin, "https://steacode.com");
     assert.equal(new URL(upstream).search, "");
     assert.equal(options.method, "GET");
-    assert.equal(options.redirect, "error");
+    assert.equal(options.redirect, "manual");
     assert.deepEqual(options.headers, { Accept: "application/json" });
     assert.equal(new URL(upstream).pathname, "/api/stea-code/products/" + slug);
     return api();

@@ -77,9 +77,10 @@ async function fetchProduct(slug) {
     const res = await fetch(`${SITE_ORIGIN}/api/stea-code/products/${encodeURIComponent(slug)}`, {
       method: "GET",
       headers: { Accept: "application/json" },
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(8000),
     });
+    if (res.status >= 300 && res.status < 400) return { status: 503, stage: "metadata-redirect" };
     if (!res.headers.get("content-type")?.includes("application/json")) return { status: 503, stage: `metadata-http-${res.status}` };
     const data = await res.json();
     if (res.status === 404 && data?.error === "Product not found") return { status: 404 };
