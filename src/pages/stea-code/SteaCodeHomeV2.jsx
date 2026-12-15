@@ -5459,7 +5459,7 @@ function ProductDetail({
     } finally {
       setDownloadImageBusy(false);
     }
-  }, [currentUser, isFree, hasAccess, onOpenUnlockModal, product, setToast]);
+  }, [isFree, hasAccess, onOpenUnlockModal, product, setToast]);
 
   const handleDownloadClick = useCallback((e) => {
     e.stopPropagation();
