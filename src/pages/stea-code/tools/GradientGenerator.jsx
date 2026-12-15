@@ -172,12 +172,12 @@ export default function GradientGenerator() {
         </div>
 
         {/* Preview & Code Output */}
-        <div className="sc-tool-preview-pane">
-          <div className="sc-tool-preview-box" style={valid ? cssStyle : {}}>
-            <div className="sc-tool-preview-inner">
+        <section className="sc-tool-preview-pane">
+          <figure className="sc-tool-preview-box" style={valid ? cssStyle : {}}>
+            <figcaption className="sc-tool-preview-inner">
               <span>Live Gradient Preview</span>
-            </div>
-          </div>
+            </figcaption>
+          </figure>
 
           <div className="sc-tool-code-box">
             <div className="sc-tool-code-header">
@@ -197,7 +197,7 @@ export default function GradientGenerator() {
               <code>{valid ? cssValue : ""}</code>
             </pre>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

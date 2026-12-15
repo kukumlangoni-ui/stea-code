@@ -196,15 +196,15 @@ export default function BoxShadowGenerator() {
         </div>
 
         {/* Preview & Code Output */}
-        <div className="sc-tool-preview-pane">
-          <div className="sc-tool-preview-box is-shadow-preview-stage">
+        <section className="sc-tool-preview-pane">
+          <figure className="sc-tool-preview-box is-shadow-preview-stage">
             <div
               className="sc-tool-shadow-target-card"
               style={{ boxShadow: valid ? previewShadow : "none" }}
             >
               <span>Shadow Preview Card</span>
             </div>
-          </div>
+          </figure>
 
           <div className="sc-tool-code-box">
             <div className="sc-tool-code-header">
@@ -224,7 +224,7 @@ export default function BoxShadowGenerator() {
               <code>{valid ? cssValue : ""}</code>
             </pre>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

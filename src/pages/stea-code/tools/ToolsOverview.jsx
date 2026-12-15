@@ -54,14 +54,14 @@ export default function ToolsOverview() {
               className="sc-tool-card"
               to={tool.path}
             >
-              <div
+              <figure
                 className="sc-tool-card-preview"
                 style={{ background: tool.gradientPreview }}
               >
                 <div className="sc-tool-card-icon-bubble">
                   <Icon size={24} />
                 </div>
-              </div>
+              </figure>
               <div className="sc-tool-card-content">
                 <div className="sc-tool-card-meta">
                   <span className="sc-tool-card-badge">{tool.badge}</span>
