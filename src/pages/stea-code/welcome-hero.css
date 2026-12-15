@@ -216,7 +216,7 @@ html body .sc-v5-stage > .sc-market-hero.sc-home-hero.sc-hero-v4:has(> .sc-welco
 }
 /* Fit the supplied stack underneath the copy within the existing short sticky viewport. */
 @media (max-height: 710px) and (max-width: 850px) {
-  .sc-welcome { align-content: start; padding-top: 72px; }
+  .sc-welcome { align-content: start; padding-top: 130px; }
   .sc-welcome-layout { margin-block: 0; gap: 5px; }
   .sc-market-home .sc-market-hero .sc-welcome .sc-welcome-copy h1 { margin: 8px 0 15px !important; }
   .sc-market-home .sc-market-hero .sc-welcome .sc-welcome-copy p { line-height: 1.35 !important; }
@@ -224,15 +224,21 @@ html body .sc-v5-stage > .sc-market-hero.sc-home-hero.sc-hero-v4:has(> .sc-welco
   .sc-welcome-actions a { min-height: 34px; padding-block: 6px; }
   .sc-welcome-search { min-height: 37px; padding-block: 2px; }
   .sc-welcome-search button { width: 30px; height: 30px; }
-  .sc-welcome-showcase { width: min(81%, 246px, 42svh); }
+  .sc-welcome-showcase { width: min(80%, 207px, 40svh); }
+  .sc-welcome-benefits { display: none; }
 }
 @media (max-height: 600px) and (max-width: 479px) {
   .sc-welcome-layout { gap: 2px; }
-  .sc-welcome-showcase { width: min(78%, 210px, 37svh); }
+  .sc-welcome-showcase { width: min(78%, 182px, 36svh); }
+  .sc-market-home .sc-market-hero .sc-welcome .sc-welcome-copy p { font-size: 12px !important; }
 }
 @media (max-height: 520px) and (min-width: 480px) and (orientation: landscape) {
-  .sc-welcome { padding-top: 74px; }
+  .sc-welcome { padding-top: 142px; }
   .sc-welcome-layout { gap: 17px; }
   .sc-market-home .sc-market-hero .sc-welcome .sc-welcome-copy p { display: none; }
   .sc-welcome-showcase { width: min(100%, 62svh); }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-height: 710px) {
+  .sc-welcome { padding-top: 75px; }
 }
