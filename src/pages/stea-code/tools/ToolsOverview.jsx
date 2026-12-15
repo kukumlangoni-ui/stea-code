@@ -41,7 +41,7 @@ export default function ToolsOverview() {
         <span className="sc-tool-badge"><Wrench size={13} /> Built for Builders</span>
         <h1 className="sc-tool-title">Free Developer Tools</h1>
         <p className="sc-tool-sub">
-          Fast, client-side utilities with zero tracking, no login required, and instant clipboard export.
+          Generate CSS and format JSON in your browser. No sign-in required.
         </p>
       </div>
 
