@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 
 import { fileURLToPath } from 'url';
@@ -12,7 +13,24 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   return {
     base: '/',
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        name: 'steacode-preview-catalog-route',
+        apply: 'build',
+        closeBundle() {
+          // Preserve the exact checked-in Pages invocation manifest on main.
+          const branch = process.env.CF_PAGES_BRANCH;
+          if (process.env.CF_PAGES !== '1' || !branch || branch === 'main') return;
+          const routesPath = path.join(__dirname, 'dist', '_routes.json');
+          const routes = JSON.parse(readFileSync(routesPath, 'utf8'));
+          const route = '/api/stea-code/catalog';
+          if (!routes.include.includes(route)) routes.include.push(route);
+          writeFileSync(routesPath, JSON.stringify(routes, null, 2) + '\n');
+        }
+      },
+    ],
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(process.env.GEMINI_API_KEY || null),
       'process.env.API_KEY': JSON.stringify(process.env.API_KEY || null),

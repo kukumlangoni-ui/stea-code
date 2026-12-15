@@ -128,7 +128,6 @@ console.warn = (...args) => originalConsoleWarn.apply(console, safeArgsMap(args)
 import { BrowserRouter } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { SettingsProvider } from "./contexts/SettingsContext.jsx";
-import { SiteSettingsProvider } from "./contexts/SiteSettingsContext.jsx";
 import { CheckoutProvider } from "./contexts/CheckoutContext.jsx";
 import { PWAProvider } from "./contexts/PWAContext.jsx";
 
@@ -165,13 +164,11 @@ try {
       <ErrorBoundary>
         <BrowserRouter>
           <SettingsProvider>
-            <SiteSettingsProvider>
-              <CheckoutProvider>
-                <PWAProvider>
-                  <App />
-                </PWAProvider>
-              </CheckoutProvider>
-            </SiteSettingsProvider>
+            <CheckoutProvider>
+              <PWAProvider>
+                <App />
+              </PWAProvider>
+            </CheckoutProvider>
           </SettingsProvider>
         </BrowserRouter>
       </ErrorBoundary>
