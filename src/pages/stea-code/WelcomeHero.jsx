@@ -1,189 +1,213 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Code2, Grid2X2 } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Code2, Sparkle } from 'lucide-react';
 import { TABS } from '../../data/stea-code/tabs.js';
 import './welcome-hero.css';
 
-const buttonCss = `.amber-button {
-  border: 1px solid #6c461e;
-  border-radius: 999px;
-  padding: .8rem 1.15rem;
-  color: white;
-  background: linear-gradient(155deg, #6c401b, #201a17 65%);
-  box-shadow: inset 0 1px #ffffff38, 0 8px 20px #ec871d66;
-  transition: box-shadow .22s ease, translate .22s ease;
-}
-.amber-button:is(:hover, :focus-visible) {
-  box-shadow: inset 0 1px #ffffff48, 0 12px 26px #ec871d88;
-}
-.amber-button:focus-visible { outline: 2px solid #864528; outline-offset: 3px; }
-@media (prefers-reduced-motion: no-preference) {
-  .amber-button:is(:hover, :focus-visible) { translate: 0 -2px; }
-}`;
-
-const snippets = {
-  React: [
-    'export default function AmberButton() {',
-    '  return <>',
-    '    <button type="button"',
-    '      className="amber-button">',
-    '      Hover me →',
-    '    </button>',
-    '    <style>{`' + buttonCss + '`}</style>',
-    '  </>;',
-    '}',
-  ].join('\n'),
-  Tailwind: [
-    '<button type="button"',
-    '  class="rounded-full border border-amber-900',
-    '    bg-[linear-gradient(155deg,#6c401b,#201a17_65%)]',
-    '    px-5 py-3 text-white shadow-[0_8px_20px_#ec871d66]',
-    '    focus-visible:outline-2 focus-visible:outline-offset-4',
-    '    motion-safe:transition motion-safe:hover:-translate-y-0.5',
-    '    hover:shadow-[0_12px_26px_#ec871d88]">',
-    '  Hover me →',
-    '</button>',
-  ].join('\n'),
-  HTML: '<button class="amber-button" type="button">\n  Hover me →\n</button>\n<style>\n' + buttonCss + '\n</style>',
-};
-
-const componentCategories = TABS.components.categories.filter(({ id }) => id !== 'All').length;
-const codeTokens = /("[^"]*"|'[^']*'|<\/?[A-Za-z][\w-]*|\b(?:export|default|function|return)\b|\b(?:className|class|type)(?==)|#[a-f\d]{3,8}\b)/gi;
-
-function CodeLine({ line }) {
-  return line.split(codeTokens).map((token, index) => {
-    if (index % 2 === 0) return token;
-    const kind = /^['"#]/.test(token) ? 'value' : token.startsWith('<') ? 'tag' : 'keyword';
-    return <span className={`sc-welcome-code-${kind}`} key={index}>{token}</span>;
-  });
-}
-
-const clamp = (n, low = -1, high = 1) => Math.max(low, Math.min(high, n));
-const neutralMotion = ['--sc-rx', '--sc-ry', '--sc-parallax-x', '--sc-parallax-y', '--sc-magnet-x', '--sc-magnet-y', '--sc-spot-x', '--sc-spot-y'];
+const images = import.meta.glob('../../assets/welcome-featured/*.webp', {
+  eager: true, import: 'default', query: '?url',
+});
+const designs = [
+  ['fashion-editorial', { en: 'Fashion editorial with three models', zhCN: '三位模特的时尚大片' }, 1536],
+  ['synth-era', { en: 'SYNTH ERA fashion jacket website', zhCN: 'SYNTH ERA 夹克网站设计' }, 1536],
+  ['nite-riot', { en: 'NITE RIOT editorial website', zhCN: 'NITE RIOT 编辑风格网站设计' }, 2356],
+];
+const image = (name) => images[`../../assets/welcome-featured/${name}.webp`];
+const categories = TABS.components.categories.filter(({ id }) => id !== 'All').length;
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
+const position = ['front', 'rear', 'middle'];
 
 export default function WelcomeHero({ componentsHref, toolsHref = '/tools', search, tLocal, catalogCount }) {
-  const [tab, setTab] = useState('React');
   const [paused, setPaused] = useState(false);
-  const sceneRef = useRef(null);
-  const buttonRef = useRef(null);
+  const [reduced, setReduced] = useState(() => typeof window !== 'undefined' && window.matchMedia(reducedMotionQuery).matches);
+  const [active, setActive] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [next, setNext] = useState(null);
+  const [announcement, setAnnouncement] = useState('');
+  const pending = useRef(null);
+  const hero = useRef(null);
+  const stage = useRef(null);
+  const stack = useRef(null);
   const frame = useRef(0);
-  const resetPointer = () => {
+  const id = useId();
+  const stopped = paused || reduced || !active;
+
+  const resetPointer = useCallback(() => {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
-    for (const property of neutralMotion) sceneRef.current?.style.removeProperty(property);
-  };
+    stack.current?.style.removeProperty('--rx');
+    stack.current?.style.removeProperty('--ry');
+  }, []);
+
   useEffect(() => {
-    const input = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const reset = () => {
-      cancelAnimationFrame(frame.current);
-      frame.current = 0;
-      for (const property of neutralMotion) sceneRef.current?.style.removeProperty(property);
+    const media = window.matchMedia(reducedMotionQuery);
+    const root = hero.current;
+    const scene = root.parentElement;
+    const pinnedStage = scene.parentElement;
+    let onscreen = false;
+    let last = false;
+    const sync = () => {
+      const now = onscreen && !document.hidden &&
+        scene.style.visibility !== 'hidden' && pinnedStage.style.visibility !== 'hidden';
+      if (now !== last) {
+        last = now;
+        setActive(now);
+      }
     };
-    input.addEventListener('change', reset);
+    const onMotion = () => setReduced(media.matches);
+    const intersection = new IntersectionObserver(([entry]) => {
+      onscreen = entry.isIntersecting;
+      sync();
+    });
+    const visibility = new MutationObserver(sync);
+    intersection.observe(root);
+    for (const el of [scene, pinnedStage]) visibility.observe(el, { attributes: true, attributeFilter: ['style'] });
+    media.addEventListener('change', onMotion);
+    document.addEventListener('visibilitychange', sync);
     return () => {
-      input.removeEventListener('change', reset);
+      intersection.disconnect();
+      visibility.disconnect();
+      media.removeEventListener('change', onMotion);
+      document.removeEventListener('visibilitychange', sync);
       cancelAnimationFrame(frame.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (stopped) resetPointer();
+  }, [stopped, resetPointer]);
+
+  const rotate = useCallback((direction) => {
+    if (pending.current !== null) return;
+    const target = (current + direction + designs.length) % designs.length;
+    if (stopped) setCurrent(target);
+    else {
+      pending.current = target;
+      setNext(target);
+    }
+    return target;
+  }, [current, stopped]);
+
+  useEffect(() => {
+    if (next === null) return;
+    const finish = () => {
+      pending.current = null;
+      setCurrent(next);
+      setNext(null);
+    };
+    const timer = window.setTimeout(finish, stopped ? 0 : 420);
+    return () => window.clearTimeout(timer);
+  }, [next, stopped]);
+
+  useEffect(() => {
+    if (stopped || hover || focus || next !== null) return;
+    const timer = window.setTimeout(() => rotate(1), current === 0 ? 5200 : 4800);
+    return () => window.clearTimeout(timer);
+  }, [stopped, hover, focus, next, current, rotate]);
+
   const trackPointer = (event) => {
-    if (paused || event.pointerType !== 'mouse' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (stopped || event.pointerType !== 'mouse') return;
     const { clientX, clientY } = event;
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
-      frame.current = 0;
-      const scene = sceneRef.current;
-      if (!scene) return;
-      const r = scene.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const x = clamp(((clientX - r.left) / r.width) * 2 - 1);
-      const y = clamp(((clientY - r.top) / r.height) * 2 - 1);
-      const set = (name, value, unit) => scene.style.setProperty(name, value.toFixed(2) + unit);
-      set('--sc-rx', -y * 5, 'deg');
-      set('--sc-ry', x * 7, 'deg');
-      set('--sc-parallax-x', x * 10, 'px');
-      set('--sc-parallax-y', y * 10, 'px');
-      const b = buttonRef.current?.getBoundingClientRect();
-      if (b) {
-        const bx = (clientX - b.left) / b.width * 2 - 1;
-        const by = (clientY - b.top) / b.height * 2 - 1;
-        const proximity = clamp(1 - Math.max(Math.abs(bx), Math.abs(by)) / 3, 0, 1);
-        set('--sc-magnet-x', clamp(bx) * 5 * proximity, 'px');
-        set('--sc-magnet-y', clamp(by) * 5 * proximity, 'px');
-        set('--sc-spot-x', 50 + clamp(bx) * 35, '%');
-        set('--sc-spot-y', 62 + clamp(by) * 20, '%');
-      }
+      const rect = stage.current?.getBoundingClientRect();
+      if (!rect?.width || !rect.height) return;
+      stack.current?.style.setProperty('--rx', `${(.5 - (clientY - rect.top) / rect.height) * 7}deg`);
+      stack.current?.style.setProperty('--ry', `${((clientX - rect.left) / rect.width - .5) * 10}deg`);
     });
   };
-  const id = useId();
+  const manual = (direction) => {
+    const target = rotate(direction);
+    if (target !== undefined) setAnnouncement(tLocal(designs[target][1]));
+  };
   const stats = [
-    [catalogCount > 0 ? String(catalogCount) : 'UI', tLocal({ en: 'Catalog items', zhCN: '资源' })],
-    [String(componentCategories), tLocal({ en: 'Categories', zhCN: '分类' })],
-    ['$0', tLocal({ en: 'Free access', zhCN: '免费使用' })],
-    [String(Object.keys(snippets).length), tLocal({ en: 'Code formats', zhCN: '代码格式' })]
+    [catalogCount > 0 ? String(catalogCount) : 'UI', { en: 'Catalog items', zhCN: '资源' }],
+    [String(categories), { en: 'Categories', zhCN: '分类' }],
+    ['$0', { en: 'Free Access', zhCN: '免费使用' }],
+    [String(designs.length), { en: 'Featured designs', zhCN: '精选设计' }],
   ];
-  return <div className={`sc-welcome${paused ? ' sc-welcome-paused' : ''}`}>
+
+  return <div ref={hero} className={`sc-welcome${stopped ? ' sc-welcome-paused' : ''}`}>
     <div className="sc-welcome-atmosphere" aria-hidden="true">
-      <svg className="sc-welcome-waves" viewBox="0 0 1440 360" preserveAspectRatio="none">
-        <defs><linearGradient id={`${id}-wave-a`}><stop stopColor="#f2dcff"/><stop offset=".48" stopColor="#ffd1a8"/><stop offset="1" stopColor="#c7b5ff"/></linearGradient><linearGradient id={`${id}-wave-b`}><stop stopColor="#e5d8ff"/><stop offset=".55" stopColor="#fff1df"/><stop offset="1" stopColor="#b9a4f4"/></linearGradient></defs>
-        <path className="sc-welcome-wave-one" fill={`url(#${id}-wave-a)`} d="M-180 190 Q100 320 360 230 T800 240 T1260 140 T1620 100 V400 H-180Z"/>
-        <path className="sc-welcome-wave-two" fill={`url(#${id}-wave-b)`} d="M-180 100 Q120 80 360 250 T850 260 T1250 120 T1620 160 V400 H-180Z"/>
+      <svg className="sc-welcome-waves" viewBox="0 0 1440 300" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id={`${id}-wave`}><stop stopColor="#e8ddff" /><stop offset=".5" stopColor="#fff" /><stop offset="1" stopColor="#ffe0c5" /></linearGradient>
+          <linearGradient id={`${id}-fade`} x2="0" y2="1"><stop stopColor="white" /><stop offset="1" stopColor="white" stopOpacity="0" /></linearGradient>
+          <mask id={`${id}-mask`}><rect width="1440" height="300" fill={`url(#${id}-fade)`} /></mask>
+        </defs>
+        <path d="M0 50 Q240 245 480 185 T960 160 T1440 0 V300 H0Z" fill={`url(#${id}-wave)`} mask={`url(#${id}-mask)`} />
       </svg>
     </div>
     <div className="sc-welcome-layout">
       <div className="sc-welcome-copy">
-        <span className="sc-welcome-kicker"><Code2 size={17} aria-hidden="true" />{tLocal({ en: 'Build · Customize · Copy · Free', zhCN: '构建 · 自定义 · 复制 · 免费' })}</span>
+        <span className="sc-welcome-kicker">
+          <span className="sc-welcome-badge-icon"><Sparkle size={16} aria-hidden="true" /></span>
+          <span>{tLocal({ en: 'Build', zhCN: '构建' })} <i /> {tLocal({ en: 'Customize', zhCN: '自定义' })} <i /> {tLocal({ en: 'Copy', zhCN: '复制' })}</span>
+          <span className="sc-welcome-badge-free">{tLocal({ en: 'Free Access', zhCN: '免费使用' })}</span>
+        </span>
         <h1>
           {tLocal({ en: 'Free UI components.', zhCN: '免费 UI 组件。' })}<br />
           {tLocal({ en: 'Built for', zhCN: '专为' })}{' '}
           <span className="sc-welcome-gradient-word">
             {tLocal({ en: 'developers.', zhCN: '开发者打造。' })}
-            <svg className="sc-welcome-underline" viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true">
-              <defs><linearGradient id={`${id}-underline`}>
-                <stop stopColor="#EA5836" /><stop offset=".5" stopColor="#C43791" /><stop offset="1" stopColor="#803CFF" />
-              </linearGradient></defs>
-              <path d="M3 19 Q180 -2 357 17" fill="none" stroke={`url(#${id}-underline)`} strokeWidth="4" strokeLinecap="round" />
+            <svg className="sc-welcome-underline" viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true">
+              <defs><linearGradient id={`${id}-underline`}><stop stopColor="#e65a32" /><stop offset="1" stopColor="#803cff" /></linearGradient></defs>
+              <path d="M2 17 Q180 -2 358 16" stroke={`url(#${id}-underline)`} strokeWidth="3.5" strokeLinecap="round" fill="none" />
             </svg>
           </span>
         </h1>
-        <p>{tLocal({ en: 'Copy and customize UI components, animations and developer tools for your next project.', zhCN: '为下一个项目复制并自定义 UI 组件、动画和开发工具。' })}</p>
+        <p>{tLocal({ en: 'Copy and customize UI components, stunning website designs, animations and developer tools for your next project.', zhCN: '为下一个项目复制并自定义 UI 组件、网站设计、动画和开发工具。' })}</p>
         <div className="sc-welcome-actions">
-          <a className="sc-welcome-primary" href={componentsHref}><Grid2X2 size={16} aria-hidden="true" />{tLocal({ en: 'Explore components', zhCN: '浏览组件' })}<ArrowRight size={16} aria-hidden="true" /></a>
-          <Link className="sc-welcome-secondary" to={toolsHref}><Code2 size={17} aria-hidden="true" />{tLocal({ en: 'Developer tools', zhCN: '开发工具' })}</Link>
+          <a className="sc-welcome-primary" href={componentsHref}>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.7" /><rect x="14" y="3" width="7" height="7" rx="1.7" />
+              <rect x="3" y="14" width="7" height="7" rx="1.7" /><rect x="14" y="14" width="7" height="7" rx="1.7" />
+            </svg>
+            {tLocal({ en: 'Explore components', zhCN: '浏览组件' })}<ArrowRight className="sc-welcome-arrow" aria-hidden="true" />
+          </a>
+          <Link className="sc-welcome-secondary" to={toolsHref}><Code2 aria-hidden="true" />{tLocal({ en: 'Developer tools', zhCN: '开发工具' })}</Link>
         </div>
         {search}
         <dl className="sc-welcome-benefits">
-          {stats.map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          {stats.map(([value, label]) => <div key={label.en}><dt>{tLocal(label)}</dt><dd>{value}</dd></div>)}
         </dl>
       </div>
-      <div className="sc-welcome-showcase" ref={sceneRef} onPointerMove={trackPointer} onPointerLeave={resetPointer} onPointerCancel={resetPointer}>
-        <div className="sc-welcome-layer sc-welcome-layer-back" aria-hidden="true"/><div className="sc-welcome-layer sc-welcome-layer-mid" aria-hidden="true"/>
-        <div className="sc-welcome-tilt">
-          <div className="sc-welcome-window">
-            <div className="sc-welcome-window-bar" aria-hidden="true"><i /><i /><i /></div>
-            <div className="sc-welcome-window-body">
-              <div className="sc-welcome-preview">
-                <span className="sc-welcome-tag">{tLocal({ en: 'Button', zhCN: '按钮' })}</span>
-                <button ref={buttonRef} type="button" className="sc-welcome-demo-button">
-                  {tLocal({ en: 'Hover me', zhCN: '悬停试试' })}<ArrowRight size={14} aria-hidden="true" />
-                </button>
-              </div>
-              <div className="sc-welcome-editor">
-                <div className="sc-welcome-formats" role="group" aria-label={tLocal({ en: 'Example format', zhCN: '示例格式' })}>
-                  {Object.keys(snippets).map(name => (
-                    <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>
-                  ))}
-                </div>
-                <pre tabIndex={0} aria-label={tLocal({ en: `${tab} example`, zhCN: `${tab} 示例` })}><code>{snippets[tab].split('\n').map((line, index) => (
-                  <span className="sc-welcome-line" key={index}><b aria-hidden="true">{index + 1}</b><span><CodeLine line={line} /></span></span>
-                ))}</code></pre>
-                <small>{tLocal({ en: 'Illustrative code example', zhCN: '代码演示示例' })}</small>
-              </div>
-            </div>
-          </div>
+      <div className="sc-welcome-showcase" ref={stage}
+        role="region" aria-label={tLocal({ en: 'Featured designs', zhCN: '精选设计' })}
+        onPointerMove={trackPointer}
+        onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHover(true); }}
+        onPointerLeave={() => { setHover(false); resetPointer(); }}
+        onPointerCancel={() => { setHover(false); resetPointer(); }}
+        onPointerDown={(event) => { if (event.pointerType !== 'mouse') setHover(true); }}
+        onPointerUp={(event) => { if (event.pointerType !== 'mouse') setHover(false); }}
+        onFocus={() => setFocus(true)}
+        onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocus(false); }}
+      >
+        <div className="sc-welcome-stack" ref={stack}>
+          {designs.map(([name, label, width], index) => {
+            const offset = (index - current + designs.length) % designs.length;
+            const small = image(`${name}-480`);
+            return <div className="sc-welcome-card" key={name}
+              data-position={position[offset] ?? 'parked'}
+              data-exiting={offset === 0 && next !== null ? '' : undefined}
+              aria-hidden={offset !== 0}>
+              <img src={image(name)} srcSet={small ? `${small} 480w, ${image(name + "-960")} 960w, ${image(name)} ${width}w` : undefined}
+                sizes="(max-width: 460px) 310px, (max-width: 850px) 375px, (max-width: 1300px) 410px, 540px"
+                alt={tLocal(label)} width="1650" height="1000" decoding="async" fetchPriority={index === 0 ? 'high' : 'low'} />
+            </div>;
+          })}
         </div>
+        <div className="sc-welcome-controls" role="group" aria-label={tLocal({ en: 'Design controls', zhCN: '设计切换' })}>
+          <button type="button" onClick={() => manual(-1)} aria-label={tLocal({ en: 'Previous design', zhCN: '上一个设计' })}><ChevronLeft size={17} aria-hidden="true" /></button>
+          <button type="button" onClick={() => manual(1)} aria-label={tLocal({ en: 'Next design', zhCN: '下一个设计' })}><ChevronRight size={17} aria-hidden="true" /></button>
+        </div>
+        <span className="sc-welcome-sr" role="status">{announcement}</span>
       </div>
     </div>
-    <button className="sc-welcome-motion" type="button" onClick={() => { resetPointer(); setPaused(p => !p); }}>{paused ? tLocal({ en: 'Resume motion', zhCN: '继续动画' }) : tLocal({ en: 'Pause motion', zhCN: '暂停动画' })}</button>
+    {!reduced && <button className="sc-welcome-motion" type="button" onClick={() => setPaused(p => !p)}>
+      {paused ? tLocal({ en: 'Resume motion', zhCN: '继续动画' }) : tLocal({ en: 'Pause motion', zhCN: '暂停动画' })}
+    </button>}
   </div>;
 }
