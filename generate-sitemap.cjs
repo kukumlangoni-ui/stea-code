@@ -17,7 +17,13 @@ async function fetchProducts() {
     const res = await fetch(CATALOG_URL, { signal: controller.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    return Array.isArray(data.products) ? data.products : [];
+    if (!Array.isArray(data.products)) throw new Error('Invalid catalog response');
+    const slugs = [...new Set(data.products
+      .filter((product) => product && !product.deleted_at && product.status === 'published')
+      .map((product) => product.slug)
+      .filter((slug) => typeof slug === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/.test(slug)))];
+    if (!slugs.length) throw new Error('Catalog contains no usable product URLs');
+    return slugs;
   } finally {
     clearTimeout(timer);
   }
@@ -50,10 +56,9 @@ async function generateSitemap() {
   xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
   xml += `  <url>\n    <loc>${SITE}/</loc>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n`;
 
-  products.forEach((product) => {
-    if (!product || !product.slug) return;
+  products.forEach((slug) => {
     xml += `  <url>\n`;
-    xml += `    <loc>${SITE}/products/${product.slug}</loc>\n`;
+    xml += `    <loc>${SITE}/products/${slug}</loc>\n`;
     xml += `    <changefreq>weekly</changefreq>\n`;
     xml += `    <priority>0.8</priority>\n`;
     xml += `  </url>\n`;

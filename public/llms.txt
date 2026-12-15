@@ -1,0 +1,8 @@
+# STEACODE
+
+> STEACODE is an online catalog of user interface components and templates for web development. Product pages provide the component description, preview and available code options.
+
+## Browse
+
+- [STEACODE catalog](https://steacode.com/)
+- [Product sitemap](https://steacode.com/sitemap.xml): Discover the canonical pages for published components.

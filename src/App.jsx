@@ -53,6 +53,15 @@ const isChunkLoadError = (message) =>
 const BENIGN_ERROR =
   /ResizeObserver loop|^Script error\.?$|AbortError|The operation was aborted|Non-Error promise rejection|play\(\) failed because the user didn't interact/i;
 
+// Preserve only the public text rendered by Pages if the product chunk fails
+// during startup. Never reuse this snapshot for another route.
+const initialProduct = typeof document !== "undefined" &&
+  document.documentElement.hasAttribute("data-steacode-product") ? {
+    path: window.location.pathname,
+    name: document.querySelector("#root main h1")?.textContent,
+    description: document.querySelector("#root main p")?.textContent,
+  } : null;
+
 class LocalErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -143,6 +152,16 @@ class LocalErrorBoundary extends Component {
 
   render() {
     if (this.state.hasError) {
+      if (initialProduct?.name && initialProduct.path === window.location.pathname) {
+        return (
+          <main style={{maxWidth: 720, margin: "4rem auto", padding: "1.5rem", fontFamily: "system-ui", lineHeight: 1.6}}>
+            <h1>{initialProduct.name}</h1>
+            <p>{initialProduct.description}</p>
+            <p>Interactive preview unavailable. <a href={initialProduct.path}>Reload this component</a></p>
+            <a href="/">Browse STEACODE components</a>
+          </main>
+        );
+      }
       const detail = import.meta.env.DEV
         ? String(this.state.error?.stack || this.state.error?.message || "")
         : "";
