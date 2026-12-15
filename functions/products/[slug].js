@@ -80,19 +80,19 @@ async function fetchProduct(slug) {
       redirect: "error",
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.headers.get("content-type")?.includes("application/json")) return { status: 503 };
+    if (!res.headers.get("content-type")?.includes("application/json")) return { status: 503, stage: `metadata-http-${res.status}` };
     const data = await res.json();
     if (res.status === 404 && data?.error === "Product not found") return { status: 404 };
     const product = data?.product;
     if (!res.ok || !product || typeof product !== "object" ||
-        typeof product.status !== "string" || !product.status.trim()) return { status: 503 };
+        typeof product.status !== "string" || !product.status.trim()) return { status: 503, stage: "publication" };
     // Do not depend on the upstream deployment to enforce publication.
     if (product.status !== "published" || product.deleted_at) return { status: 404 };
     if (![product.titleEn, product.title, product.titleZh].some((title) =>
-      typeof title === "string" && title.trim())) return { status: 503 };
+      typeof title === "string" && title.trim())) return { status: 503, stage: "title" };
     return { status: 200, product };
   } catch {
-    return { status: 503 };
+    return { status: 503, stage: "metadata-read" };
   }
 }
 
@@ -154,15 +154,18 @@ export async function onRequestGet(context) {
   const slug = String(params?.slug || "").trim();
 
   // Only metadata from the published-product endpoint enters this document.
-  const statusPage = (status) => {
+  const statusPage = (status, stage = "shell") => {
     const title = status === 404 ? "Component not found" : "Component temporarily unavailable";
     const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
-    if (status === 503) headers["Retry-After"] = "60";
+    if (status === 503) {
+      headers["Retry-After"] = "60";
+      if (new URL(request.url).hostname.endsWith(".pages.dev")) headers["X-Product-Stage"] = stage;
+    }
     return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>${title} | STEACODE</title><main><h1>${title}</h1><p><a href="/">Browse STEACODE components</a></p></main></html>`, { status, headers });
   };
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/.test(slug)) return statusPage(404);
   const result = await fetchProduct(slug);
-  if (result.status !== 200) return statusPage(result.status);
+  if (result.status !== 200) return statusPage(result.status, result.stage);
 
   let assetResponse;
   try {
