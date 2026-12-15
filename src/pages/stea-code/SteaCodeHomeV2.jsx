@@ -45,7 +45,6 @@ import {
   makeFreeCodeAction,
   makePurchasesAction,
   setSteaCodePendingAction } from "../../services/steaCodeResumeAction.js";
-import { startActivityTracking } from "../../services/userActivity.js";
 import { fetchEntitlements } from "../../services/steaCodeEntitlements.js";
 import {
   downloadSteaCodeSource,
@@ -63,7 +62,6 @@ import {
 } from "../../services/steaCodeCommerce.js";
 import { copyImageToClipboard, downloadImageFile, fetchImageBlob } from "../../utils/downloadImage.js";
 import { buildProductArticle } from "../../services/productArticle.js";
-import { trackUserEvent } from "../../services/analytics.js";
 import SteaCodeFooter from "../../components/stea-code/SteaCodeFooter.jsx";
 import SponsoredCard from "../../components/stea-code/SponsoredCard.jsx";
 import SmartAdSlot from "../../components/stea-code/SmartAdSlot.jsx";
@@ -1016,13 +1014,6 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       btn.removeEventListener("keydown", stopAutoplay);
     };
   }, []);
-
-  // Start/stop user activity tracking along with auth state
-  useEffect(() => {
-    if (!localAuthUser) return undefined;
-    const stopTracking = startActivityTracking(localAuthUser);
-    return () => stopTracking();
-  }, [localAuthUser]);
 
   const effectiveUser = user !== undefined ? user : localAuthUser;
   const signedInEmail = (effectiveUser?.email || "").trim();
@@ -5224,33 +5215,17 @@ function ProductDetail({
   }, []);
 
   // Shared success handlers — fire ONLY when copy/download succeeds.
-  // 100% free pivot: copying is NOT gated by sign-in. `user` is optional and
-  // only used to attach an email to the analytics event when available.
+  // Copy is not gated by sign-in. Cloudflare remains the copy counter.
   const handleCopySourceSuccess = useCallback(() => {
-    const user = currentUser;
     setCopiedCode(true);
     recordSteaCodeCopy(getProductIdentity(product));
-    void trackUserEvent("copy", {
-      productId: getProductIdentity(product),
-      productSlug: product?.slug || "",
-      email: user?.email || "",
-    });
     setToast({ type: "success", message: "Source code copied" });
     setTimeout(() => setCopiedCode(false), 2200);
     setTimeout(() => setToast(null), 2600);
     // Affiliate funnel: prompt the user to build with Runable AI.
     setCopiedType("code");
     setShowAffiliateModal(true);
-  }, [product, currentUser]);
-
-  const handleDownloadSuccess = useCallback((pid) => {
-    const cleanId = pid || getProductIdentity(product);
-    void trackUserEvent("download", {
-      productId: cleanId,
-      productSlug: product?.slug || "",
-      email: (currentUser)?.email || "",
-    });
-  }, [product, currentUser]);
+  }, [product]);
 
   // Action executors — no sign-in gate (100% free pivot).
 
@@ -5325,7 +5300,6 @@ function ProductDetail({
     setDownloading(true);
     try {
       await downloadSteaCodeSource(cleanId);
-      handleDownloadSuccess(cleanId);
     } catch (err) {
       console.error("[download] failed:", err);
       setToast({ type: "error", message: err?.message || "Download failed" });
@@ -5333,7 +5307,7 @@ function ProductDetail({
     } finally {
       setTimeout(() => setDownloading(false), 1500);
     }
-  }, [currentUser, handleGateAction, product, handleDownloadSuccess, setToast]);
+  }, [currentUser, handleGateAction, product, setToast]);
 
   // Button click handlers — 100% free pivot: no sign-in gate. Any visitor
   // reaches the clipboard logic; `hasAccess` only ever blocks premium
@@ -5378,13 +5352,6 @@ function ProductDetail({
   const handleCopyImageSuccess = useCallback((fellBack = false) => {
     setImageDownloaded(true);
     setCopyImageFellBack(fellBack);
-    void trackUserEvent(fellBack ? "download" : "copy", {
-      productId: getProductIdentity(product),
-      productSlug: product?.slug || "",
-      email: currentUser?.email || "",
-      kind: "image",
-      fellBack: fellBack ? true : undefined,
-    });
     setToast({
       type: "success",
       message: fellBack ? "Image saved to your downloads!" : "Image Copied!",
@@ -5395,7 +5362,7 @@ function ProductDetail({
     // Affiliate funnel
     setCopiedType("image");
     setShowAffiliateModal(true);
-  }, [product, currentUser]);
+  }, []);
 
   const executeCopyImage = useCallback(async () => {
     // No sign-in gate here: images of free products copy for EVERYONE.
@@ -5471,7 +5438,6 @@ function ProductDetail({
       setTimeout(() => setToast(null), 3200);
       return;
     }
-    const user = currentUser;
     const baseName = product?.titleEn || product?.title || product?.slug || "steacode-image";
     // No "Working…" label here on purpose: the save is near-instant, so the
     // user should go straight to the "Image saved to your downloads!" toast.
@@ -5480,12 +5446,6 @@ function ProductDetail({
     try {
       await downloadImageFile(imageUrl, baseName);
       setImageSavedDownload(true);
-      void trackUserEvent("download", {
-        productId: getProductIdentity(product),
-        productSlug: product?.slug || "",
-        email: user?.email || "",
-        kind: "image",
-      });
       setToast({ type: "success", message: "Image saved to your downloads!" });
       setTimeout(() => setImageSavedDownload(false), 2400);
       setTimeout(() => setToast(null), 3200);
@@ -6410,13 +6370,6 @@ function ProductDetail({
                 className="cssbuttons-io-button"
                 type="button"
                 onClick={() => {
-                  void trackUserEvent("affiliate_click", {
-                    provider: "runable",
-                    source: "copy_modal",
-                    copiedType,
-                    productId: getProductIdentity(product),
-                    productSlug: product?.slug || "",
-                  });
                   window.open(
                     `https://runable.link/steacode?utm_source=steacode&utm_medium=modal&utm_campaign=copy_to_build&utm_content=${copiedType}`,
                     "_blank",

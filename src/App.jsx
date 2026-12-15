@@ -252,11 +252,25 @@ function PageLoadingFallback() {
   );
 }
 
+// The legacy admin fallback belongs only to staff routes. Public STEACODE
+// uses the Cloudflare session and must not initialize the old Firebase app.
+function SteaCodeAdminRoute({ baseRoute }) {
+  const { user, loading } = useAuth();
+  return (
+    <StaffAuthGate>
+      <SteaCodeAdminApp
+        baseRoute={baseRoute}
+        user={user}
+        authLoading={loading}
+        onRequireSignIn={() => window.dispatchEvent(new Event("open-auth"))}
+      />
+    </StaffAuthGate>
+  );
+}
+
 export default function App() {
   // Storefront sessions come from Cloudflare Access.
   const { user: cfUser, loading: cfLoading } = useCloudflareAuth();
-  // Admin still relies on the legacy Firebase staff flow.
-  const { user: firebaseUser, loading: firebaseLoading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -356,20 +370,12 @@ export default function App() {
                   {/* Admin */}
                   <Route
                     path="/admin/*"
-                    element={
-                      <StaffAuthGate>
-                        <SteaCodeAdminApp baseRoute="/admin" user={firebaseUser} authLoading={firebaseLoading} onRequireSignIn={() => window.dispatchEvent(new Event("open-auth"))} />
-                      </StaffAuthGate>
-                    }
+                    element={<SteaCodeAdminRoute baseRoute="/admin" />}
                   />
                   <Route path="/admin" element={<Navigate to="/admin/products" replace />} />
                   <Route
                     path="/code-admin/*"
-                    element={
-                      <StaffAuthGate>
-                        <SteaCodeAdminApp baseRoute="/code-admin" user={firebaseUser} authLoading={firebaseLoading} onRequireSignIn={() => window.dispatchEvent(new Event("open-auth"))} />
-                      </StaffAuthGate>
-                    }
+                    element={<SteaCodeAdminRoute baseRoute="/code-admin" />}
                   />
                   <Route path="/code-admin" element={<Navigate to="/code-admin/products" replace />} />
 
