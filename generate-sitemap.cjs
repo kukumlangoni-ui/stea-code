@@ -19,7 +19,7 @@ async function fetchProducts() {
     const data = await res.json();
     if (!Array.isArray(data.products)) throw new Error('Invalid catalog response');
     const slugs = [...new Set(data.products
-      .filter((product) => product && (!product.status || product.status === 'published'))
+      .filter((product) => product && !product.deleted_at && product.status === 'published')
       .map((product) => product.slug)
       .filter((slug) => typeof slug === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/.test(slug)))];
     if (!slugs.length) throw new Error('Catalog contains no usable product URLs');

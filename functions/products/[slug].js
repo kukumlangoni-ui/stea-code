@@ -13,7 +13,7 @@
 
 const SITE_ORIGIN = "https://steacode.com";
 const SITE_NAME = "STEA Code";
-const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-image.jpg`;
+const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/stea-code-logo.png`;
 const DESCRIPTION_LIMIT = 160;
 const TITLE_LIMIT = 60;
 
@@ -66,20 +66,19 @@ class AppendJsonLd {
     this.json = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
   }
   element(element) {
-    element.append(`<script type="application/ld+json">${this.json}</script>`, { html: true });
+    element.append(`<script id="seo-page-json-ld" type="application/ld+json">${this.json}</script>`, { html: true });
   }
 }
 
-/**
- * Fetch the product from the existing Worker API (same origin → hits the
- * steacode.com/api/* route). Successful lookups may be cached briefly.
- */
-async function fetchProduct(request, slug) {
+// Pages previews have no Worker route. Read only this public metadata URL,
+// never forwarding the incoming host, credentials, query, or redirects.
+async function fetchProduct(slug) {
   try {
-    const apiUrl = new URL(`/api/stea-code/products/${encodeURIComponent(slug)}`, request.url);
-    const res = await fetch(apiUrl.toString(), {
+    const res = await fetch(`${SITE_ORIGIN}/api/stea-code/products/${encodeURIComponent(slug)}`, {
+      method: "GET",
       headers: { Accept: "application/json" },
-      cf: { cacheTtlByStatus: { "200": 60, "400-599": -1 } },
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.headers.get("content-type")?.includes("application/json")) return { status: 503 };
     const data = await res.json();
@@ -100,22 +99,21 @@ async function fetchProduct(request, slug) {
 function buildSeoPayload(product, slug) {
   const name =
     String(product.titleEn || product.title || product.titleZh || "").trim() ||
-    "Premium web component";
+    "Web component";
   const title = truncate(`${name} — ${SITE_NAME}`, TITLE_LIMIT);
   const description = truncate(
     product.shortDescriptionEn ||
       product.description ||
       product.shortDescriptionZh ||
       product.descriptionZh ||
-      `${name} — a premium, copy-paste web component from ${SITE_NAME}.`,
+      `${name} — a free web component from ${SITE_NAME}.`,
     DESCRIPTION_LIMIT
   );
   const productSlug = /^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/.test(product.slug || "") ? product.slug : slug;
   const canonical = `${SITE_ORIGIN}/products/${encodeURIComponent(productSlug)}`;
   const image = absoluteUrl(product.posterImageUrl, SITE_ORIGIN) || DEFAULT_OG_IMAGE;
 
-  const isFree = product.pricingType === "free";
-  const price = isFree ? "0" : Number(product.price || 0).toFixed(2);
+  const price = "0";
   const offers = {
     "@type": "Offer",
     url: canonical,
@@ -158,12 +156,12 @@ export async function onRequestGet(context) {
   // Only metadata from the published-product endpoint enters this document.
   const statusPage = (status) => {
     const title = status === 404 ? "Component not found" : "Component temporarily unavailable";
-    const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" };
+    const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
     if (status === 503) headers["Retry-After"] = "60";
     return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>${title} | STEACODE</title><main><h1>${title}</h1><p><a href="/">Browse STEACODE components</a></p></main></html>`, { status, headers });
   };
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/.test(slug)) return statusPage(404);
-  const result = await fetchProduct(request, slug);
+  const result = await fetchProduct(slug);
   if (result.status !== 200) return statusPage(result.status);
 
   let assetResponse;
@@ -182,6 +180,8 @@ export async function onRequestGet(context) {
     .on("title", new SetTitleText(seo.title))
     .on('meta[name="description"]', new SetContentAttribute(seo.description))
     .on('link[rel="canonical"]', new SetHrefAttribute(seo.canonical))
+    .on('meta[property="og:site_name"]', new SetContentAttribute(SITE_NAME))
+    .on('meta[name="keywords"]', { element(element) { element.remove(); } })
     .on('meta[property="og:title"]', new SetContentAttribute(seo.title))
     .on('meta[property="og:description"]', new SetContentAttribute(seo.description))
     .on('meta[property="og:url"]', new SetContentAttribute(seo.canonical))
@@ -210,7 +210,7 @@ export async function onRequestGet(context) {
   headers.delete("Content-Length");
   headers.delete("ETag");
   const isProduction = new URL(request.url).hostname === "steacode.com";
-  headers.set("Cache-Control", isProduction ? "public, max-age=60, s-maxage=60" : "no-store");
+  headers.set("Cache-Control", "no-store");
   if (!isProduction) headers.set("X-Robots-Tag", "noindex");
   return new Response(transformed.body, {
     status: transformed.status,
