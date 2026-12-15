@@ -3015,7 +3015,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
               Skip intro
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" width="14" height="14" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
             </a>
-            <div className="sc-v5-cue" aria-hidden="true"><i />Scroll to explore</div>
+            <div className="sc-v5-cue" aria-hidden="true"><i />{tLocal({ en: "Scroll to explore", zhCN: "向下滚动探索" })}<ChevronDown size={18} strokeWidth={2.25} /></div>
               </div>
             </div>
 
