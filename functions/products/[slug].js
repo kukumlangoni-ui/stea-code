@@ -7,13 +7,13 @@
  * existing Worker API, and injects everything into the static index.html
  * shell at the edge — first byte already contains the final SEO tags.
  *
- * Invoked only for /products/* (see public/_routes.json). React still mounts
+ * Invoked only for /products/* (see public/_routes.json). React still hydrates
  * the same shell afterwards, so the SPA is unaffected.
  */
 
 const SITE_ORIGIN = "https://steacode.com";
 const SITE_NAME = "STEA Code";
-const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/stea-code-logo.png`;
+const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-image.jpg`;
 const DESCRIPTION_LIMIT = 160;
 const TITLE_LIMIT = 60;
 
@@ -26,8 +26,7 @@ function truncate(text, limit) {
 function absoluteUrl(value, origin) {
   if (!value) return null;
   try {
-    const url = new URL(value, origin);
-    return url.protocol === "https:" ? url.toString() : null;
+    return new URL(value, origin).toString();
   } catch {
     return null;
   }
@@ -66,55 +65,48 @@ class AppendJsonLd {
     this.json = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
   }
   element(element) {
-    element.append(`<script id="seo-page-json-ld" type="application/ld+json">${this.json}</script>`, { html: true });
+    element.append(`<script type="application/ld+json">${this.json}</script>`, { html: true });
   }
 }
 
-// Pages previews have no Worker route. Read only this public metadata URL,
-// never forwarding the incoming host, credentials, query, or redirects.
-async function fetchProduct(slug) {
+/**
+ * Fetch the product from the existing Worker API (same origin → hits the
+ * steacode.com/api/* route). Cached at the edge for 5 minutes.
+ */
+async function fetchProduct(request, slug) {
   try {
-    const res = await fetch(`${SITE_ORIGIN}/api/stea-code/products/${encodeURIComponent(slug)}`, {
-      method: "GET",
+    const apiUrl = new URL(`/api/stea-code/products/${encodeURIComponent(slug)}`, request.url);
+    const res = await fetch(apiUrl.toString(), {
       headers: { Accept: "application/json" },
-      redirect: "manual",
-      signal: AbortSignal.timeout(8000),
+      cf: { cacheTtl: 300, cacheEverything: true },
     });
-    if (res.status >= 300 && res.status < 400) return { status: 503, stage: "metadata-redirect" };
-    if (!res.headers.get("content-type")?.includes("application/json")) return { status: 503, stage: `metadata-http-${res.status}` };
+    if (!res.ok) return null;
     const data = await res.json();
-    if (res.status === 404 && data?.error === "Product not found") return { status: 404 };
-    const product = data?.product;
-    if (!res.ok || !product || typeof product !== "object" ||
-        typeof product.status !== "string" || !product.status.trim()) return { status: 503, stage: "publication" };
-    // Do not depend on the upstream deployment to enforce publication.
-    if (product.status !== "published" || product.deleted_at) return { status: 404 };
-    if (![product.titleEn, product.title, product.titleZh].some((title) =>
-      typeof title === "string" && title.trim())) return { status: 503, stage: "title" };
-    return { status: 200, product };
+    return data?.product || null;
   } catch {
-    return { status: 503, stage: "metadata-read" };
+    return null;
   }
 }
 
 function buildSeoPayload(product, slug) {
   const name =
     String(product.titleEn || product.title || product.titleZh || "").trim() ||
-    "Web component";
+    "Premium web component";
   const title = truncate(`${name} — ${SITE_NAME}`, TITLE_LIMIT);
   const description = truncate(
     product.shortDescriptionEn ||
       product.description ||
       product.shortDescriptionZh ||
       product.descriptionZh ||
-      `${name} — a free web component from ${SITE_NAME}.`,
+      `${name} — a premium, copy-paste web component from ${SITE_NAME}.`,
     DESCRIPTION_LIMIT
   );
-  const productSlug = /^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/.test(product.slug || "") ? product.slug : slug;
+  const productSlug = String(product.slug || slug).trim();
   const canonical = `${SITE_ORIGIN}/products/${encodeURIComponent(productSlug)}`;
   const image = absoluteUrl(product.posterImageUrl, SITE_ORIGIN) || DEFAULT_OG_IMAGE;
 
-  const price = "0";
+  const isFree = product.pricingType === "free";
+  const price = isFree ? "0" : Number(product.price || 0).toFixed(2);
   const offers = {
     "@type": "Offer",
     url: canonical,
@@ -134,7 +126,7 @@ function buildSeoPayload(product, slug) {
         image: [image],
         category: product.category || "Web Components",
         brand: { "@type": "Brand", name: SITE_NAME },
-        ...(Number(product.price) === 0 && product.price != null ? { offers } : {}),
+        offers,
       },
       {
         "@type": "SoftwareApplication",
@@ -142,40 +134,43 @@ function buildSeoPayload(product, slug) {
         description,
         operatingSystem: "Web",
         applicationCategory: "DeveloperApplication",
-        ...(Number(product.price) === 0 && product.price != null ? { offers } : {}),
+        offers,
       },
     ],
   };
 
-  return { name, title, description, canonical, image, jsonLd };
+  return { title, description, canonical, image, jsonLd };
 }
 
 export async function onRequestGet(context) {
   const { request, env, params } = context;
   const slug = String(params?.slug || "").trim();
 
-  // Only metadata from the published-product endpoint enters this document.
-  const statusPage = (status, stage = "shell") => {
-    const title = status === 404 ? "Component not found" : "Component temporarily unavailable";
-    const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
-    if (status === 503) {
-      headers["Retry-After"] = "60";
-      if (new URL(request.url).hostname.endsWith(".pages.dev")) headers["X-Product-Stage"] = stage;
-    }
-    return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>${title} | STEACODE</title><main><h1>${title}</h1><p><a href="/">Browse STEACODE components</a></p></main></html>`, { status, headers });
-  };
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/.test(slug)) return statusPage(404);
-  const result = await fetchProduct(slug);
-  if (result.status !== 200) return statusPage(result.status, result.stage);
+  // 1. Load the static SPA shell.
+  // Request the root path, NOT /index.html: Cloudflare Pages issues a 308
+  // redirect from /index.html to /, and env.ASSETS.fetch does not follow that
+  // redirect. Fetching /index.html therefore returns the 308 itself; handing
+  // that response back to the browser bounced every /products/:slug deep link
+  // straight to the homepage (soft-404 / unindexable product pages).
+  const shellUrl = new URL("/", request.url);
+  let assetResponse = await env.ASSETS.fetch(new Request(shellUrl.toString(), request));
 
-  let assetResponse;
-  try {
-    assetResponse = await env.ASSETS.fetch(new Request(new URL("/", request.url)));
-  } catch {
-    return statusPage(503);
+  // Defensive: if the asset fetch still returns a same-origin redirect, follow
+  // it once to the real HTML body instead of returning the redirect to the browser.
+  if (
+    assetResponse.status >= 300 &&
+    assetResponse.status < 400 &&
+    assetResponse.headers.get("location")
+  ) {
+    const redirectUrl = new URL(assetResponse.headers.get("location"), request.url);
+    assetResponse = await env.ASSETS.fetch(new Request(redirectUrl.toString(), request));
   }
-  if (!assetResponse.ok || !assetResponse.headers.get("content-type")?.includes("text/html")) return statusPage(503);
-  const product = result.product;
+
+  if (!assetResponse.ok || !slug) return assetResponse;
+
+  // 2. Resolve the product. Unknown slug → plain shell (React renders the 404).
+  const product = await fetchProduct(request, slug);
+  if (!product) return assetResponse;
 
   // 3. Inject SEO tags into the shell.
   const seo = buildSeoPayload(product, slug);
@@ -184,8 +179,6 @@ export async function onRequestGet(context) {
     .on("title", new SetTitleText(seo.title))
     .on('meta[name="description"]', new SetContentAttribute(seo.description))
     .on('link[rel="canonical"]', new SetHrefAttribute(seo.canonical))
-    .on('meta[property="og:site_name"]', new SetContentAttribute(SITE_NAME))
-    .on('meta[name="keywords"]', { element(element) { element.remove(); } })
     .on('meta[property="og:title"]', new SetContentAttribute(seo.title))
     .on('meta[property="og:description"]', new SetContentAttribute(seo.description))
     .on('meta[property="og:url"]', new SetContentAttribute(seo.canonical))
@@ -199,23 +192,11 @@ export async function onRequestGet(context) {
     .on('meta[property="twitter:url"]', new SetContentAttribute(seo.canonical))
     .on('meta[name="twitter:image"]', new SetContentAttribute(seo.image))
     .on('meta[property="twitter:image"]', new SetContentAttribute(seo.image))
-    .on("#seo-json-ld-static", { element(element) { element.remove(); } })
-    .on("html", { element(element) { element.setAttribute("data-steacode-product", "true"); } })
-    .on("#root", {
-      element(element) {
-        const escape = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        element.setInnerContent(`<main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p><p><a href="/">Browse STEACODE components</a></p></main>`, { html: true });
-      },
-    })
     .on("head", new AppendJsonLd(seo.jsonLd))
     .transform(assetResponse);
 
   const headers = new Headers(transformed.headers);
-  headers.delete("Content-Length");
-  headers.delete("ETag");
-  const isProduction = new URL(request.url).hostname === "steacode.com";
-  headers.set("Cache-Control", "no-store");
-  if (!isProduction) headers.set("X-Robots-Tag", "noindex");
+  headers.set("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
   return new Response(transformed.body, {
     status: transformed.status,
     statusText: transformed.statusText,
