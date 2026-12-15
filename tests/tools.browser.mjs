@@ -73,7 +73,7 @@ try {
           return sum + [0.2126, 0.7152, 0.0722][i] *
             (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
         }, 0);
-        const selectors = ".sc-tool-title, .sc-tool-sub, .sc-tool-guide, .sc-tool-guide a, .sc-tool-card-title, .sc-tool-card-desc, .sc-tool-label, .sc-tool-hex-input, .sc-tool-code-snippet, .sc-tool-textarea";
+        const selectors = ".sc-market-brand, .sc-market-nav a, .sc-tool-back-link, .sc-market-footer strong, .sc-market-footer a, .sc-tool-title, .sc-tool-sub, .sc-tool-guide, .sc-tool-guide a, .sc-tool-card-title, .sc-tool-card-desc, .sc-tool-label, .sc-tool-hex-input, .sc-tool-code-snippet, .sc-tool-textarea";
         return [...document.querySelectorAll(selectors)].filter(el => {
           const fg = luminance(rgb(getComputedStyle(el).color));
           let backdrop = [255, 255, 255];
@@ -92,7 +92,10 @@ try {
       assert.equal(new URL(page.url()).pathname,path);
       assert.deepEqual(await page.$$eval('link[rel="canonical"]',links=>links.map(el=>el.href)),["https://steacode.com"+path]);
       assert.equal(await page.title(),toolPages[path].title);
-      if (!tool) assert.equal(await page.$$eval("a.sc-tool-card[href]", els => els.length),3);
+      if (!tool) {
+        assert.equal(await page.$$eval("a.sc-tool-card[href]", els => els.length),3);
+        assert.ok(await page.$$eval(".sc-tool-card-preview", els => els.every(el => /gradient/.test(getComputedStyle(el).backgroundImage))));
+      }
       else if (tool === "json-formatter") {
         await page.click(".sc-tool-clear-btn");
         await page.type("textarea.sc-tool-textarea",'{"value":2}');
@@ -104,12 +107,23 @@ try {
       } else {
         const output = () => page.$eval(".sc-tool-code-snippet",el=>el.textContent);
         const before = await output();
+        const visual = () => tool === "gradient-generator"
+          ? page.$eval(".sc-tool-preview-box", el => getComputedStyle(el).backgroundImage)
+          : page.$eval(".sc-tool-shadow-target-card", el => getComputedStyle(el).boxShadow);
+        const beforeVisual = await visual();
+        assert.match(beforeVisual, tool === "gradient-generator" ? /gradient/ : /px/);
         if (tool==="gradient-generator") await page.click(".sc-tool-dir-btn:not(.is-active)");
         else {
           await page.focus('input[type="range"]');
           await page.keyboard.press("ArrowRight");
         }
         assert.notEqual(await output(),before);
+        await page.waitForFunction((kind, before) => {
+          const gradient = kind === "gradient-generator";
+          const el = document.querySelector(gradient ? ".sc-tool-preview-box" : ".sc-tool-shadow-target-card");
+          const style = getComputedStyle(el);
+          return (gradient ? style.backgroundImage : style.boxShadow) !== before;
+        }, {timeout: 3000}, tool, beforeVisual);
         const field = ".sc-tool-hex-input";
         await page.$eval(field,el=>{el.focus();el.select();});
         await page.keyboard.type("invalid-color");

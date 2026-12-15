@@ -10,6 +10,21 @@
   background: #fff;
 }
 
+.sc-v2-tools-page .sc-market-header {
+  padding-inline: clamp(16px, 3vw, 40px);
+  background: #fff;
+  border-color: #e2e8f0;
+}
+
+.sc-v2-tools-page .sc-market-brand { color: var(--tools-text); }
+
+/* Override the legacy global footer rule for these routes alone. */
+.sc-v2-tools-page .sc-market-footer strong,
+.sc-v2-tools-page .sc-market-footer a { color: var(--tools-muted) !important; }
+.sc-v2-tools-page .sc-market-footer a:hover { color: var(--tools-accent) !important; }
+
+.sc-v2-tools-page :is(.sc-tool-card-preview, .sc-tool-preview-box) { margin: 0; }
+
 .sc-v2-tools-page :is(.sc-market-nav, .sc-tool-controls, .sc-tool-card, .sc-tool-shadow-target-card) {
   color: var(--tools-text);
   background: #fff;
