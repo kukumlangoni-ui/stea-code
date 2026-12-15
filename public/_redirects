@@ -5,4 +5,8 @@
 /layouts /templates 301
 /layouts/* /templates/:splat 301
 
+/tools /tools.html 200
+/tools/gradient-generator /tools/gradient-generator.html 200
+/tools/box-shadow-generator /tools/box-shadow-generator.html 200
+/tools/json-formatter /tools/json-formatter.html 200
 /* /index.html 200

@@ -1,4 +1,6 @@
 import React from "react";
+import SEO from "../../../components/SEO.jsx";
+import { toolPages, toolSchema } from "./toolPages.js";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, Code2, Sparkles, Wrench } from "lucide-react";
 import GradientGenerator from "./GradientGenerator.jsx";
@@ -14,7 +16,9 @@ export default function SteaCodeToolsPage() {
   const location = useLocation();
 
   // Route matching
-  const currentPath = location.pathname.replace(/\/$/, "");
+  const currentPath = location.pathname.toLowerCase().replace(/\/$/, "");
+  const page = toolPages[currentPath];
+  const schema = toolSchema(currentPath);
   let activeTool = null;
 
   if (toolId) {
@@ -34,6 +38,10 @@ export default function SteaCodeToolsPage() {
       </div>
       <div className="sc-v2-veil" aria-hidden="true" />
 
+      <SEO title={page.title} description={page.description} canonical={schema.url}
+        siteName="STEACODE" ogImage="https://steacode.com/stea-code-logo.png"
+        noIndex={window.location.hostname.endsWith(".pages.dev")}
+        structuredData={schema} />
       {/* Header */}
       <header className="sc-market-header">
         <a className="sc-market-brand" href="/" aria-label="steacode home">
@@ -74,6 +82,15 @@ export default function SteaCodeToolsPage() {
         ) : (
           <ToolsOverview />
         )}
+        <section className="sc-tool-guide">
+          <h2>{page.guide}</h2>
+          <ol>{page.steps.map(step => <li key={step}>{step}</li>)}</ol>
+          <nav aria-label="Related developer tools">
+            {Object.entries(toolPages).filter(([path]) => path !== currentPath).map(([path, other]) =>
+              <a key={path} href={path}>{other.heading}</a>
+            )}
+          </nav>
+        </section>
       </main>
 
       {/* Footer */}

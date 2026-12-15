@@ -25,6 +25,7 @@ export default function GradientGenerator() {
   const [direction, setDirection] = useState("135deg");
   const [copied, setCopied] = useState(false);
 
+  const valid = [color1, color2].every(value => /^#[0-9a-f]{6}$/i.test(value));
   const cssValue = useMemo(() => {
     if (direction === "radial") {
       return `background: radial-gradient(circle, ${color1}, ${color2});`;
@@ -40,6 +41,7 @@ export default function GradientGenerator() {
   }, [color1, color2, direction]);
 
   const copyCss = () => {
+    if (!valid) return;
     navigator.clipboard.writeText(cssValue).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -93,12 +95,15 @@ export default function GradientGenerator() {
                 <div className="sc-tool-color-input-wrap">
                   <input
                     type="color"
-                    value={color1}
+                    aria-label="Color 1"
+                    value={/^#[0-9a-f]{6}$/i.test(color1) ? color1 : "#000000"}
                     onChange={(e) => setColor1(e.target.value)}
                     className="sc-tool-color-picker"
                   />
                   <input
                     type="text"
+                    aria-label="Color 1 hex"
+                    aria-invalid={!/^#[0-9a-f]{6}$/i.test(color1)}
                     value={color1}
                     onChange={(e) => setColor1(e.target.value)}
                     className="sc-tool-hex-input"
@@ -111,12 +116,15 @@ export default function GradientGenerator() {
                 <div className="sc-tool-color-input-wrap">
                   <input
                     type="color"
-                    value={color2}
+                    aria-label="Color 2"
+                    value={/^#[0-9a-f]{6}$/i.test(color2) ? color2 : "#000000"}
                     onChange={(e) => setColor2(e.target.value)}
                     className="sc-tool-color-picker"
                   />
                   <input
                     type="text"
+                    aria-label="Color 2 hex"
+                    aria-invalid={!/^#[0-9a-f]{6}$/i.test(color2)}
                     value={color2}
                     onChange={(e) => setColor2(e.target.value)}
                     className="sc-tool-hex-input"
@@ -165,7 +173,7 @@ export default function GradientGenerator() {
 
         {/* Preview & Code Output */}
         <div className="sc-tool-preview-pane">
-          <div className="sc-tool-preview-box" style={cssStyle}>
+          <div className="sc-tool-preview-box" style={valid ? cssStyle : {}}>
             <div className="sc-tool-preview-inner">
               <span>Live Gradient Preview</span>
             </div>
@@ -177,14 +185,16 @@ export default function GradientGenerator() {
               <button
                 type="button"
                 className={`sc-tool-copy-btn ${copied ? "is-copied" : ""}`}
+                disabled={!valid}
                 onClick={copyCss}
               >
                 {copied ? <Check size={14} /> : <Copy size={14} />}
                 <span>{copied ? "Copied!" : "Copy CSS"}</span>
               </button>
             </div>
+            {!valid && <p role="alert">Enter a six-digit hex color such as #ff5500.</p>}
             <pre className="sc-tool-code-snippet">
-              <code>{cssValue}</code>
+              <code>{valid ? cssValue : ""}</code>
             </pre>
           </div>
         </div>

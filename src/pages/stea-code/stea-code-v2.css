@@ -23827,3 +23827,13 @@ html body .sc-hero-v4 .sc-trust-bar.sc-v4-trust .sc-trust-divider {
     transition: none !important;
   }
 }
+
+a.sc-tool-card { color: inherit; text-decoration: none; }
+.sc-tool-guide { margin: 48px auto 0; max-width: 760px; color: #cbd5e1; line-height: 1.7; }
+.sc-tool-guide h2 { color: #f8fafc; font-size: 1.25rem; }
+.sc-tool-guide ol { padding-inline-start: 1.4rem; }
+.sc-tool-guide li + li { margin-top: .5rem; }
+.sc-tool-guide nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.sc-tool-guide a { color: #fbbf24; }
+.sc-tool-code-box [role="alert"] { color: #fecaca; padding: 0 16px; }
+.sc-tool-copy-btn:disabled { cursor: not-allowed; opacity: .55; }
