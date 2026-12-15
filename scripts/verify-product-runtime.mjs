@@ -34,7 +34,7 @@ test("Pages runtime validates public metadata without following redirects", asyn
     });
     assert.equal(response.status,status,slug);
     assert.equal(response.headers.get("x-robots-tag"),"noindex");
-    assert.deepEqual(requests.splice(0),[["GET","https://steacode.com/api/stea-code/products/"+slug,null,null]]);
+    assert.deepEqual(requests.splice(0),[["GET","https://stea-api.kukumlangoni.workers.dev/api/stea-code/products/"+slug,null,null]]);
     const body=await response.text();
     if(status===200) {
       assert.match(body,/<h1>Example<\/h1>/);

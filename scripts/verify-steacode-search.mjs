@@ -7,7 +7,7 @@ const shell = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const json = (body, status = 200) => Response.json(body, { status });
 function render({ url = "https://steacode.com/products/sidebar?utm_source=test", slug = "sidebar", api, html = shell, assetError = false }) {
   globalThis.fetch = async (upstream, options) => {
-    assert.equal(new URL(upstream).origin, "https://steacode.com");
+    assert.equal(new URL(upstream).origin, "https://stea-api.kukumlangoni.workers.dev");
     assert.equal(new URL(upstream).search, "");
     assert.equal(options.method, "GET");
     assert.equal(options.redirect, "manual");
