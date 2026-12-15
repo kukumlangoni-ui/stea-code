@@ -1,6 +1,6 @@
 import React from "react";
 import { ArrowRight, Box, Code2, Layers, Palette, Wrench } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 export const DEV_TOOLS = [
   {
@@ -25,7 +25,7 @@ export const DEV_TOOLS = [
     id: "json-formatter",
     path: "/tools/json-formatter",
     title: "JSON Formatter & Validator",
-    description: "Format, minify, and validate JSON data in real time with line-by-line syntax error detection.",
+    description: "Format, minify and validate JSON. See syntax errors before copying your data.",
     icon: Code2,
     badge: "Data Tool",
     gradientPreview: "linear-gradient(135deg, #06b6d4, #3b82f6)",
@@ -33,7 +33,7 @@ export const DEV_TOOLS = [
 ];
 
 export default function ToolsOverview() {
-  const navigate = useNavigate();
+
 
   return (
     <div className="sc-tools-overview">
@@ -41,7 +41,7 @@ export default function ToolsOverview() {
         <span className="sc-tool-badge"><Wrench size={13} /> Built for Builders</span>
         <h1 className="sc-tool-title">Free Developer Tools</h1>
         <p className="sc-tool-sub">
-          Fast, client-side utilities with zero tracking, no login required, and instant clipboard export.
+          Generate CSS and format JSON in your browser. No sign-in required.
         </p>
       </div>
 
@@ -49,15 +49,10 @@ export default function ToolsOverview() {
         {DEV_TOOLS.map((tool) => {
           const Icon = tool.icon;
           return (
-            <div
+            <Link
               key={tool.id}
               className="sc-tool-card"
-              onClick={() => navigate(tool.path)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") navigate(tool.path);
-              }}
+              to={tool.path}
             >
               <div
                 className="sc-tool-card-preview"
@@ -78,7 +73,7 @@ export default function ToolsOverview() {
                   <ArrowRight size={14} />
                 </div>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>

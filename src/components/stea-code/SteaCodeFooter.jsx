@@ -44,7 +44,7 @@ export default function SteaCodeFooter() {
           <Link to="/">All Components</Link>
           <Link to="/store">E‑books &amp; Notes</Link>
           <a href="/">UI Kits</a>
-          <a href="/">Developer Tools</a>
+          <a href="/tools">Developer Tools</a>
         </div>
 
         {/* COMPANY COLUMN */}

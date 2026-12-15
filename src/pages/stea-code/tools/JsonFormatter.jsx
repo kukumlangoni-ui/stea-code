@@ -92,7 +92,7 @@ export default function JsonFormatter() {
         <span className="sc-tool-badge">Data Tool</span>
         <h1 className="sc-tool-title">JSON Formatter & Validator</h1>
         <p className="sc-tool-sub">
-          Format, validate, minify, and inspect JSON payloads cleanly right in your browser with zero latency.
+          Check JSON syntax, indent nested data, or remove whitespace in your browser.
         </p>
       </div>
 

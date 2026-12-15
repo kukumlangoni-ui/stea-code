@@ -36,6 +36,7 @@ export default function BoxShadowGenerator() {
     return `rgba(${r}, ${g}, ${b}, ${opacity})`;
   }, [color, opacity]);
 
+  const valid = [color].every(value => /^#[0-9a-f]{6}$/i.test(value));
   const cssValue = useMemo(() => {
     const prefix = inset ? "inset " : "";
     return `box-shadow: ${prefix}${x}px ${y}px ${blur}px ${spread}px ${rgbaColor};`;
@@ -47,6 +48,7 @@ export default function BoxShadowGenerator() {
   }, [x, y, blur, spread, rgbaColor, inset]);
 
   const copyCss = () => {
+    if (!valid) return;
     navigator.clipboard.writeText(cssValue).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -69,7 +71,7 @@ export default function BoxShadowGenerator() {
         <span className="sc-tool-badge">CSS Tool</span>
         <h1 className="sc-tool-title">Box Shadow Generator</h1>
         <p className="sc-tool-sub">
-          Design crisp, multi-layer CSS box shadows with interactive sliders and real-time preview.
+          Design a single CSS box shadow with interactive sliders and a live preview.
         </p>
       </div>
 
@@ -146,12 +148,15 @@ export default function BoxShadowGenerator() {
                 <div className="sc-tool-color-input-wrap">
                   <input
                     type="color"
-                    value={color}
+                    aria-label="Shadow color"
+                    value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#000000"}
                     onChange={(e) => setColor(e.target.value)}
                     className="sc-tool-color-picker"
                   />
                   <input
                     type="text"
+                    aria-label="Shadow color hex"
+                    aria-invalid={!/^#[0-9a-f]{6}$/i.test(color)}
                     value={color}
                     onChange={(e) => setColor(e.target.value)}
                     className="sc-tool-hex-input"
@@ -195,7 +200,7 @@ export default function BoxShadowGenerator() {
           <div className="sc-tool-preview-box is-shadow-preview-stage">
             <div
               className="sc-tool-shadow-target-card"
-              style={{ boxShadow: previewShadow }}
+              style={{ boxShadow: valid ? previewShadow : "none" }}
             >
               <span>Shadow Preview Card</span>
             </div>
@@ -207,14 +212,16 @@ export default function BoxShadowGenerator() {
               <button
                 type="button"
                 className={`sc-tool-copy-btn ${copied ? "is-copied" : ""}`}
+                disabled={!valid}
                 onClick={copyCss}
               >
                 {copied ? <Check size={14} /> : <Copy size={14} />}
                 <span>{copied ? "Copied!" : "Copy CSS"}</span>
               </button>
             </div>
+            {!valid && <p role="alert">Enter a six-digit hex color such as #ff5500.</p>}
             <pre className="sc-tool-code-snippet">
-              <code>{cssValue}</code>
+              <code>{valid ? cssValue : ""}</code>
             </pre>
           </div>
         </div>
