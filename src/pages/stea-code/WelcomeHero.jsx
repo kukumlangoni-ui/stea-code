@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Code2, Grid2X2 } from 'lucide-react';
+import { TABS } from '../../data/stea-code/tabs.js';
 import './welcome-hero.css';
 
 const buttonCss = `.amber-button {
@@ -46,6 +47,7 @@ const snippets = {
   HTML: '<button class="amber-button" type="button">\n  Hover me →\n</button>\n<style>\n' + buttonCss + '\n</style>',
 };
 
+const componentCategories = TABS.components.categories.filter(({ id }) => id !== 'All').length;
 const codeTokens = /("[^"]*"|'[^']*'|<\/?[A-Za-z][\w-]*|\b(?:export|default|function|return)\b|\b(?:className|class|type)(?==)|#[a-f\d]{3,8}\b)/gi;
 
 function CodeLine({ line }) {
@@ -115,10 +117,10 @@ export default function WelcomeHero({ componentsHref, toolsHref = '/tools', sear
   };
   const id = useId();
   const stats = [
-    [catalogCount > 0 ? String(catalogCount) : 'UI', tLocal({ en: 'Components', zhCN: '组件' })],
-    ['11', tLocal({ en: 'Categories', zhCN: '分类' })],
+    [catalogCount > 0 ? String(catalogCount) : 'UI', tLocal({ en: 'Catalog items', zhCN: '资源' })],
+    [String(componentCategories), tLocal({ en: 'Categories', zhCN: '分类' })],
     ['$0', tLocal({ en: 'Free access', zhCN: '免费使用' })],
-    [tLocal({ en: 'Weekly', zhCN: '每周' }), tLocal({ en: 'Updates', zhCN: '更新' })]
+    [String(Object.keys(snippets).length), tLocal({ en: 'Code formats', zhCN: '代码格式' })]
   ];
   return <div className={`sc-welcome${paused ? ' sc-welcome-paused' : ''}`}>
     <div className="sc-welcome-atmosphere" aria-hidden="true">
