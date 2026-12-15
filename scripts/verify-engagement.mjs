@@ -285,6 +285,15 @@ async function fullUiTest() {
     await page.setRequestInterception(true);
     page.on("request", (req) => {
       const url = new URL(req.url());
+      // The live Firebase SDK requests analytics config during initialization.
+      // Fulfil locally so the SDK can start without sending telemetry.
+      if (url.origin === "https://firebase.googleapis.com" && url.pathname.endsWith("/webConfig")) {
+        return req.respond({
+          headers: { "access-control-allow-origin": origin, "access-control-allow-headers": "x-goog-api-key" },
+          contentType: "application/json",
+          body: JSON.stringify({ appId: "fixture", measurementId: "G-OFFLINE" })
+        });
+      }
       if (url.origin === origin || ["data:", "blob:", "about:"].includes(url.protocol)) return req.continue();
       return req.abort();
     });
