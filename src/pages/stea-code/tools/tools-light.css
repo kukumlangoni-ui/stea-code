@@ -1,0 +1,60 @@
+/* The tools share the marketplace shell but not its legacy dark surfaces. */
+.sc-v2-tools-page.sc-market-home {
+  --tools-text: #171717;
+  --tools-muted: #475569;
+  --tools-border: #cbd5e1;
+  --tools-surface: #f8fafc;
+  --tools-accent: #8a400a;
+  color-scheme: light;
+  color: var(--tools-text);
+  background: #fff;
+}
+
+.sc-v2-tools-page :is(.sc-market-nav, .sc-tool-controls, .sc-tool-card, .sc-tool-shadow-target-card) {
+  color: var(--tools-text);
+  background: #fff;
+  border-color: var(--tools-border);
+}
+
+.sc-v2-tools-page :is(.sc-tool-title, .sc-tool-card-title, .sc-tool-guide h2, .sc-tool-hex-input, .sc-tool-textarea) {
+  color: var(--tools-text);
+}
+
+.sc-v2-tools-page :is(.sc-market-nav a, .sc-market-footer a, .sc-tool-back-link, .sc-tool-sub, .sc-tool-card-desc, .sc-tool-label, .sc-tool-color-tag, .sc-tool-slider-row label, .sc-tool-checkbox-label, .sc-tool-code-header, .sc-tool-guide) {
+  color: var(--tools-muted);
+}
+
+.sc-v2-tools-page :is(.sc-market-nav a:hover, .sc-market-nav a.is-active, .sc-market-footer a:hover, .sc-tool-back-link:hover, .sc-tool-random-btn, .sc-tool-slider-row label strong, .sc-tool-code-snippet, .sc-tool-card-cta, .sc-tool-guide a) {
+  color: var(--tools-accent);
+}
+
+.sc-v2-tools-page :is(.sc-tool-badge, .sc-tool-card-badge) {
+  color: var(--tools-accent);
+  background: #fff4e8;
+  border-color: #f3d9ba;
+}
+
+.sc-v2-tools-page :is(.sc-tool-dir-btn:not(.is-active), .sc-tool-preset-chip, .sc-tool-action-btn:not(.is-primary), .sc-tool-color-input-wrap, .sc-tool-code-box, .sc-tool-editor-wrap, .sc-tool-code-header) {
+  color: var(--tools-muted);
+  background: var(--tools-surface);
+  border-color: var(--tools-border);
+}
+
+.sc-v2-tools-page :is(.sc-tool-dir-btn:not(.is-active), .sc-tool-preset-chip, .sc-tool-action-btn:not(.is-primary)):hover {
+  color: var(--tools-text);
+  background: #ffedd5;
+  border-color: #c58543;
+}
+
+.sc-v2-tools-page .sc-tool-slider { background: #a1a1aa; }
+.sc-v2-tools-page .sc-tool-preview-box { border-color: var(--tools-border); box-shadow: 0 12px 30px rgb(15 23 42 / 10%); }
+.sc-v2-tools-page .sc-tool-preview-box.is-shadow-preview-stage { background: var(--tools-surface); }
+.sc-v2-tools-page .sc-tool-clear-btn,
+.sc-v2-tools-page .sc-tool-feedback.is-error { color: #a31f28; }
+.sc-v2-tools-page .sc-tool-feedback.is-success { color: #126337; }
+.sc-v2-tools-page .sc-tool-copy-btn.is-copied { color: #052e16; background: #86efac; }
+.sc-v2-tools-page .sc-tool-textarea::placeholder { color: var(--tools-muted); }
+.sc-v2-tools-page :is(a, button, input, textarea):focus-visible {
+  outline: 2px solid #9a4108;
+  outline-offset: 3px;
+}

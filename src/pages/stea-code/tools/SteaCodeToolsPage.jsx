@@ -1,15 +1,15 @@
 import React from "react";
 import SEO from "../../../components/SEO.jsx";
 import { toolPages, toolSchema } from "./toolPages.js";
-import { Link, useLocation, useParams } from "react-router-dom";
-import { ArrowLeft, Code2, Sparkles, Wrench } from "lucide-react";
+import { useLocation, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import GradientGenerator from "./GradientGenerator.jsx";
 import BoxShadowGenerator from "./BoxShadowGenerator.jsx";
 import JsonFormatter from "./JsonFormatter.jsx";
 import ToolsOverview, { DEV_TOOLS } from "./ToolsOverview.jsx";
-import SteaCodeLiquidHero from "../../../components/SteaCodeLiquidHero.jsx";
 import "../stea-code.css";
 import "../stea-code-v2.css";
+import "./tools-light.css";
 
 export default function SteaCodeToolsPage() {
   const { toolId } = useParams();
@@ -32,11 +32,7 @@ export default function SteaCodeToolsPage() {
   }
 
   return (
-    <div className="stea-code-app sc-v2 sc-market-home sc-v2-tools-page sc-v2-has-liquid">
-      <div className="sc-v2-liquid-wrap" aria-hidden="true">
-        <SteaCodeLiquidHero theme="dark" />
-      </div>
-      <div className="sc-v2-veil" aria-hidden="true" />
+    <div className="stea-code-app sc-v2 sc-market-home sc-v2-tools-page">
 
       <SEO title={page.title} description={page.description} canonical={schema.url}
         siteName="STEACODE" ogImage="https://steacode.com/stea-code-logo.png"

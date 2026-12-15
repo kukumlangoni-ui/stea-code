@@ -66,6 +66,29 @@ try {
         })));
         throw error;
       });
+      const lowContrast = await page.evaluate(() => {
+        const rgb = color => color.match(/[\d.]+/g).map(Number);
+        const luminance = ([r,g,b]) => [r,g,b].reduce((sum, channel, i) => {
+          const s = channel / 255;
+          return sum + [0.2126, 0.7152, 0.0722][i] *
+            (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
+        }, 0);
+        const selectors = ".sc-tool-title, .sc-tool-sub, .sc-tool-guide, .sc-tool-guide a, .sc-tool-card-title, .sc-tool-card-desc, .sc-tool-label, .sc-tool-hex-input, .sc-tool-code-snippet, .sc-tool-textarea";
+        return [...document.querySelectorAll(selectors)].filter(el => {
+          const fg = luminance(rgb(getComputedStyle(el).color));
+          let backdrop = [255, 255, 255];
+          const layers = [];
+          for (let layer = el; layer; layer = layer.parentElement) {
+            layers.unshift(rgb(getComputedStyle(layer).backgroundColor));
+          }
+          for (const [r,g,b,a = 1] of layers) {
+            backdrop = [r,g,b].map((c,i) => c * a + backdrop[i] * (1-a));
+          }
+          const bg = luminance(backdrop);
+          return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05) < 4.5;
+        }).map(el => el.className || el.textContent);
+      });
+      assert.deepEqual(lowContrast, [], "Tool page text must meet 4.5:1 contrast");
       assert.equal(new URL(page.url()).pathname,path);
       assert.deepEqual(await page.$$eval('link[rel="canonical"]',links=>links.map(el=>el.href)),["https://steacode.com"+path]);
       assert.equal(await page.title(),toolPages[path].title);
