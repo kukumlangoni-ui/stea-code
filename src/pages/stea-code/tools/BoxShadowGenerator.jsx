@@ -69,7 +69,7 @@ export default function BoxShadowGenerator() {
         <span className="sc-tool-badge">CSS Tool</span>
         <h1 className="sc-tool-title">Box Shadow Generator</h1>
         <p className="sc-tool-sub">
-          Design crisp, multi-layer CSS box shadows with interactive sliders and real-time preview.
+          Design a single CSS box shadow with interactive sliders and a live preview.
         </p>
       </div>
 
