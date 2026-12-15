@@ -72,14 +72,16 @@ class AppendJsonLd {
 
 // Avoid the Pages custom domain routing back to the SPA. Read only public metadata,
 // never forwarding the incoming host, credentials, query, or redirects.
-async function fetchProduct(slug) {
+async function fetchProduct(slug, service) {
   try {
-    const res = await fetch(`https://stea-api.kukumlangoni.workers.dev/api/stea-code/products/${encodeURIComponent(slug)}`, {
+    const url = `${SITE_ORIGIN}/api/stea-code/products/${encodeURIComponent(slug)}`;
+    const options = {
       method: "GET",
       headers: { Accept: "application/json" },
       redirect: "manual",
       signal: AbortSignal.timeout(8000),
-    });
+    };
+    const res = service ? await service.fetch(url, options) : await fetch(url, options);
     if (res.status >= 300 && res.status < 400) return { status: 503, stage: "metadata-redirect" };
     if (!res.headers.get("content-type")?.includes("application/json")) return { status: 503, stage: `metadata-http-${res.status}` };
     const data = await res.json();
@@ -165,7 +167,10 @@ export async function onRequestGet(context) {
     return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>${title} | STEACODE</title><main><h1>${title}</h1><p><a href="/">Browse STEACODE components</a></p></main></html>`, { status, headers });
   };
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/.test(slug)) return statusPage(404);
-  const result = await fetchProduct(slug);
+  // Preview has no production bindings. On the custom domain a same-zone
+  // fetch can return the SPA instead of reaching the API Worker.
+  const service = new URL(request.url).hostname === "steacode.com" ? env.PUBLIC_PRODUCT_API : undefined;
+  const result = await fetchProduct(slug, service);
   if (result.status !== 200) return statusPage(result.status, result.stage);
 
   let assetResponse;
