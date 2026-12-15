@@ -8,6 +8,7 @@ import "./stea-code-v2.css";
 import "./sc-detail-actions-override.css";
 import "./premium-skin.css";
 import "./hero-scroll.css";
+import WelcomeHero from "./WelcomeHero.jsx";
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,7 +16,6 @@ import {
   Check,
   ChevronDown,
   Code2,
-  Command,
   Copy,
   ExternalLink,
   Eye,
@@ -2157,26 +2157,50 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
 
   const submit = (event) => {
     event?.preventDefault?.();
-    if (q.trim()) onOpenSearch({ query: q.trim() });
+    const query = q.trim();
+    if (!query) return;
+    if (typeof onOpenSearch === "function") {
+      onOpenSearch({ query });
+      return;
+    }
+    // The storefront already filters this grid with q, but has no palette prop.
+    event.currentTarget?.querySelector("input")?.blur();
+    const results = document.getElementById("trending");
+    results?.focus({ preventScroll: true });
+    results?.scrollIntoView({ behavior: heroStatic ? "instant" : "smooth" });
   };
 
   // Chatbot integration — the floating assistant can run a search for the
   // user by dispatching `stea:chatbot-search` (detail = query string).
   useEffect(() => {
-    const onChatbotSearch = (e) => {
-      const query = String((e && e.detail) || "").trim();
-      setQ(query);
-      window.setTimeout(() => {
-        const input = document.querySelector(".sc-market-search input");
-        if (input) {
-          input.scrollIntoView({ behavior: "smooth", block: "center" });
+    let focusFrame;
+    const onChatbotSearch = (event) => {
+      setQ(String(event.detail || "").trim());
+      const input = heroV4Ref.current?.querySelector(".sc-welcome-search input");
+      if (!input) return;
+      cancelAnimationFrame(focusFrame);
+      heroRunwayRef.current?.scrollIntoView({
+        behavior: heroStatic ? "instant" : "smooth",
+        block: "start",
+      });
+      // The pinned scene can still be hidden while the existing rewind finishes.
+      const deadline = performance.now() + 1600;
+      const focusWhenVisible = () => {
+        if (!input.isConnected) return;
+        if (getComputedStyle(input).visibility === "visible") {
           input.focus({ preventScroll: true });
+        } else if (performance.now() < deadline) {
+          focusFrame = requestAnimationFrame(focusWhenVisible);
         }
-      }, 80);
+      };
+      focusFrame = requestAnimationFrame(focusWhenVisible);
     };
     window.addEventListener("stea:chatbot-search", onChatbotSearch);
-    return () => window.removeEventListener("stea:chatbot-search", onChatbotSearch);
-  }, []);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      window.removeEventListener("stea:chatbot-search", onChatbotSearch);
+    };
+  }, [heroStatic]);
 
   const PRODUCT_INCREMENT = 24;
   const MAX_HOMEPAGE_PRODUCTS = 100;
@@ -2770,74 +2794,24 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
               ref={heroV4Ref}
               className={`sc-market-hero sc-home-hero sc-hero-v4 ${heroReady ? 'is-ready' : ''}`}
             >
-              {/* Soft light background — warm white + faint gold bloom + dot grid */}
-              <div className="sc-v4-bg" aria-hidden="true">
-                <span className="sc-v4-glow" />
-                <span className="sc-v4-dots" />
-              </div>
-
-              {/* Language icon stickers + 3-card stack removed — clean hero */}
-
-              <div className="sc-v4-center">
-                <h1 className="sc-v4-title">
-                  {"Code faster."}
-                  <br />
-                  <span className="sc-v4-accent">
-                    {uiLocale === "zhCN" ? "更好。" : "Build better."}
-                  </span>
-                </h1>
-
-                <p className="sc-v4-sub">
-                  {tLocal({
-                    en: "Copy-paste React & Tailwind components with live previews — buttons, cards, heroes, dashboards and full kits.",
-                    zhCN: "复制即用的 React 和 Tailwind 组件——按钮、卡片、Hero、仪表盘与完整套件，附实时预览。",
-                  })}
-                </p>
-
-                {/* Text-rich intro — real prose Google and visitors read first */}
-                <p className="sc-home-hero-intro sc-v4-intro">
-                  SteaCode is a free marketplace of 387+ premium React and
-                  Tailwind CSS components, templates, and full kits — buttons,
-                  cards, pricing tables, hero sections, dashboards, and
-                  interactive ebooks. Preview any piece live, copy the source
-                  code with one click, and paste it straight into your project.
-                  Everything is free for personal and commercial use, curated
-                  by developers, and served fast on the edge worldwide.
-                </p>
-
-                <form className="sc-market-search sc-v4-search" onSubmit={submit} role="search">
-                  <Search size={18} aria-hidden="true" />
-                  <input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder={tLocal(COPY.search)}
-                    aria-label={tLocal(COPY.search)}
-                  />
-                  <span className="sc-v2-kbd"><Command size={12} /> K</span>
-                </form>
-
-                <div className="sc-trust-bar sc-v4-trust" role="status" aria-label="steacode stats">
-                  <div className="sc-trust-item">
-                    <span className="sc-trust-value">{(animatedTotal || globalCatalogTotal || products.length || 94)}+</span>
-                    <span className="sc-trust-label">{uiLocale === "zhCN" ? "组件" : "Components"}</span>
-                  </div>
-                  <div className="sc-trust-divider" aria-hidden="true" />
-                  <div className="sc-trust-item">
-                    <span className="sc-trust-value">11</span>
-                    <span className="sc-trust-label">{uiLocale === "zhCN" ? "分类" : "Categories"}</span>
-                  </div>
-                  <div className="sc-trust-divider" aria-hidden="true" />
-                  <div className="sc-trust-item">
-                    <span className="sc-trust-value">{uiLocale === "zhCN" ? "免费" : "Free"}</span>
-                    <span className="sc-trust-label">{uiLocale === "zhCN" ? "永久" : "Forever"}</span>
-                  </div>
-                  <div className="sc-trust-divider" aria-hidden="true" />
-                  <div className="sc-trust-item">
-                    <span className="sc-trust-value">{uiLocale === "zhCN" ? "每周" : "Updated"}</span>
-                    <span className="sc-trust-label">{uiLocale === "zhCN" ? "更新" : "Weekly"}</span>
-                  </div>
-                </div>
-              </div>
+              <WelcomeHero
+                tLocal={tLocal}
+                componentsHref="#trending"
+                catalogCount={globalCatalogTotal}
+                search={
+                  <form className="sc-welcome-search" onSubmit={submit} role="search">
+                    <input
+                      value={q}
+                      onChange={(event) => setQ(event.target.value)}
+                      placeholder={tLocal({ en: "Search components…", zhCN: "搜索组件…" })}
+                      aria-label={tLocal({ en: "Search components", zhCN: "搜索组件" })}
+                    />
+                    <button type="submit" aria-label={tLocal({ en: "Search", zhCN: "搜索" })}>
+                      <Search size={18} aria-hidden="true" />
+                    </button>
+                  </form>
+                }
+              />
             </section>
 
             {/* ── scene 1: component tunnel — "387+" counter + live mini
@@ -3045,10 +3019,10 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
             </div>
 
             {/* 2. LATEST & FEATURED PRODUCTS */}
-            <section id="trending" className="sc-market-section">
+            <section id="trending" tabIndex={-1} aria-labelledby="steacode-trending-title" className="sc-market-section">
               <div className="sc-market-section-head">
                 <div>
-                  <h2>{tLocal(COPY.trendingTitle)}</h2>
+                  <h2 id="steacode-trending-title">{tLocal(COPY.trendingTitle)}</h2>
                   <p>{tLocal(COPY.trendingSub)}</p>
                 </div>
               </div>
