@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       {
-        name: 'steacode-preview-catalog-route',
+        name: 'steacode-preview-public-routes',
         apply: 'build',
         closeBundle() {
           // Preserve the exact checked-in Pages invocation manifest on main.
@@ -25,8 +25,14 @@ export default defineConfig(({ mode }) => {
           if (process.env.CF_PAGES !== '1' || !branch || branch === 'main') return;
           const routesPath = path.join(__dirname, 'dist', '_routes.json');
           const routes = JSON.parse(readFileSync(routesPath, 'utf8'));
-          const route = '/api/stea-code/catalog';
-          if (!routes.include.includes(route)) routes.include.push(route);
+          const previewRoutes = ['/api/stea-code/catalog', ...[
+            'glassmorphism-button',
+            'react-localstorage-json-parse-safely',
+            'aspect-ratio-flex-grid-fails',
+          ].flatMap((slug) => [`/api/blog/${slug}`, `/blog/${slug}`])];
+          for (const route of previewRoutes) {
+            if (!routes.include.includes(route)) routes.include.push(route);
+          }
           writeFileSync(routesPath, JSON.stringify(routes, null, 2) + '\n');
         }
       },
