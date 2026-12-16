@@ -1,3 +1,4 @@
+import { steacodeProductSchema } from "../../seo/steacodeProductSchema.js";
 import React, { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import './light-mode-fixes.css';
 import { useNavigate, useLocation, Link } from "react-router-dom";
@@ -2307,7 +2308,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     : "https://steacode.com/";
   const seoUrl = selected && seoSlug ? seoCanonical : null;
 
-  // JSON-LD: Product + SoftwareApplication so Google understands the page type.
+  // Keep browser and edge product structured data consistent.
   const seoStructuredData = useMemo(() => {
     if (!selected || !seoSlug) return null;
     const name = String(selected.titleEn || selected.title || selected.titleZh || "").trim() || "STEA Code product";
@@ -2326,38 +2327,9 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     } catch {
       /* keep fallback */
     }
-    const isFree = selected.pricingType === "free";
-    const price = isFree ? "0" : Number(selected.price || 0).toFixed(2);
-    const offers = {
-      "@type": "Offer",
-      url: seoCanonical,
-      priceCurrency: selected.currency || "USD",
-      price,
-      availability: "https://schema.org/InStock",
-      seller: { "@type": "Organization", name: "STEA Code" },
-    };
-    return {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "Product",
-          name,
-          description,
-          image: [imageUrl],
-          category: selected.category || "Web Components",
-          brand: { "@type": "Brand", name: "STEA Code" },
-          offers,
-        },
-        {
-          "@type": "SoftwareApplication",
-          name,
-          description,
-          operatingSystem: "Web",
-          applicationCategory: "DeveloperApplication",
-          offers,
-        },
-      ],
-    };
+    return steacodeProductSchema(selected, {
+      name, description, canonical: seoCanonical, image: imageUrl,
+    });
   }, [selected, seoSlug, seoCanonical]);
 
   // Deep-linked slug does not resolve to a published product → real 404 page.
