@@ -150,6 +150,7 @@ async function fullUiTest() {
     views: 100 + i,
     likes: 10 + i,
   }));
+  const likeRequests = [];
   const mockState = {
     views: new Map(FIXTURES.map((p) => [p.slug, p.views])),
     likes: new Map(FIXTURES.map((p) => [p.slug, p.likes])),
@@ -184,8 +185,10 @@ async function fullUiTest() {
         return json(res, 200, { ok: true, views });
       }
       if (sub === "/like" && req.method === "POST") {
-        let action = "like";
-        try { action = JSON.parse(rawBody?.toString() || "{}").action || "like"; } catch { /* ignore */ }
+        let explicitAction;
+        try { explicitAction = JSON.parse(rawBody?.toString() || "{}").action; } catch { /* ignore */ }
+        likeRequests.push({ slug: key, action: explicitAction });
+        const action = explicitAction || "like";
         const current = mockState.likes.get(key) || 0;
         const likes = Math.max(0, current + (action === "unlike" ? -1 : 1));
         mockState.likes.set(key, likes);
@@ -282,6 +285,9 @@ async function fullUiTest() {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const page = await browser.newPage();
   if (OFFLINE) {
+    // This fixture verifies engagement, not the decorative hover spring. Keep
+    // browser input real while honoring the app's existing reduced-motion path.
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     await page.setRequestInterception(true);
     page.on("request", (req) => {
       const url = new URL(req.url());
@@ -348,7 +354,20 @@ async function fullUiTest() {
       const r = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
     }, { timeout: 5000 }, likeSelector);
-    await page.locator(likeSelector).setTimeout(5000).click();
+    if (OFFLINE) {
+      // Locator.click() can scroll again after our hit test. Read the final
+      // point from the hit-tested control and send exactly one real click.
+      const hit = await page.$eval(likeSelector, el => {
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        return el.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+      });
+      if (!hit) throw new Error("Card Like is not the pointer target");
+      await page.mouse.click(hit.x, hit.y);
+    } else {
+      await page.locator(likeSelector).setTimeout(5000).click();
+    }
     if (process.env.ENG_DEBUG) {
       const dbg = await page.evaluate((s) => {
         const el = document.querySelector(`.sc-code-card[data-slug="${s}"] .sc-code-card__social-like`);
@@ -424,6 +443,12 @@ async function fullUiTest() {
     ok("grid self-corrects from stale/empty cache without clicks",
       cardRecovered && Number(cardRecovered.views) > 0 && Number(cardRecovered.likes) > 0,
       cardRecovered ? `views=${cardRecovered.views} likes=${cardRecovered.likes}` : "card missing");
+    if (OFFLINE) {
+      ok("fixture receives exactly one like and one unlike for the target",
+        likeRequests.length === 2 && likeRequests.every((req, i) =>
+          req.slug === slug && req.action === (i === 0 ? "like" : "unlike")),
+        JSON.stringify(likeRequests));
+    }
   } finally {
     await browser.close();
     server.close();
