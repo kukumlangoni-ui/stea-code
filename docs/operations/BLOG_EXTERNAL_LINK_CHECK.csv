@@ -1,0 +1,21 @@
+original_url,final_http,final_content_type,num_redirects,final_url,curl_status
+https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver,000,,0,https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver,28
+https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-hidden,000,,0,https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-hidden,28
+https://developer.mozilla.org/en-US/docs/Web/CSS/@property,000,,0,https://developer.mozilla.org/en-US/docs/Web/CSS/@property,28
+https://developer.mozilla.org/en-US/docs/Web/CSS/background-clip,000,,0,https://developer.mozilla.org/en-US/docs/Web/CSS/background-clip,28
+https://developer.mozilla.org/en-US/docs/Web/CSS/background-position,000,,0,https://developer.mozilla.org/en-US/docs/Web/CSS/background-position,28
+https://developer.mozilla.org/en-US/docs/Web/CSS/color_value,200,text/html,1,https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value,0
+https://developer.mozilla.org/en-US/docs/Web/CSS/perspective,200,text/html,1,https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/perspective,0
+https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dialog,200,text/html,1,https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog,0
+https://developer.mozilla.org/en-US/docs/Web/SVG/Element/use,200,text/html,1,https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/use,0
+https://react.dev/community,000,,0,https://react.dev/community,28
+https://react.dev/reference/react-dom/createPortal,200,text/html; charset=utf-8,0,https://react.dev/reference/react-dom/createPortal,28
+https://react.dev/reference/react/useMemo,000,,0,https://react.dev/reference/react/useMemo,28
+https://tailwindcss.com/docs/adding-custom-styles,200,text/html; charset=utf-8,0,https://tailwindcss.com/docs/adding-custom-styles,0
+https://tailwindcss.com/docs/dark-mode,200,text/html; charset=utf-8,0,https://tailwindcss.com/docs/dark-mode,0
+https://tailwindcss.com/docs/grid-template-columns,200,text/html; charset=utf-8,0,https://tailwindcss.com/docs/grid-template-columns,0
+https://tailwindcss.com/docs/hover-focus-and-other-states,200,text/html; charset=utf-8,0,https://tailwindcss.com/docs/hover-focus-and-other-states,0
+https://tailwindcss.com/docs/plugins,200,text/html; charset=utf-8,1,https://tailwindcss.com/docs/adding-custom-styles#functional-utilities,0
+https://web.dev/articles/cls,200,text/html; charset=utf-8,0,https://web.dev/articles/cls,0
+https://web.dev/articles/inp,200,text/html; charset=utf-8,0,https://web.dev/articles/inp,0
+https://www.w3.org/WAI/ARIA/apg/patterns/tabs/,200,text/html; charset=utf-8,0,https://www.w3.org/WAI/ARIA/apg/patterns/tabs/,0

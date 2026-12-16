@@ -86,3 +86,7 @@ Dec 16 snapshot. Population below is an anonymous, read-only public catalog API 
 ### Production update, Dec 16
 
 [PR #27](https://github.com/kukumlangoni-ui/stea-code/pull/27) shipped the two curated category URLs after correcting a first-render filter mismatch. [Hero Sections](https://steacode.com/templates?category=Hero%20Sections) and [Pricing Tables](https://steacode.com/templates?category=Pricing%20Tables) are verified live and both search engines accepted requests. See the [indexing tracker](INDEXING_TRACKER.md). Other filters still use the parent canonical until separately qualified.
+
+### 2026-12-16: article recovery follow-up
+
+See [Blog Article Recovery](BLOG_ARTICLE_RECOVERY.md) and the [82-record inventory](BLOG_ARTICLE_INVENTORY.csv). Public JSON availability does not establish crawlable article HTML or actual publication dates. No bulk indexing; correct the detail document before selectively publishing any verified pilot articles.
