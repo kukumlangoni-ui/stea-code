@@ -15,6 +15,11 @@ export const toolPages = {
     title: "CSS Gradient Generator for Linear and Radial Fills | STEACODE",
     description: "Choose two colors, preview a linear or radial gradient, and copy the CSS background declaration. Try presets for buttons, cards and hero sections.",
     guide: "How to make a two-color gradient",
+    example: {
+      heading: "Example: a purple-to-blue hero background",
+      note: "Choose Diagonal (135°), then set Color 1 to #4f46e5 and Color 2 to #2563eb. Paste this declaration into your hero’s CSS rule:",
+      code: "background: linear-gradient(135deg, #4f46e5, #2563eb);"
+    },
     steps: [
       "Start with a preset or enter two six-digit hex colors, such as #4f46e5 and #06b6d4.",
       "Choose a direction for a linear blend. Select Radial to spread the first color from the center outward.",
@@ -26,6 +31,11 @@ export const toolPages = {
     title: "CSS Box Shadow Generator with Live Preview | STEACODE",
     description: "Adjust offsets, blur, spread, color and opacity to preview a CSS box shadow. Switch to inset for an inner edge and copy the finished declaration.",
     guide: "How to adjust a box shadow",
+    example: {
+      heading: "Example: a soft shadow for a card",
+      note: "Set X to 0px, Y to 8px, blur to 24px, and spread to -4px. Use black (#000000) at 15% opacity and leave Inset off:",
+      code: "box-shadow: 0px 8px 24px -4px rgba(0, 0, 0, 0.15);"
+    },
     steps: [
       "Start with horizontal offset 0 and vertical offset 8px to place the shadow below the card.",
       "Increase blur to soften the edge. Use negative spread to pull the shadow inward without moving the card.",
@@ -37,6 +47,12 @@ export const toolPages = {
     title: "JSON Formatter, Validator and Minifier | STEACODE",
     description: "Paste JSON to check syntax, indent nested objects and arrays, or remove extra whitespace. Copy the formatted or minified result without signing in.",
     guide: "How to check and format JSON",
+    example: {
+      heading: "Example: fix a trailing comma before minifying",
+      note: "If validation fails on the input below, delete the comma before the closing brace. Then choose Minify and Copy JSON to save the compact, valid result.",
+      code: '{"name":"STEA","active":true,}',
+      result: '{"name":"STEA","active":true}'
+    },
     steps: [
       "Clear the example and paste a JSON object or array. Remove credentials and private data first.",
       "Validate the syntax. Use double quotes for property names and remove trailing commas before trying again.",

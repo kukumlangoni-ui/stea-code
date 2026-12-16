@@ -44,14 +44,19 @@ try {
     for (const tool of ["","gradient-generator","box-shadow-generator","json-formatter"]) {
       const path = "/tools" + (tool ? "/"+tool : "");
       const response = await page.goto(origin+path,{waitUntil:"domcontentloaded"});
+      const expected = toolPages[path];
+      const relatedPaths = Object.keys(toolPages).filter(href => href !== path);
+      const examples = expected.example ? [expected.example.code, expected.example.result].filter(Boolean) : [];
       if (width === 1440) {
         const $ = load(await response.text());
         const canonical = "https://steacode.com"+path;
         assert.equal(response.status(),200);
-        assert.equal($("title").text(),toolPages[path].title);
+        assert.equal($("title").length, 1);
+        assert.equal($("head > title").text(), expected.title);
         assert.equal($("#root h1").text(),toolPages[path].heading);
         assert.equal($("#root li").length,3);
-        assert.equal($("#root a[href]").length,3);
+        assert.deepEqual($('#root nav[aria-label="Related developer tools"] a[href]').map((_, el) => $(el).attr("href")).get(), relatedPaths);
+        assert.deepEqual($("#root code").map((_, el) => $(el).text()).get(), examples);
         assert.equal($('link[rel="canonical"]').length,1);
         assert.equal($('link[rel="canonical"]').attr("href"),canonical);
         assert.equal($('meta[property="og:url"]').attr("content"),canonical);
@@ -91,7 +96,9 @@ try {
       assert.deepEqual(lowContrast, [], "Tool page text must meet 4.5:1 contrast");
       assert.equal(new URL(page.url()).pathname,path);
       assert.deepEqual(await page.$$eval('link[rel="canonical"]',links=>links.map(el=>el.href)),["https://steacode.com"+path]);
-      assert.equal(await page.title(),toolPages[path].title);
+      assert.deepEqual(await page.$$eval("title", titles => titles.map(title => [title.parentElement.tagName, title.textContent])), [["HEAD", expected.title]]);
+      assert.deepEqual(await page.$$eval('.sc-tool-guide nav[aria-label="Related developer tools"] a[href]', links => links.map(link => link.getAttribute("href"))), relatedPaths);
+      assert.deepEqual(await page.$$eval(".sc-tool-guide code", codes => codes.map(code => code.textContent)), examples);
       if (!tool) {
         assert.equal(await page.$$eval("a.sc-tool-card[href]", els => els.length),3);
         assert.ok(await page.$$eval(".sc-tool-card-preview", els => els.every(el => /gradient/.test(getComputedStyle(el).backgroundImage))));
