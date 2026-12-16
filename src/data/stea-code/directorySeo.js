@@ -64,17 +64,22 @@ const templateCategories = {
   },
 };
 
-export function steaCodeDirectorySeo(pathname, search = "") {
-  if (!Object.hasOwn(directoryPages, pathname)) return null;
+export function steaCodeTemplateCategory(pathname, search = "") {
   const query = new URLSearchParams(search);
   const category = query.get("category");
-  const categoryPage = pathname === "/templates"
+  return pathname === "/templates"
     && Object.hasOwn(templateCategories, category)
     && query.getAll("category").length === 1
     && query.getAll("tab").length <= 1
     && (!query.has("tab") || query.get("tab") === "layouts")
     && [...query.keys()].every((key) => key === "category" || key === "tab" || key.startsWith("utm_"))
-    ? templateCategories[category] : null;
+    ? category : null;
+}
+
+export function steaCodeDirectorySeo(pathname, search = "") {
+  if (!Object.hasOwn(directoryPages, pathname)) return null;
+  const category = steaCodeTemplateCategory(pathname, search);
+  const categoryPage = category ? templateCategories[category] : null;
   return {
     ...(categoryPage || directoryPages[pathname]),
     canonical: "https://steacode.com" + pathname
