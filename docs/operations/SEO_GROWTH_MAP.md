@@ -82,3 +82,7 @@ Dec 16 snapshot. Population below is an anonymous, read-only public catalog API 
 - **Pricing pages** maps to Pricing Tables; **website heroes** maps to Hero Sections; **complete landing pages** and **portfolio kits** are distinct content.
 - **All, sort, arbitrary parameter combos, search, invalid aliases and nested kit filters** are not in the pilot. Retain existing parent canonicals and never auto-submit.
 - Exact verified PR #27 preview: https://9a2388e3.steacode.pages.dev/templates?category=Hero%20Sections and https://9a2388e3.steacode.pages.dev/templates?category=Pricing%20Tables. Browser selected Landing Pages from both and canonical returned to /templates.
+
+### Production update, Dec 16
+
+[PR #27](https://github.com/kukumlangoni-ui/stea-code/pull/27) shipped the two curated category URLs after correcting a first-render filter mismatch. [Hero Sections](https://steacode.com/templates?category=Hero%20Sections) and [Pricing Tables](https://steacode.com/templates?category=Pricing%20Tables) are verified live and both search engines accepted requests. See the [indexing tracker](INDEXING_TRACKER.md). Other filters still use the parent canonical until separately qualified.
