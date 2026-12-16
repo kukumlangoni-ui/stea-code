@@ -4,6 +4,7 @@ import './light-mode-fixes.css';
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import SEO from "../../components/SEO.jsx";
+import { STEACODE_HOME_SEO } from "../../data/stea-code/homeSeo.js";
 import "./stea-code.css";
 import "./stea-code-v2.css";
 import "./sc-detail-actions-override.css";
@@ -2278,6 +2279,8 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
 
 
   // SEO meta for selected product
+  const homeSeoMode = location.pathname === "/" ? document.documentElement.getAttribute("data-steacode-home") : null;
+  const usesHomeSeo = Boolean(homeSeoMode && !selected);
   const defaultCodeTitle = uiLocale === "zhCN"
     ? "steacode — 开发者代码市场"
     : "steacode — Developer Marketplace";
@@ -2367,13 +2370,14 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   return (
     <>
       <SEO
-        title={seoTitle}
-        description={seoDescription}
+        title={usesHomeSeo ? STEACODE_HOME_SEO.title : seoTitle}
+        description={usesHomeSeo ? STEACODE_HOME_SEO.description : seoDescription}
         canonical={seoCanonical}
-        ogImage={seoImage || undefined}
+        ogImage={usesHomeSeo ? STEACODE_HOME_SEO.image : seoImage || undefined}
         ogUrl={seoUrl || undefined}
         type={selected ? "product" : "website"}
-        siteName="STEA Code"
+        siteName={usesHomeSeo ? STEACODE_HOME_SEO.siteName : "STEA Code"}
+        robots={homeSeoMode === "preview" ? "noindex,nofollow" : usesHomeSeo ? "index,follow,max-image-preview:large" : undefined}
         structuredData={seoStructuredData || undefined}
       />
     <div className="stea-code-app sc-v2 sc-market-home sc-v2-home sc-v2-has-liquid">
