@@ -16,3 +16,7 @@ Recheck against exact canonical URLs. Record discoverability, live fetch, index 
 
 - [Hero Sections](https://steacode.com/templates?category=Hero%20Sections) and [Pricing Tables](https://steacode.com/templates?category=Pricing%20Tables) independently returned 200, declared their own canonical, selected their own filter on the first render, had crawlable product links, and were not marked noindex.
 - Google Search Console reported both URLs unknown initially; it then accepted both indexing requests. Bing URL Submission recorded Pricing Tables at 11:48 and Hero Sections at 11:49. These are submissions, not confirmations of indexing. Do not resubmit. The sitemap was not expanded and no other page was requested in this batch.
+
+### Portfolio design examples (Dec 16, China time)
+
+[Portfolio collection](https://steacode.com/templates?category=Portfolios) passed raw and hydrated initial content, exact canonical, no production noindex, and first rendered selection. Google Search Console accepted the indexing request; Bing URL Submission recorded it at 14:47. No other URL was requested. This is submission evidence only; do not resubmit. See [intent and eligibility evidence](SEARCH_INTENT_SECOND_COHORT.md).

@@ -18,3 +18,7 @@ Last reviewed: 2026-12-16. “Source” means the route or implementation exists
 - Public browsing: the existing Library tab lists 3 products; the separate account view manages unlocked products. Do not index the account view or a private reader path.
 - One guest reader: `/library/read/the-7-day-html-masterclass-2` explicitly says the book is free; it requires email sign-in to read every stage, run exercises or download the PDF. “Sign in to read” opened the email “Send Code” form. No code sent.
 - Earlier guest component source proofs were clipboard actions, not proof of ZIP/PDF download, license, production registration, or persistence.
+
+### Deep links and browser history follow-up
+
+Production #34 verified all 10 nested Kits deep links, refresh, Back/Forward and on-page selection with the actual catalog. The public Library remains separate from My Library. Components and template collection filters restore from the URL. Icons restores category and search from query parameters without changing the gallery canonical; those states are not standalone indexing targets. No fake account or sign-in was used for these public checks.
