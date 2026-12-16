@@ -1,3 +1,4 @@
+import { getSteaCodeProductGuide } from "../../data/stea-code/productGuides.js";
 import { steacodeProductSchema } from "../../seo/steacodeProductSchema.js";
 import React, { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import './light-mode-fixes.css';
@@ -4641,6 +4642,23 @@ function Lightbox({ images, index, onClose }) {
   );
 }
 
+function renderProductGuide(guide) {
+  if (!guide) return null;
+  return (
+    <section className="sc-product-article" lang="en" aria-label="How to use this component">
+      <h3 className="sc-product-article-heading">How to use it</h3>
+      <div className="sc-product-article-body">
+        <ol>{guide.steps.map((step) => <li key={step} className="sc-product-article-para">{step}</li>)}</ol>
+        <p className="sc-product-article-para"><a href="/licensing">Review STEACODE licensing</a> before publishing or redistributing the code.</p>
+        <nav aria-label="Related resources">
+          <h4>Related resources</h4>
+          <ul>{guide.related.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}</ul>
+        </nav>
+      </div>
+    </section>
+  );
+}
+
 function ProductDetail({
   product,
   allProducts,
@@ -5846,6 +5864,8 @@ function ProductDetail({
               </div>
             </div>
           )}
+
+          {renderProductGuide(getSteaCodeProductGuide(product?.slug))}
 
           {craftNote && (!isPremium || hasAccess) && (
             <div className="sc-product-craft-note">
