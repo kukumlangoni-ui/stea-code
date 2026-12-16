@@ -19,10 +19,13 @@ const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/stea-code-logo.png`;
 const DESCRIPTION_LIMIT = 160;
 const TITLE_LIMIT = 60;
 
-function truncate(text, limit) {
-  const value = String(text || "").replace(/\s+/g, " ").trim();
-  if (value.length <= limit) return value;
-  return value.slice(0, limit - 1).replace(/[\s,;:.!?—-]*$/, "") + "…";
+export function truncate(text, limit) {
+  const value = String(text || "").replace(/\p{Surrogate}/gu, "�").replace(/\s+/g, " ").trim();
+  // HTMLRewriter rejects broken Unicode. Slice code points, not UTF-16 units,
+  // so an emoji at the title/description boundary cannot truncate the stream.
+  const points = Array.from(value);
+  if (points.length <= limit) return value;
+  return points.slice(0, limit - 1).join("").replace(/[\s,;:.!?—-]*$/, "") + "…";
 }
 
 function absoluteUrl(value, origin) {
