@@ -1,6 +1,6 @@
 export const STEACODE_HOME_SEO = {
-  title: "Free UI Components and Developer Tools | STEACODE",
-  description: "Explore free UI components, website templates, and animations. Preview and copy source code, or use free CSS and JSON developer tools.",
+  title: "Free UI Components, Website Templates & Developer Tools | STEACODE",
+  description: "Discover free UI components, website templates, animations and developer tools. Preview, customize and copy code for your next project with STEACODE.",
   canonical: "https://steacode.com/",
   image: "https://steacode.com/stea-code-logo.png",
   siteName: "STEACODE",
