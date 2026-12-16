@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/", "/products/*", "/blog", "/components", "/templates"],
+  "include": ["/", "/products/*", "/blog", "/components", "/templates", "/icons"],
   "exclude": []
 }
