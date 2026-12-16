@@ -3,15 +3,11 @@ import { Link } from "react-router-dom";
 import SEO from "../../../components/SEO.jsx";
 import { STEACODE_BLOG_SEO as seo } from "../../../data/stea-code/blogSeo.js";
 import { isSteaCodePagesHost } from "../../../data/stea-code/homeSeo.js";
-import { fetchBlogPosts, getCachedBlogPosts } from "../../../services/blogApi.js";
+import { fetchBlogPosts, getCachedBlogPosts, visibleBlogDate } from "../../../services/blogApi.js";
 import "./stea-code-blog.css";
 
 function readTime(post) {
   return `${Math.max(3, Math.round(String(post?.excerpt || "").length / 120))} min read`;
-}
-
-function postDate(post) {
-  return post?.created_at ? String(post.created_at).slice(0, 10) : "";
 }
 
 export default function SteaCodeBlogPage({ embedded = false }) {
@@ -99,7 +95,7 @@ export default function SteaCodeBlogPage({ embedded = false }) {
             <h2 className="sc-blog-card__title">{post.title}</h2>
             <p className="sc-blog-card__excerpt">{post.excerpt}</p>
             <div className="sc-blog-card__meta">
-              <span>{postDate(post)}</span>
+              <span>{visibleBlogDate(post.created_at)}</span>
               <span>{readTime(post)}</span>
             </div>
           </Link>

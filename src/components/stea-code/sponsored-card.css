@@ -1,0 +1,5 @@
+/* Keep an unfilled in-feed ad out of the grid flow. If an approved provider
+   inserts a creative, its existing container becomes visible automatically. */
+.sc-product-grid > .sc-reveal:has(> .sc-sponsored-card > #ad-slot-in-feed:empty) {
+  display: none;
+}

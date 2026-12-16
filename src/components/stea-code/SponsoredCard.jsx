@@ -1,4 +1,5 @@
 import React from "react";
+import "./sponsored-card.css";
 
 /**
  * Native in-feed ad disguised as a product card (clearly labeled

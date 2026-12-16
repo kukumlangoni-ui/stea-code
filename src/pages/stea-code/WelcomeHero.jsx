@@ -17,7 +17,7 @@ const categories = TABS.components.categories.filter(({ id }) => id !== 'All').l
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const position = ['front', 'rear', 'middle'];
 
-export default function WelcomeHero({ componentsHref, toolsHref = '/tools', search, tLocal, catalogCount }) {
+export default function WelcomeHero({ componentsHref, toolsHref = '/tools', search, tLocal, catalogCount, headingOverride }) {
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(() => typeof window !== 'undefined' && window.matchMedia(reducedMotionQuery).matches);
   const [active, setActive] = useState(false);
@@ -147,7 +147,7 @@ export default function WelcomeHero({ componentsHref, toolsHref = '/tools', sear
           <span>{tLocal({ en: 'Build', zhCN: '构建' })} <i /> {tLocal({ en: 'Customize', zhCN: '自定义' })} <i /> {tLocal({ en: 'Copy', zhCN: '复制' })}</span>
           <span className="sc-welcome-badge-free">{tLocal({ en: 'Free Access', zhCN: '免费使用' })}</span>
         </span>
-        <h1>
+        <h1>{headingOverride || <>
           {tLocal({ en: 'Free UI components.', zhCN: '免费 UI 组件。' })}<br />
           {tLocal({ en: 'Built for', zhCN: '专为' })}{' '}
           <span className="sc-welcome-gradient-word">
@@ -157,7 +157,7 @@ export default function WelcomeHero({ componentsHref, toolsHref = '/tools', sear
               <path d="M2 17 Q180 -2 358 16" stroke={`url(#${id}-underline)`} strokeWidth="3.5" strokeLinecap="round" fill="none" />
             </svg>
           </span>
-        </h1>
+        </>}</h1>
         <p>{tLocal({ en: 'Copy and customize UI components, stunning website designs, animations and developer tools for your next project.', zhCN: '为下一个项目复制并自定义 UI 组件、网站设计、动画和开发工具。' })}</p>
         <div className="sc-welcome-actions">
           <a className="sc-welcome-primary" href={componentsHref}>

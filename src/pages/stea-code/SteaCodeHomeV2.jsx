@@ -478,7 +478,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
         "/icons": "icons",
       }[location.pathname.replace(/\/+$/, "") || "/"];
     const tabParam = searchParams.get("tab");
-    const tab = tabParam && TABS[tabParam]
+    const tab = pathTab === "icons" ? "icons" : tabParam && TABS[tabParam]
       ? tabParam
       : pathTab && TABS[pathTab]
         ? pathTab
@@ -2776,6 +2776,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                 tLocal={tLocal}
                 componentsHref="#trending"
                 catalogCount={globalCatalogTotal}
+                headingOverride={location.pathname === "/icons" ? directorySeo?.heading : undefined}
                 search={
                   <form className="sc-welcome-search" onSubmit={submit} role="search">
                     <input

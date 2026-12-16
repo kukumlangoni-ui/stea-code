@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchBlogPosts } from "../../services/blogApi.js";
+import { fetchBlogPosts, visibleBlogDate } from "../../services/blogApi.js";
 import "../../pages/stea-code/blog/stea-code-blog.css";
 
 /**
@@ -57,7 +57,7 @@ export default function LatestFromBlog() {
             <h3 className="sc-blog-card__title">{post.title}</h3>
             <p className="sc-blog-card__excerpt">{post.excerpt}</p>
             <div className="sc-blog-card__meta">
-              <span>{post.created_at ? String(post.created_at).slice(0, 10) : ""}</span>
+              <span>{visibleBlogDate(post.created_at)}</span>
               <span>{`${Math.max(3, Math.round(String(post.excerpt || "").length / 120))} min read`}</span>
             </div>
           </Link>

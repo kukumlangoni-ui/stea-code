@@ -104,6 +104,19 @@ export async function fetchBlogJson(path, { retries = 1, timeoutMs = DEFAULT_TIM
   }
 }
 
+
+// The public feed exposes created_at, not a verified publication timestamp.
+// Its dates may include scheduled-looking seed values on already visible posts.
+// Never display a future day or substitute a guessed publication date.
+export function visibleBlogDate(raw, now = new Date()) {
+  if (typeof raw !== "string") return "";
+  const day = raw.trim().match(/^(\d{4}-\d{2}-\d{2})(?:$|[T ]\d{2}:\d{2})/)?.[1];
+  if (!day) return "";
+  const parsed = new Date(`${day}T00:00:00Z`);
+  if (!Number.isFinite(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== day) return "";
+  return day <= now.toISOString().slice(0, 10) ? day : "";
+}
+
 // The blog index is shared by the "Blog" tab and /blog, and both remount on
 // navigation. Keep one in-memory copy (5 min) and dedupe concurrent loads so
 // Back never blanks the list or re-pays the Worker's cold-start latency.
