@@ -5,7 +5,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import SEO from "../../components/SEO.jsx";
 import { isSteaCodePagesHost, STEACODE_HOME_SEO } from "../../data/stea-code/homeSeo.js";
-import { steaCodeDirectorySeo } from "../../data/stea-code/directorySeo.js";
+import { steaCodeDirectorySeo, steaCodeTemplateCategory } from "../../data/stea-code/directorySeo.js";
 import "./stea-code.css";
 import "./stea-code-v2.css";
 import "./sc-detail-actions-override.css";
@@ -436,13 +436,16 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   const [viewMode, setViewMode] = useState("home");
   const [q, setQ] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
-  const [category, setCategory] = useState("All");
+  const location = useLocation();
+  // Match the curated URL before the first catalog paint. The existing
+  // filter effect still handles later navigations and ordinary filter URLs.
+  const initialCuratedCategory = steaCodeTemplateCategory(location.pathname, location.search);
+  const [category, setCategory] = useState(initialCuratedCategory || "All");
   const [activeSubcategory, setActiveSubcategory] = useState("All");
-  const [activeTab, setActiveTab] = useState(DEFAULT_TAB);
+  const [activeTab, setActiveTab] = useState(initialCuratedCategory ? "layouts" : DEFAULT_TAB);
   const [pricing, setPricing] = useState("All");
   const [framework, setFramework] = useState("All Frameworks");
   const [isGridSwitching, setIsGridSwitching] = useState(false);
-  const location = useLocation();
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const viewParam = searchParams.get("view");
 
@@ -2283,7 +2286,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   const homeSeoMode = location.pathname === "/" ? document.documentElement.getAttribute("data-steacode-home") : null;
   const isDirectoryPreview = isSteaCodePagesHost(window.location.hostname);
   const directorySeo = !selected && (isDirectoryPreview || window.location.hostname === "steacode.com")
-    ? steaCodeDirectorySeo(location.pathname)
+    ? steaCodeDirectorySeo(location.pathname, location.search)
     : null;
   const landingSeo = homeSeoMode && !selected ? STEACODE_HOME_SEO : directorySeo;
   const defaultCodeTitle = uiLocale === "zhCN"

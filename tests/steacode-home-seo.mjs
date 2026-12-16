@@ -206,6 +206,23 @@ test("directory pages return a distinct clean canonical and crawler-visible exam
   }
 });
 
+test("only the two curated template categories have query canonicals; aliases, conflicts and unknowns do not", async () => {
+  for (const name of ["Hero Sections", "Pricing Tables"]) {
+    const encoded = encodeURIComponent(name);
+    for (const search of ["?category=" + encoded, "?tab=layouts&utm_source=demo&category=" + encoded]) {
+      const { $, response } = await run("https://example.steacode.pages.dev/templates" + search, {}, templatesGet);
+      assert.equal(response.headers.get("x-robots-tag"), "noindex");
+      assert.equal($('link[rel="canonical"]').attr("href"), "https://steacode.com/templates?category=" + encoded);
+      assert.match($("#root h1").text(), new RegExp(name === "Hero Sections" ? "Hero Sections" : "Pricing Table"));
+      assert.equal($("#root p").length, 2);
+      assert.equal($('#root a[href^="/products/"]').length, 2);
+    }
+  }
+  for (const query of ["category=Landing+Pages", "category=Hero+Sections&tab=components", "category=Hero+Sections&category=All", "category=Pricing+Tables&sub=Other", "category=Hero+Sections&sort=latest"]) {
+    const { $ } = await run("https://steacode.com/templates?" + query, {}, templatesGet);
+    assert.equal($('link[rel="canonical"]').attr("href"), "https://steacode.com/templates");
+  }
+});
 
 test("the SVG directory is covered by Pages routing and every pinned icon is renderable", async () => {
   const routes = JSON.parse(await readFile(new URL("../public/_routes.json", import.meta.url), "utf8"));
