@@ -55,13 +55,13 @@
     <script>
       (function () {
         var host = window.location.hostname;
-        var hasSteaCodeHome = document.documentElement.hasAttribute('data-steacode-home');
-        var isCode = hasSteaCodeHome || host === 'code.stea.africa' || host.endsWith('.code.stea.africa') || host.includes('stea-code') || host === 'steacode.com' || host === 'www.steacode.com' || host === 'localhost';
+        var hasSteaCodeStaticSeo = document.documentElement.hasAttribute('data-steacode-home') || document.documentElement.hasAttribute('data-steacode-blog');
+        var isCode = hasSteaCodeStaticSeo || host === 'code.stea.africa' || host.endsWith('.code.stea.africa') || host.includes('stea-code') || host === 'steacode.com' || host === 'www.steacode.com' || host === 'localhost';
         var iconType = 'image/png';
         var manifestPath = isCode ? '/code.webmanifest?v=stea-real-logo-2026' : '/site.webmanifest?v=stea-globe-2026';
 
         if (isCode) {
-          if (!hasSteaCodeHome) document.title = "steacode — Developer Marketplace";
+          if (!hasSteaCodeStaticSeo) document.title = "steacode — Developer Marketplace";
           // Full branded favicon set for steacode (code.stea.africa / steacode.com).
           var v = '?v=stea-real-logo-2026';
           document.write(
@@ -87,8 +87,8 @@
         }
 
         if (isCode) {
-          // Keep homepage, product and tool metadata rendered by the edge.
-          if (hasSteaCodeHome || document.documentElement.hasAttribute('data-steacode-product') || document.documentElement.hasAttribute('data-steacode-tool')) return;
+          // Keep homepage, blog, product and tool metadata rendered by the edge.
+          if (hasSteaCodeStaticSeo || document.documentElement.hasAttribute('data-steacode-product') || document.documentElement.hasAttribute('data-steacode-tool')) return;
           var setMeta = function (selector, attr, value) {
             var el = document.querySelector(selector);
             if (el) el.setAttribute(attr, value);
@@ -176,8 +176,8 @@
         min-height: 100%;
       }
       #root { min-height: 100vh; }
-      .sc-initial-home { box-sizing: border-box; min-height: 100vh; padding: 2rem; background: #fff; color: #141321; font: 1rem/1.5 system-ui, sans-serif; }
-      .sc-initial-home a { color: #174eaa; }
+      .sc-initial-home, .sc-initial-blog { box-sizing: border-box; min-height: 100vh; padding: 2rem; background: #fff; color: #141321; font: 1rem/1.5 system-ui, sans-serif; }
+      .sc-initial-home a, .sc-initial-blog a { color: #174eaa; }
 
       #stea-boot-loader {
         position: fixed;
@@ -285,7 +285,7 @@
           var root = document.getElementById('root');
           if (!root) return;
           if (root.childElementCount > 0) {
-            if (root.querySelector(':scope > .sc-initial-home')) document.getElementById('stea-boot-loader')?.remove();
+            if (root.querySelector(':scope > .sc-initial-home, :scope > .sc-initial-blog')) document.getElementById('stea-boot-loader')?.remove();
             return;
           }
           var loader = document.getElementById('stea-boot-loader');
