@@ -57,3 +57,28 @@ Hugo's hosting, robots.txt, rendered/header robots directives, canonical destina
 Historical baseline captured Dec 16: Google storefront sitemap report (updated Dec 11) showed 1 indexed and 388 not indexed; Bing Site Explorer showed 247 indexed with different scope; do not compare these as equivalent or treat them as current. Report priority-page index status, identifiable branded versus non-brand impressions and clicks, and storefront organic landings by page, keeping unknown queries separate. Measure genuine verified registrations (exclude staff/test/bots) and first successful copy/download or tool output as separate cohort metrics. Report missing instrumentation as unmeasured, not zero.
 
 References: [Google crawlable links](https://developers.google.com/search/docs/crawling-indexing/links-crawlable), [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [Google robots meta directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).
+
+
+## Verified inventory and category opportunities
+
+Dec 16 snapshot. Population below is an anonymous, read-only public catalog API sample; “≥3/4” means the sample hit its limit, not a full inventory count. Page options from source are not live inventory proof. Search terms are hypotheses, not measured demand. Do not turn every filter into a landing page.
+
+| Surface and exact categories | Search intent and evidence | Release decision |
+|---|---|---|
+| Templates → Hero Sections; Pricing Tables | Website hero section templates; pricing table and plan comparison templates. Public API returned ≥4 per category. Four chosen product URLs returned 200. Exact noindex PR #27 hosted browser verified both category URL states, their raw/hydrated canonicals and links, and switch to Landing Pages. | First cohort. Publish only after CI gate; no sitemap bulk expansion. Some Pricing tags are misleading; link hand-selected samples only. |
+| Templates → Portfolios; Dashboards | Portfolio website layouts; dashboard UI templates. ≥4 portfolio and ≥3 dashboard API samples, source category matches. | Next shortlist; confirm working guest demos, fixes and URLs. |
+| Templates → Landing Pages; Illustrations | One returned landing page (real-estate hero); zero Illustration results in sample. A hero section is not necessarily a full landing page. | Keep as filters; no new indexing target now. |
+| Templates → Feature Grids, Testimonials, FAQ Blocks, Footers, E-commerce, Onboarding, Animations, Mobile Apps | Exact source filters; live populations and quality not independently checked in this pass. | Hold until public counts, meaningful inventory and browser state are verified. |
+| Components → Buttons, Forms, Backgrounds, Navigation | Animated buttons, accessible form UI, animated backgrounds, navbar/tab examples. Buttons and Forms ≥4, Backgrounds and Navigation ≥3. Verified existing directory pilot #26 hosted Buttons → Cards changes URL and preserves parent canonical. | Next curations; verify named demos, source format and accessibility independently. Don’t treat every form as backend-ready. |
+| Components → Animations (stored as Overlays); Inputs, Toggle Switches, Feedback, Text, Cards | Overlays returned zero despite visible Animations label. Remaining exact source filters not recounted in this lane; Cards interaction alone proves no inventory count. | Do not publish empty alias; hold the remaining filters until evidence. |
+| Kits → Websites, Apps, Games | Website kits ≥4 but include standalone hero rows; Apps 2, Games 0. Website subfilters include Dashboards, Landing Pages, Portfolios, E-commerce and Auth Flows. | Hold until vetted whole-kit inventory. Do not duplicate Template Portfolios or market a demo as a complete app. |
+| Library → Ebooks, Cheat Sheets, Courses | One ebook, two cheat sheets/guides, zero courses in sample. | Keep as filters. Verify public access and file usefulness before creating an indexable library taxonomy. |
+| Icons → Essentials, Arrows, User & Auth, Communication, Media, Interface, Files, Editing, Code, Finance, Weather, Nature, Travel, Devices, Shapes, Text, Sports & Food, Status & Spinners | These exact source categories are rendered in the local Lucide-based icon gallery, separate from public catalog API; no independent category URLs or guest-copy proof in this lane. Source documents sign-in gate on SVG copying. | One Icons resource hub, not 18 indexable filters. Potential intents: interface icons, authentication icons and code icons, contingent on canonical gallery ownership and license/access verification. |
+
+## Cross-category intent and exclusions
+
+- **Design inspiration** is editorial intent rather than a menu category. Start with one original comparison (e.g. fashion store hero composition) and link usable templates. No duplicate filter landing pages.
+- **React, SVG, HTML/CSS and Tailwind** are implementation formats, not interchangeable content categories. Claim only tested runnable formats and clearly list dependencies or sign-in.
+- **Pricing pages** maps to Pricing Tables; **website heroes** maps to Hero Sections; **complete landing pages** and **portfolio kits** are distinct content.
+- **All, sort, arbitrary parameter combos, search, invalid aliases and nested kit filters** are not in the pilot. Retain existing parent canonicals and never auto-submit.
+- Exact verified PR #27 preview: https://9a2388e3.steacode.pages.dev/templates?category=Hero%20Sections and https://9a2388e3.steacode.pages.dev/templates?category=Pricing%20Tables. Browser selected Landing Pages from both and canonical returned to /templates.
