@@ -1,6 +1,16 @@
 import { STEACODE_HOME_SEO } from "./homeSeo.js";
 
 const directoryPages = {
+  "/icons": {
+    heading: "SVG Icons",
+    title: "SVG Icons for Web Interfaces | STEACODE",
+    description: "Browse and preview SVG icons for navigation, controls, and more. Search by name or filter by category. Sign in to copy the SVG source.",
+    links: [
+      ["/components", "Browse UI components"],
+      ["/templates", "Browse website templates"],
+      ["/tools", "Explore developer tools"],
+    ],
+  },
   "/components": {
     heading: "UI Components",
     title: "UI Components and Interface Effects | STEACODE",

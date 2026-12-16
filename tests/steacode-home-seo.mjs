@@ -7,6 +7,9 @@ import { onRequestGet } from "../functions/index.js";
 import { onRequestGet as blogGet } from "../functions/blog/index.js";
 import { onRequestGet as componentsGet } from "../functions/components.js";
 import { onRequestGet as templatesGet } from "../functions/templates.js";
+import { onRequestGet as iconsGet } from "../functions/icons.js";
+import * as Lucide from "lucide-react";
+import { iconCategories, iconsData } from "../src/data/iconsData.js";
 import { steaCodeDirectorySeo } from "../src/data/stea-code/directorySeo.js";
 import { STEACODE_BLOG_SEO as blogSeo } from "../src/data/stea-code/blogSeo.js";
 import { STEACODE_HOME_SEO as seo } from "../src/data/stea-code/homeSeo.js";
@@ -66,7 +69,7 @@ async function run(url, header = {}, handler = onRequestGet) {
 }
 
 test("storefront landing routes are exact; production homepage receives one canonical and crawlable content", async () => {
-  assert.deepEqual(routing.include, ["/", "/products/*", "/blog", "/components", "/templates"]);
+  assert.deepEqual(routing.include, ["/", "/products/*", "/blog", "/components", "/templates", "/icons"]);
   const { $, response, asset, nextCalls } = await run("https://steacode.com/?utm_source=sample");
   assert.equal(nextCalls, 0);
   assert.equal(asset.url, "https://steacode.com/");
@@ -174,7 +177,7 @@ test("blog preview remains noindex and article, home, and other tenant responses
 });
 
 test("directory pages return a distinct clean canonical and crawler-visible examples, independent of filters", async () => {
-  for (const [path, handler] of [["/components", componentsGet], ["/templates", templatesGet]]) {
+  for (const [path, handler] of [["/components", componentsGet], ["/templates", templatesGet], ["/icons", iconsGet]]) {
     const expected = steaCodeDirectorySeo(path);
     for (const query of ["", "?category=Buttons&tab=components&utm_source=sample"]) {
       const { $, response, asset } = await run(expected.canonical + query, {}, handler);
@@ -201,4 +204,12 @@ test("directory pages return a distinct clean canonical and crawler-visible exam
       assert.equal(html, shell);
     }
   }
+});
+
+
+test("the SVG directory is covered by Pages routing and every pinned icon is renderable", async () => {
+  const routes = JSON.parse(await readFile(new URL("../public/_routes.json", import.meta.url), "utf8"));
+  assert.ok(routes.include.includes("/icons"));
+  assert.equal(new Set(iconsData.map(icon => icon.id)).size, iconsData.length);
+  assert.ok(iconsData.every(icon => Lucide[icon.lucide] && iconCategories.includes(icon.category)));
 });
