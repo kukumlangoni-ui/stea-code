@@ -25,7 +25,15 @@ for (const [path, page] of Object.entries(toolPages)) {
   $("<h2>").text(page.guide).appendTo(main);
   const list = $("<ol>").appendTo(main);
   for(const step of page.steps) $("<li>").text(step).appendTo(list);
-  const nav = $("<nav>").appendTo(main);
+  if (page.example) {
+    $("<h3>").text(page.example.heading).appendTo(main);
+    $("<p>").text(page.example.note).appendTo(main);
+    $("<code>").text(page.example.code).appendTo($("<p>").appendTo(main));
+    if (page.example.result) {
+      $("<code>").text(page.example.result).appendTo($("<p>").text("Corrected JSON: ").appendTo(main));
+    }
+  }
+  const nav = $("<nav>").attr("aria-label", "Related developer tools").appendTo(main);
   for(const [href,other] of Object.entries(toolPages)) {
     if(path!==href) nav.append($("<a>").attr("href",href).text(other.heading)," ");
   }

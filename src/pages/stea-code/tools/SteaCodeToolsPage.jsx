@@ -81,6 +81,14 @@ export default function SteaCodeToolsPage() {
         <section className="sc-tool-guide">
           <h2>{page.guide}</h2>
           <ol>{page.steps.map(step => <li key={step}>{step}</li>)}</ol>
+          {page.example && (
+            <>
+              <h3>{page.example.heading}</h3>
+              <p>{page.example.note}</p>
+              <p><code>{page.example.code}</code></p>
+              {page.example.result && <p>Corrected JSON: <code>{page.example.result}</code></p>}
+            </>
+          )}
           <nav aria-label="Related developer tools">
             {Object.entries(toolPages).filter(([path]) => path !== currentPath).map(([path, other]) =>
               <a key={path} href={path}>{other.heading}</a>
