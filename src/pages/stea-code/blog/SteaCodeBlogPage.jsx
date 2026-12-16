@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import SEO from "../../../components/SEO.jsx";
+import { STEACODE_BLOG_SEO as seo } from "../../../data/stea-code/blogSeo.js";
+import { isSteaCodePagesHost } from "../../../data/stea-code/homeSeo.js";
 import { fetchBlogPosts, getCachedBlogPosts } from "../../../services/blogApi.js";
 import "./stea-code-blog.css";
 
@@ -116,10 +119,13 @@ export default function SteaCodeBlogPage({ embedded = false }) {
 
   return (
     <main className="sc-blog">
+      <SEO title={seo.title} description={seo.description} canonical={seo.canonical}
+        ogImage={seo.image} siteName="STEACODE"
+        robots={isSteaCodePagesHost(window.location.hostname) ? "noindex,nofollow" : "index,follow,max-image-preview:large"} />
       <Link to="/" className="sc-blog__back">← Back to SteaCode</Link>
       <header className="sc-blog__hero">
         <p className="sc-blog__kicker">SteaCode Journal</p>
-        <h1>The SteaCode Blog</h1>
+        <h1>{seo.heading}</h1>
         <p className="sc-blog__sub">
           Practical front-end writing — the CSS you can copy, the React patterns that hold up in production.
         </p>

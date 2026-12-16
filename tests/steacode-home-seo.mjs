@@ -4,6 +4,8 @@ import vm from "node:vm";
 import { test } from "node:test";
 import { load } from "cheerio";
 import { onRequestGet } from "../functions/index.js";
+import { onRequestGet as blogGet } from "../functions/blog/index.js";
+import { STEACODE_BLOG_SEO as blogSeo } from "../src/data/stea-code/blogSeo.js";
 import { STEACODE_HOME_SEO as seo } from "../src/data/stea-code/homeSeo.js";
 
 const shell = await readFile(new URL("../index.html", import.meta.url), "utf8");
@@ -42,10 +44,10 @@ globalThis.HTMLRewriter = TestHtmlRewriter;
 
 const routing = JSON.parse(await readFile(new URL("../public/_routes.json", import.meta.url), "utf8"));
 const security = "default-src 'self'";
-async function run(url, header = {}) {
+async function run(url, header = {}, handler = onRequestGet) {
   let asset;
   let nextCalls = 0;
-  const response = await onRequestGet({
+  const response = await handler({
     request: new Request(url, { headers: { authorization: "test-no-forward", "if-none-match": "stale" } }),
     env: { ASSETS: { fetch(request) {
       asset = request;
@@ -60,8 +62,8 @@ async function run(url, header = {}) {
   return { html, $: load(html), response, asset, nextCalls };
 }
 
-test("only / is newly included; production receives one canonical and crawlable content", async () => {
-  assert.deepEqual(routing.include, ["/", "/products/*"]);
+test("homepage and blog routes are exact; production homepage receives one canonical and crawlable content", async () => {
+  assert.deepEqual(routing.include, ["/", "/products/*", "/blog"]);
   const { $, response, asset, nextCalls } = await run("https://steacode.com/?utm_source=sample");
   assert.equal(nextCalls, 0);
   assert.equal(asset.url, "https://steacode.com/");
@@ -104,7 +106,7 @@ test("preview stays noindex, and other hosts/paths are untouched", async () => {
 test("bootstrap keeps homepage metadata while still emitting the storefront manifest", async () => {
   const { $ } = await run(seo.canonical);
   const scripts = $("script").map((_, el) => $(el).text()).get();
-  const script = scripts.find((source) => source.includes("var hasSteaCodeHome"));
+  const script = scripts.find((source) => source.includes("var hasSteaCodeStaticSeo"));
   const writes = [];
   const doc = {
     title: seo.title,
@@ -130,11 +132,40 @@ test("boot watchdog removes the loader and leaves the static homepage readable o
   const scripts = $("script").map((_, el) => $(el).text()).get();
   const script = scripts.find((source) => source.includes("root.childElementCount > 0"));
   let removed = false;
-  const root = { childElementCount: 1, querySelector: (selector) => selector === ":scope > .sc-initial-home" ? {} : null };
+  const root = { childElementCount: 1, querySelector: (selector) => selector.includes(":scope > .sc-initial-home") ? {} : null };
   vm.runInNewContext(script, {
     document: { getElementById: (name) => name === "root" ? root : { remove() { removed = true; } } },
     setTimeout: (callback) => callback(),
   });
   assert.equal(removed, true);
   assert.equal(root.innerHTML, undefined);
+});
+
+test("blog hub serves its own initial brand metadata with no unreviewed article links", async () => {
+  const { $, response, asset } = await run("https://steacode.com/blog?utm_source=sample", {}, blogGet);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-security-policy"), security);
+  assert.equal(asset.url, "https://steacode.com/");
+  assert.deepEqual([...asset.headers], []);
+  assert.equal($("html").attr("data-steacode-blog"), "production");
+  assert.equal($("head > title").length, 1);
+  assert.equal($("head > title").text(), blogSeo.title);
+  assert.equal($('meta[name="description"]').attr("content"), blogSeo.description);
+  assert.equal($('meta[property="og:url"]').attr("content"), blogSeo.canonical);
+  assert.equal($('link[rel="canonical"]').attr("href"), blogSeo.canonical);
+  assert.equal($("#root h1").text(), blogSeo.heading);
+  assert.equal($("#root a[href^='/blog/']").length, 0);
+  assert.equal($("#root a[href='/tools']").length, 1);
+  assert.equal($('script[type="module"][src="/src/main.jsx"]').length, 1);
+});
+
+test("blog preview remains noindex and article, home, and other tenant responses are untouched", async () => {
+  const { $, response } = await run("https://preview.steacode.pages.dev/blog", {}, blogGet);
+  assert.equal($('meta[name="robots"]').attr("content"), "noindex,nofollow");
+  assert.equal(response.headers.get("x-robots-tag"), "noindex");
+  for (const url of ["https://steacode.com/blog/article", "https://steacode.com/", "https://stea.africa/blog", "https://not-steacode.pages.dev/blog"]) {
+    const { html, nextCalls } = await run(url, {}, blogGet);
+    assert.equal(html, shell);
+    assert.equal(nextCalls, 1);
+  }
 });
