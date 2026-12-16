@@ -15,6 +15,7 @@ on:
     paths:
       - "src/pages/stea-code/**"
       - "src/services/steaCodeCommerce.js"
+      - "scripts/verify-engagement.mjs"
   workflow_dispatch:
 
 jobs:
