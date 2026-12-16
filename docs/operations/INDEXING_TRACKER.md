@@ -11,3 +11,8 @@ Last reviewed: 2026-12-16. Record requests separately from measured index status
 | Live sitemap | 393 unique: homepage, 388 products, four tool pages. No blog URLs in current snapshot. | No bulk submission or wholesale sitemap rewrite. |
 
 Recheck against exact canonical URLs. Record discoverability, live fetch, index status and impressions separately. Traffic data and GA4 are not authenticated registration counts.
+
+## First template categories (Dec 16, China time)
+
+- [Hero Sections](https://steacode.com/templates?category=Hero%20Sections) and [Pricing Tables](https://steacode.com/templates?category=Pricing%20Tables) independently returned 200, declared their own canonical, selected their own filter on the first render, had crawlable product links, and were not marked noindex.
+- Google Search Console reported both URLs unknown initially; it then accepted both indexing requests. Bing URL Submission recorded Pricing Tables at 11:48 and Hero Sections at 11:49. These are submissions, not confirmations of indexing. Do not resubmit. The sitemap was not expanded and no other page was requested in this batch.
