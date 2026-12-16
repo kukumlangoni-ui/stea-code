@@ -7,11 +7,12 @@ const remove = { element(el) { el.remove(); } };
 export async function onRequestGet({ request, env, next }) {
   const url = new URL(request.url);
   const preview = isSteaCodePagesHost(url.hostname);
-  const seo = steaCodeDirectorySeo(url.pathname);
+  const seo = steaCodeDirectorySeo(url.pathname, url.search);
   if (!seo || (url.hostname !== "steacode.com" && !preview)) return next();
   const content = `<main class="sc-initial-directory">
     <h1>${seo.heading}</h1>
     <p>${seo.description}</p>
+    ${seo.guide ? `<p>${seo.guide}</p>` : ""}
     <nav aria-label="STEACODE resources and examples"><ul>
       ${seo.links.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join("")}
     </ul></nav>

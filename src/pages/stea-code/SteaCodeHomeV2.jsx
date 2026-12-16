@@ -2283,7 +2283,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   const homeSeoMode = location.pathname === "/" ? document.documentElement.getAttribute("data-steacode-home") : null;
   const isDirectoryPreview = isSteaCodePagesHost(window.location.hostname);
   const directorySeo = !selected && (isDirectoryPreview || window.location.hostname === "steacode.com")
-    ? steaCodeDirectorySeo(location.pathname)
+    ? steaCodeDirectorySeo(location.pathname, location.search)
     : null;
   const landingSeo = homeSeoMode && !selected ? STEACODE_HOME_SEO : directorySeo;
   const defaultCodeTitle = uiLocale === "zhCN"
