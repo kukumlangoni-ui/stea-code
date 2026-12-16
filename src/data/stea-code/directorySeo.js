@@ -30,6 +30,7 @@ const directoryPages = {
       ["/components", "Browse UI components"],
       ["/templates?category=Hero%20Sections", "Browse hero section templates"],
       ["/templates?category=Pricing%20Tables", "Browse pricing table templates"],
+      ["/templates?category=Portfolios", "Compare portfolio website layouts"],
       ["/tools", "Explore developer tools"],
       ["/products/synth-era-floating-jacket-hero", "SYNTH ERA Floating Jacket Hero"],
       ["/products/bento-grid-designer-portfolio", "Bento Grid Designer Portfolio"],
@@ -38,6 +39,19 @@ const directoryPages = {
 };
 
 const templateCategories = {
+  "Portfolios": {
+    heading: "Portfolio Website Design Examples",
+    displayGuide: true,
+    title: "Portfolio Website Design Examples and Layouts | STEACODE",
+    description: "Compare portfolio website layouts, from a dark project gallery to a modular designer profile. Open visual references for arranging projects, an introduction, and contact details.",
+    guide: "Choose a project-first gallery if your work is best shown in large images. Use a bento layout if your profile and projects should share the same view. On a narrow screen, put your strongest project first and keep your role, outcome, and case-study link together.",
+    links: [
+      ["/products/dark-mode-portfolio-grid", "Dark Mode Portfolio Grid: project-first gallery"],
+      ["/products/bento-grid-designer-portfolio", "Bento Grid Designer Portfolio: modular profile and projects"],
+      ["/templates", "Browse all website layouts"],
+      ["/templates?category=Hero%20Sections", "Find a layout for your portfolio introduction"],
+    ],
+  },
   "Hero Sections": {
     heading: "Website Hero Sections",
     title: "Website Hero Section Templates | STEACODE",

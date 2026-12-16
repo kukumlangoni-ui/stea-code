@@ -206,7 +206,7 @@ test("directory pages return a distinct clean canonical and crawler-visible exam
   }
 });
 
-test("only the two curated template categories have query canonicals; aliases, conflicts and unknowns do not", async () => {
+test("only curated template categories have query canonicals; aliases, conflicts and unknowns do not", async () => {
   for (const name of ["Hero Sections", "Pricing Tables"]) {
     const encoded = encodeURIComponent(name);
     for (const search of ["?category=" + encoded, "?tab=layouts&utm_source=demo&category=" + encoded]) {
@@ -218,7 +218,7 @@ test("only the two curated template categories have query canonicals; aliases, c
       assert.equal($('#root a[href^="/products/"]').length, 2);
     }
   }
-  for (const query of ["category=Landing+Pages", "category=Hero+Sections&tab=components", "category=Hero+Sections&category=All", "category=Pricing+Tables&sub=Other", "category=Hero+Sections&sort=latest"]) {
+  for (const query of ["category=Landing+Pages", "category=Dashboards", "category=Portfolios&tab=components", "category=Hero+Sections&tab=components", "category=Hero+Sections&category=All", "category=Pricing+Tables&sub=Other", "category=Hero+Sections&sort=latest"]) {
     const { $ } = await run("https://steacode.com/templates?" + query, {}, templatesGet);
     assert.equal($('link[rel="canonical"]').attr("href"), "https://steacode.com/templates");
   }
@@ -229,4 +229,24 @@ test("the SVG directory is covered by Pages routing and every pinned icon is ren
   assert.ok(routes.include.includes("/icons"));
   assert.equal(new Set(iconsData.map(icon => icon.id)).size, iconsData.length);
   assert.ok(iconsData.every(icon => Lucide[icon.lucide] && iconCategories.includes(icon.category)));
+});
+
+
+test("Portfolio is a distinct design-reference collection with exact examples and a clean canonical", async () => {
+  const canonical = "https://steacode.com/templates?category=Portfolios";
+  for (const url of [canonical, canonical + "&utm_source=example", canonical.replace("steacode.com", "example.steacode.pages.dev")]) {
+    const { $, response } = await run(url, {}, templatesGet);
+    assert.equal(response.status, 200);
+    assert.equal($('head > title').length, 1);
+    assert.equal($('link[rel="canonical"]').length, 1);
+    assert.equal($('link[rel="canonical"]').attr("href"), canonical);
+    assert.equal($("#root h1").text(), "Portfolio Website Design Examples");
+    assert.match($("#root").text(), /project-first gallery/i);
+    assert.deepEqual($('#root a[href^="/products/"]').map((_, el) => $(el).attr("href")).get(), [
+      "/products/dark-mode-portfolio-grid", "/products/bento-grid-designer-portfolio",
+    ]);
+    if (url.includes(".pages.dev")) assert.equal(response.headers.get("x-robots-tag"), "noindex");
+  }
+  const directory = await run("https://steacode.com/templates", {}, templatesGet);
+  assert.equal(directory.$('#root a[href="/templates?category=Portfolios"]').length, 1);
 });

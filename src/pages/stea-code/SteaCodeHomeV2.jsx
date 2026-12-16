@@ -2964,8 +2964,20 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
             <section id="trending" tabIndex={-1} aria-labelledby="steacode-trending-title" className="sc-market-section">
               <div className="sc-market-section-head">
                 <div>
-                  <h2 id="steacode-trending-title">{tLocal(COPY.trendingTitle)}</h2>
-                  <p>{tLocal(COPY.trendingSub)}</p>
+                  <h2 id="steacode-trending-title">{directorySeo?.displayGuide ? directorySeo.heading : tLocal(COPY.trendingTitle)}</h2>
+                  <p>{directorySeo?.displayGuide ? directorySeo.description : tLocal(COPY.trendingSub)}</p>
+                  {directorySeo?.displayGuide && (
+                    <>
+                      <p>{directorySeo.guide}</p>
+                      <nav aria-label="Portfolio examples and related resources">
+                        <ul>
+                          {directorySeo.links.map(([href, label]) => (
+                            <li key={href}><a href={href}>{label}</a></li>
+                          ))}
+                        </ul>
+                      </nav>
+                    </>
+                  )}
                 </div>
               </div>
 
