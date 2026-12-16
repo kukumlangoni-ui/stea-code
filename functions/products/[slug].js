@@ -11,6 +11,7 @@
  * the same shell afterwards, so the SPA is unaffected.
  */
 
+import { getSteaCodeProductGuide } from "../../src/data/stea-code/productGuides.js";
 import { steacodeProductSchema } from "../../src/seo/steacodeProductSchema.js";
 
 const SITE_ORIGIN = "https://steacode.com";
@@ -180,7 +181,9 @@ export async function onRequestGet(context) {
     .on("#root", {
       element(element) {
         const escape = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        element.setInnerContent(`<main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p><p><a href="/">Browse STEACODE components</a></p></main>`, { html: true });
+        const guide = getSteaCodeProductGuide(product.slug || slug);
+        const usage = guide ? `<section><h2>How to use it</h2><ol>${guide.steps.map((step) => `<li>${escape(step)}</li>`).join("")}</ol><p><a href="/licensing">Review STEACODE licensing</a> before publishing or redistributing the code.</p><nav aria-label="Related resources"><h2>Related resources</h2><ul>${guide.related.map(([href, label]) => `<li><a href="${href}">${escape(label)}</a></li>`).join("")}</ul></nav></section>` : "";
+        element.setInnerContent(`<main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p>${usage}<p><a href="/">Browse STEACODE components</a></p></main>`, { html: true });
       },
     })
     .on("head", new AppendJsonLd(seo.jsonLd))
