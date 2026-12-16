@@ -11,6 +11,8 @@
  * the same shell afterwards, so the SPA is unaffected.
  */
 
+import { steacodeProductSchema } from "../../src/seo/steacodeProductSchema.js";
+
 const SITE_ORIGIN = "https://steacode.com";
 const SITE_NAME = "STEA Code";
 const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/stea-code-logo.png`;
@@ -116,38 +118,7 @@ function buildSeoPayload(product, slug) {
   const canonical = `${SITE_ORIGIN}/products/${encodeURIComponent(productSlug)}`;
   const image = absoluteUrl(product.posterImageUrl, SITE_ORIGIN) || DEFAULT_OG_IMAGE;
 
-  const price = "0";
-  const offers = {
-    "@type": "Offer",
-    url: canonical,
-    priceCurrency: product.currency || "USD",
-    price,
-    availability: "https://schema.org/InStock",
-    seller: { "@type": "Organization", name: SITE_NAME },
-  };
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Product",
-        name,
-        description,
-        image: [image],
-        category: product.category || "Web Components",
-        brand: { "@type": "Brand", name: SITE_NAME },
-        ...(Number(product.price) === 0 && product.price != null ? { offers } : {}),
-      },
-      {
-        "@type": "SoftwareApplication",
-        name,
-        description,
-        operatingSystem: "Web",
-        applicationCategory: "DeveloperApplication",
-        ...(Number(product.price) === 0 && product.price != null ? { offers } : {}),
-      },
-    ],
-  };
+  const jsonLd = steacodeProductSchema(product, { name, description, canonical, image });
 
   return { name, title, description, canonical, image, jsonLd };
 }
