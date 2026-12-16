@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from "react-router-dom";
 import React, { useMemo, useRef, useState } from "react";
 import * as LucideIcons from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -98,8 +99,25 @@ function iconToSvg(icon) {
  */
 export default function IconGallery() {
   const { user } = useCloudflareAuth();
-  const [activeCat, setActiveCat] = useState("All");
-  const [query, setQuery] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const dedicated = location.pathname === "/icons";
+  const [localCat, setLocalCat] = useState("All");
+  const [localQuery, setLocalQuery] = useState("");
+  const params = new URLSearchParams(location.search);
+  const requestedCat = params.get("iconCategory");
+  const activeCat = dedicated ? (iconCategories.includes(requestedCat) ? requestedCat : "All") : localCat;
+  const query = dedicated ? (params.get("iconSearch") || "").slice(0, 120) : localQuery;
+  const setIconFilter = (key, value, replace) => {
+    const next = new URLSearchParams(location.search);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace, preventScrollReset: true });
+  };
+  const setActiveCat = (value) => dedicated
+    ? setIconFilter("iconCategory", value === "All" ? "" : value, false) : setLocalCat(value);
+  const setQuery = (value) => dedicated
+    ? setIconFilter("iconSearch", value.slice(0, 120), true) : setLocalQuery(value);
   const [gateOpen, setGateOpen] = useState(false);
   const [toast, setToast] = useState(null); // { type: "success" | "error", msg }
   const pendingIconRef = useRef(null);
