@@ -21,6 +21,7 @@ const click = (page, list, value) => page.evaluate((list, value) =>
 list, value);
 try {
   const page = await browser.newPage();
+  await page.setCacheEnabled(false);
   await page.setRequestInterception(true);
   page.on("request", (request) => {
     const url = new URL(request.url());
