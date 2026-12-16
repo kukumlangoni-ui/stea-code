@@ -41,9 +41,9 @@ export default function SteaCodeFooter() {
         {/* PRODUCT COLUMN */}
         <div className="sc-footer-column">
           <h4>Product</h4>
-          <Link to="/">All Components</Link>
+          <Link to="/components">All Components</Link>
           <Link to="/store">E‑books &amp; Notes</Link>
-          <a href="/">UI Kits</a>
+          <Link to="/kits">UI Kits</Link>
           <a href="/tools">Developer Tools</a>
         </div>
 

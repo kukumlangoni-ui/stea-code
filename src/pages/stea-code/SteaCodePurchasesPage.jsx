@@ -194,13 +194,13 @@ export default function SteaCodePurchasesPage({
             <ShoppingBag size={42} />
             <h2>
               {zh
-                ? "你还没有保存任何项目。"
-                : "You haven't saved any items yet."}
+                ? "你的开发库暂无资源。"
+                : "No resources in your library yet."}
             </h2>
             <p>
               {zh
-                ? "解锁或购买高级产品后，你可以在这里随时下载源码和查看代码。"
-                : "After unlocking or purchasing code products, you can access and download source files here anytime."}
+                ? "已解锁的资源及其可下载的源码会显示在这里。"
+                : "Unlocked resources and their available source downloads will appear here."}
             </p>
             <button type="button" onClick={onGoHome}>
               {zh ? "探索代码" : "Explore Code"}
