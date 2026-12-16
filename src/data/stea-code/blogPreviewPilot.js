@@ -25,7 +25,9 @@ export async function readPilot(request,binding){
   if(res.status!==200)return {status:503,api};
   const {post}=await res.json();
   if(post?.slug!==slug||!["title","excerpt","content"].every(k=>typeof post[k]==="string"&&post[k].trim())||post.content.length>100000)return {status:503,api};
-  return {status:200,api,slug,post};
+  const publicFields=["slug","title","category","excerpt","content","author_name","created_at"];
+  const publicPost=Object.fromEntries(publicFields.filter(k=>typeof post[k]==="string").map(k=>[k,post[k]]));
+  return {status:200,api,slug,post:publicPost};
  } catch { return {status:503,api}; }
 }
 export async function onRequest({request,env,next}) {
@@ -39,8 +41,13 @@ export async function onRequest({request,env,next}) {
  // Only reviewed first-party text fields in initial HTML; article body remains in React.
  // Do not interpolate upstream rich HTML without a sanitizer.
  const escape=s=>s.replace(/[<>&"']/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&#39;"})[c]);
- const shell=await env.ASSETS.fetch(new Request(new URL("/",request.url)));
- if(shell.status!==200||!/^text\/html\b/i.test(shell.headers.get("content-type")||""))return reply("Article temporarily unavailable",503,"text/plain",{"retry-after":"60"});
+ const unavailable=()=>reply("Article temporarily unavailable",503,"text/plain; charset=utf-8",{"retry-after":"60"});
+ let shell;
+ try {
+  if(!env.ASSETS) return unavailable();
+  shell=await env.ASSETS.fetch(new Request(new URL("/",request.url),{signal:AbortSignal.timeout(6500)}));
+  if(shell.status!==200||!/^text\/html\b/i.test(shell.headers.get("content-type")||"")) return unavailable();
+ } catch { return unavailable(); }
  const title=r.post.title, excerpt=r.post.excerpt, canonical="https://steacode.com/blog/"+r.slug;
  const set=(n,v)=>({element(el){el.setAttribute(n,v);}});
  const rew=new HTMLRewriter()
@@ -50,5 +57,13 @@ export async function onRequest({request,env,next}) {
   .on('head > meta[name="robots"]',set("content","noindex,nofollow"))
   .on('head > #seo-json-ld-static',{element(el){el.remove();}})
   .on("#root",{element(el){el.setInnerContent('<main><h1>'+escape(title)+'</h1><p>'+escape(excerpt)+'</p><nav><a href="/blog">STEACODE tutorials</a> <a href="'+POSTS.get(r.slug)+'">Related STEACODE resource</a></nav></main>',{html:true});}});
- return reply(rew.transform(shell).body,200,"text/html; charset=utf-8");
+ const rewritten=rew.transform(shell);
+ const headers=new Headers(rewritten.headers);
+ headers.set("Content-Type","text/html; charset=utf-8");
+ headers.set("Cache-Control","no-store");
+ headers.set("X-Robots-Tag","noindex, nofollow");
+ headers.set("X-Content-Type-Options","nosniff");
+ headers.delete("Content-Length");
+ headers.delete("ETag");
+ return new Response(rewritten.body,{status:200,headers});
 }
