@@ -55,7 +55,7 @@
     <script>
       (function () {
         var host = window.location.hostname;
-        var hasSteaCodeStaticSeo = document.documentElement.hasAttribute('data-steacode-home') || document.documentElement.hasAttribute('data-steacode-blog');
+        var hasSteaCodeStaticSeo = document.documentElement.hasAttribute('data-steacode-home') || document.documentElement.hasAttribute('data-steacode-blog') || document.documentElement.hasAttribute('data-steacode-directory');
         var isCode = hasSteaCodeStaticSeo || host === 'code.stea.africa' || host.endsWith('.code.stea.africa') || host.includes('stea-code') || host === 'steacode.com' || host === 'www.steacode.com' || host === 'localhost';
         var iconType = 'image/png';
         var manifestPath = isCode ? '/code.webmanifest?v=stea-real-logo-2026' : '/site.webmanifest?v=stea-globe-2026';
@@ -176,8 +176,8 @@
         min-height: 100%;
       }
       #root { min-height: 100vh; }
-      .sc-initial-home, .sc-initial-blog { box-sizing: border-box; min-height: 100vh; padding: 2rem; background: #fff; color: #141321; font: 1rem/1.5 system-ui, sans-serif; }
-      .sc-initial-home a, .sc-initial-blog a { color: #174eaa; }
+      .sc-initial-home, .sc-initial-blog, .sc-initial-directory { box-sizing: border-box; min-height: 100vh; padding: 2rem; background: #fff; color: #141321; font: 1rem/1.5 system-ui, sans-serif; }
+      .sc-initial-home a, .sc-initial-blog a, .sc-initial-directory a { color: #174eaa; }
 
       #stea-boot-loader {
         position: fixed;
@@ -285,7 +285,7 @@
           var root = document.getElementById('root');
           if (!root) return;
           if (root.childElementCount > 0) {
-            if (root.querySelector(':scope > .sc-initial-home, :scope > .sc-initial-blog')) document.getElementById('stea-boot-loader')?.remove();
+            if (root.querySelector(':scope > .sc-initial-home, :scope > .sc-initial-blog, :scope > .sc-initial-directory')) document.getElementById('stea-boot-loader')?.remove();
             return;
           }
           var loader = document.getElementById('stea-boot-loader');
