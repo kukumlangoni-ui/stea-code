@@ -5,7 +5,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import SEO from "../../components/SEO.jsx";
 import { isSteaCodePagesHost, STEACODE_HOME_SEO } from "../../data/stea-code/homeSeo.js";
-import { steaCodeDirectorySeo, steaCodeTemplateCategory } from "../../data/stea-code/directorySeo.js";
+import { steaCodeDirectorySeo } from "../../data/stea-code/directorySeo.js";
 import "./stea-code.css";
 import "./stea-code-v2.css";
 import "./sc-detail-actions-override.css";
@@ -76,7 +76,7 @@ import {
   CODE_PRODUCT_CATEGORIES,
   CODE_PRODUCT_TECH } from "../../data/stea-code/codeProducts.js";
 import { V2_WORLDS } from "../../data/stea-code/v2Worlds.js";
-import { TABS, DEFAULT_TAB, SUBCATEGORIES } from "../../data/stea-code/tabs.js";
+import { TABS, DEFAULT_TAB, SUBCATEGORIES, resolveCatalogFilters } from "../../data/stea-code/tabs.js";
 import { useScrollReveal } from "../../hooks/useScrollReveal.js";
 import { useTilt } from "../../hooks/useTilt.js";
 
@@ -437,12 +437,13 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   const [q, setQ] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
   const location = useLocation();
-  // Match the curated URL before the first catalog paint. The existing
-  // filter effect still handles later navigations and ordinary filter URLs.
-  const initialCuratedCategory = steaCodeTemplateCategory(location.pathname, location.search);
-  const [category, setCategory] = useState(initialCuratedCategory || "All");
-  const [activeSubcategory, setActiveSubcategory] = useState("All");
-  const [activeTab, setActiveTab] = useState(initialCuratedCategory ? "layouts" : DEFAULT_TAB);
+  const filterParams = useMemo(
+    () => resolveCatalogFilters(location.pathname, location.search),
+    [location.pathname, location.search]
+  );
+  const [category, setCategory] = useState(filterParams.cat);
+  const [activeSubcategory, setActiveSubcategory] = useState(filterParams.sub);
+  const [activeTab, setActiveTab] = useState(filterParams.tab);
   const [pricing, setPricing] = useState("All");
   const [framework, setFramework] = useState("All Frameworks");
   const [isGridSwitching, setIsGridSwitching] = useState(false);
@@ -456,45 +457,6 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     return viewMode;
   }, [location.pathname, viewParam, viewMode]);
 
-  // ---------------------------------------------------------------------------
-  // Tab / category / subcategory ⇄ query string
-  //
-  // A filtered view has to be shareable, so the three filter values live in the
-  // URL: /?tab=library&category=Ebooks. Defaults (the "components" tab, "All")
-  // are omitted so plain steacode.com/ stays clean.
-  //
-  // Everything is validated against TABS before it reaches state — a hand-edited
-  // or stale link (?tab=nope) falls back to the default instead of rendering an
-  // empty grid, because `TABS[activeTab].categories` would throw on an unknown
-  // tab.
-  const filterParams = useMemo(() => {
-    // Clean, crawlable routes (/templates, /kits, /icons) imply their tab even
-    // when there is no ?tab= param. An explicit param always wins. "/layouts" is
-    // kept as an alias → same tab, so an unredirected old link still filters
-    // correctly (App.jsx also 301-redirects /layouts → /templates).
-    const pathTab =
-      {
-        "/components": "components",
-        "/templates": "layouts",
-        "/layouts": "layouts",
-        "/kits": "kits",
-        "/icons": "icons",
-      }[location.pathname.replace(/\/+$/, "") || "/"];
-    const tabParam = searchParams.get("tab");
-    const tab = pathTab === "icons" ? "icons" : tabParam && TABS[tabParam]
-      ? tabParam
-      : pathTab && TABS[pathTab]
-        ? pathTab
-        : DEFAULT_TAB;
-    const catParam = searchParams.get("category");
-    const catIds = TABS[tab].categories.map((c) => c.id);
-    const cat = catParam && catIds.includes(catParam) ? catParam : "All";
-    const subParam = searchParams.get("sub");
-    const subs = SUBCATEGORIES[cat] || [];
-    const sub = subParam && subs.includes(subParam) ? subParam : "All";
-    return { tab, cat, sub };
-  }, [searchParams, location.pathname]);
-
   const filterSignature = `${filterParams.tab}|${filterParams.cat}|${filterParams.sub}`;
 
   // Tab id → clean, crawlable route. Clicking a nav tab lands on a real URL
@@ -504,7 +466,6 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     components: "/components",
     layouts: "/templates",
     kits: "/kits",
-    library: "/library",
     icons: "/icons",
   };
 
@@ -523,8 +484,10 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       put("sub", nextSub, "All");
 
       const nextSearch = params.toString();
-      if (nextSearch === location.search.replace(/^\?/, "")) return; // no-op → no history entry
-      navigate(nextSearch ? `${location.pathname}?${nextSearch}` : location.pathname);
+      // The public Library is a catalog tab; /library is personal purchases.
+      const path = nextTab === "library" ? "/" : location.pathname;
+      if (path === location.pathname && nextSearch === location.search.replace(/^\?/, "")) return;
+      navigate(nextSearch ? `${path}?${nextSearch}` : path);
     },
     [location.pathname, location.search, navigate]
   );
@@ -1608,7 +1571,10 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       return;
     }
     if (item.filter) {
-      if (item.filter.category) setCategory(item.filter.category);
+      if (item.filter.category) {
+        setCategory(item.filter.category);
+        setActiveSubcategory("All");
+      }
       if (item.filter.pricing) setPricing(item.filter.pricing);
     }
     setViewMode(item.mode || "explore");
@@ -2130,20 +2096,9 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     setVisibleProductCount(100);
   }, [activeTab, category, pricing, framework, q]);
 
-  // Subcategory pills reset to "All" whenever the top-level category changes
-  // (e.g. switching Layout → Buttons clears the sub filter).
-  useEffect(() => {
-    setActiveSubcategory("All");
-  }, [category]);
-
-  // Open on the filters the URL asks for — on first paint (a pasted link) and on
-  // browser back/forward. Keyed by a signature of the three filter params only,
-  // so an unrelated search change (opening a product writes ?view=product&
-  // product=… ) never re-applies stale filters over a newer in-page choice.
-  //
-  // Declared AFTER the category→subcategory reset above on purpose: both run in
-  // the same commit, in declaration order, so hydrating `sub` here is not then
-  // clobbered by that reset.
+  // Restore all three values together after navigation. Category click
+  // handlers reset child filters explicitly; a second category-dependent effect
+  // would overwrite a valid child after Back/Forward or a pasted URL.
   const appliedFiltersRef = useRef(null);
   useEffect(() => {
     if (appliedFiltersRef.current === filterSignature) return;
@@ -2600,6 +2555,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
               setPricing={setPricing}
               framework={framework}
               setFramework={setFramework}
+              activeSubcategory={activeSubcategory}
               setActiveSubcategory={setActiveSubcategory}
               syncFilterUrl={syncFilterUrl}
             />
@@ -2708,7 +2664,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   <button
                     type="button"
                     className="sc-empty-primary"
-                    onClick={() => { setCategory("All"); setPricing("All"); setFramework("All Frameworks"); }}
+                    onClick={() => { setCategory("All"); setActiveSubcategory("All"); setPricing("All"); setFramework("All Frameworks"); }}
                   >
                     {uiLocale === "zhCN" ? "浏览所有组件" : "Browse all products"}
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -3234,7 +3190,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   <button
                     type="button"
                     className="sc-empty-primary"
-                    onClick={() => { setCategory("All"); setPricing("All"); setFramework("All Frameworks"); }}
+                    onClick={() => { setCategory("All"); setActiveSubcategory("All"); setPricing("All"); setFramework("All Frameworks"); }}
                   >
                     {uiLocale === "zhCN" ? "浏览所有组件" : "Browse all products"}
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -3326,7 +3282,7 @@ function SectionHead({ title, sub, action }) {
   );
 }
 
-function ProductControls({ tLocal, uiLocale = "en", activeTab, setActiveTab, category, setCategory, pricing, setPricing, framework, setFramework, setActiveSubcategory, syncFilterUrl }) {
+function ProductControls({ tLocal, uiLocale = "en", activeTab, setActiveTab, category, setCategory, pricing, setPricing, framework, setFramework, activeSubcategory, setActiveSubcategory, syncFilterUrl }) {
   return (
     <div className="sc-market-controls">
       <div
@@ -3387,6 +3343,23 @@ function ProductControls({ tLocal, uiLocale = "en", activeTab, setActiveTab, cat
             </button>
           ))}
         </div>
+        {activeTab === "kits" && SUBCATEGORIES[category] && (
+          <div className="sc-market-tabs" role="tablist" aria-label="Subcategories">
+            {["All", ...SUBCATEGORIES[category]].map((sub) => (
+              <button
+                key={sub}
+                type="button"
+                role="tab"
+                aria-selected={activeSubcategory === sub}
+                className={activeSubcategory === sub ? "is-active" : ""}
+                onClick={() => {
+                  setActiveSubcategory(sub);
+                  syncFilterUrl({ tab: activeTab, cat: category, sub });
+                }}
+              >{sub}</button>
+            ))}
+          </div>
+        )}
       </div>
       <div
         className="sc-market-filter-row"
