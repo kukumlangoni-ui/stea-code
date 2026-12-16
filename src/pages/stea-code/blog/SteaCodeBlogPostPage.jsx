@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { fetchBlogJson, normalizeBlogPost } from "../../../services/blogApi.js";
+import { fetchBlogJson, normalizeBlogPost, visibleBlogDate } from "../../../services/blogApi.js";
 import AdsterraBanner from "../../../components/stea-code/AdsterraBanner.jsx";
 import SmartAdSlot from "../../../components/stea-code/SmartAdSlot.jsx";
 import "./stea-code-blog.css";
@@ -101,7 +101,7 @@ export default function SteaCodeBlogPostPage() {
           <span className="sc-post__tag">{post.category}</span>
           <h1 className="sc-post__title">{post.title}</h1>
           <p className="sc-post__meta">
-            {[post.author_name, post.created_at ? String(post.created_at).slice(0, 10) : "", postReadTime(post.content)]
+            {[post.author_name, visibleBlogDate(post.created_at), postReadTime(post.content)]
               .filter(Boolean)
               .join(" · ")}
           </p>
