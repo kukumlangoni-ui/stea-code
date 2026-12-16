@@ -99,3 +99,27 @@ export const SUBCATEGORIES = {
 
 export const DEFAULT_TAB = "components";
 export const DEFAULT_CATEGORY = "All";
+
+const PATH_TABS = {
+  "/components": "components",
+  "/templates": "layouts",
+  "/layouts": "layouts",
+  "/kits": "kits",
+  "/icons": "icons",
+};
+
+export function resolveCatalogFilters(pathname, search = "") {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  const pathTab = Object.hasOwn(PATH_TABS, path) ? PATH_TABS[path] : undefined;
+  const params = new URLSearchParams(search);
+  const requestedTab = params.get("tab");
+  const tab = pathTab === "icons"
+    ? "icons"
+    : Object.hasOwn(TABS, requestedTab) ? requestedTab : pathTab || DEFAULT_TAB;
+  const requestedCat = params.get("category");
+  const cat = TABS[tab].categories.some(({ id }) => id === requestedCat) ? requestedCat : DEFAULT_CATEGORY;
+  const requestedSub = params.get("sub");
+  const sub = tab === "kits" && Object.hasOwn(SUBCATEGORIES, cat) && SUBCATEGORIES[cat].includes(requestedSub)
+    ? requestedSub : DEFAULT_CATEGORY;
+  return { tab, cat, sub };
+}
