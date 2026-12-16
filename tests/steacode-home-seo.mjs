@@ -5,6 +5,9 @@ import { test } from "node:test";
 import { load } from "cheerio";
 import { onRequestGet } from "../functions/index.js";
 import { onRequestGet as blogGet } from "../functions/blog/index.js";
+import { onRequestGet as componentsGet } from "../functions/components.js";
+import { onRequestGet as templatesGet } from "../functions/templates.js";
+import { steaCodeDirectorySeo } from "../src/data/stea-code/directorySeo.js";
 import { STEACODE_BLOG_SEO as blogSeo } from "../src/data/stea-code/blogSeo.js";
 import { STEACODE_HOME_SEO as seo } from "../src/data/stea-code/homeSeo.js";
 
@@ -62,8 +65,8 @@ async function run(url, header = {}, handler = onRequestGet) {
   return { html, $: load(html), response, asset, nextCalls };
 }
 
-test("homepage and blog routes are exact; production homepage receives one canonical and crawlable content", async () => {
-  assert.deepEqual(routing.include, ["/", "/products/*", "/blog"]);
+test("storefront landing routes are exact; production homepage receives one canonical and crawlable content", async () => {
+  assert.deepEqual(routing.include, ["/", "/products/*", "/blog", "/components", "/templates"]);
   const { $, response, asset, nextCalls } = await run("https://steacode.com/?utm_source=sample");
   assert.equal(nextCalls, 0);
   assert.equal(asset.url, "https://steacode.com/");
@@ -167,5 +170,35 @@ test("blog preview remains noindex and article, home, and other tenant responses
     const { html, nextCalls } = await run(url, {}, blogGet);
     assert.equal(html, shell);
     assert.equal(nextCalls, 1);
+  }
+});
+
+test("directory pages return a distinct clean canonical and crawler-visible examples, independent of filters", async () => {
+  for (const [path, handler] of [["/components", componentsGet], ["/templates", templatesGet]]) {
+    const expected = steaCodeDirectorySeo(path);
+    for (const query of ["", "?category=Buttons&tab=components&utm_source=sample"]) {
+      const { $, response, asset } = await run(expected.canonical + query, {}, handler);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("content-security-policy"), security);
+      assert.equal(asset.url, "https://steacode.com/");
+      assert.deepEqual([...asset.headers], []);
+      assert.equal($("head > title").length, 1);
+      assert.equal($("head > title").text(), expected.title);
+      assert.equal($('meta[name="description"]').attr("content"), expected.description);
+      assert.equal($('meta[property="og:url"]').attr("content"), expected.canonical);
+      assert.equal($('link[rel="canonical"]').attr("href"), expected.canonical);
+      assert.equal($("#root h1").text(), expected.heading);
+      assert.deepEqual($("#root a").map((_, el) => [[$(el).attr("href"), $(el).text()]]).get(), expected.links);
+      assert.equal($('script[type="module"][src="/src/main.jsx"]').length, 1);
+    }
+    const preview = await run("https://branch.steacode.pages.dev" + path, { "X-Robots-Tag": "noarchive" }, handler);
+    assert.equal(preview.$("html").attr("data-steacode-directory"), "preview");
+    assert.equal(preview.$('meta[name="robots"]').attr("content"), "noindex,nofollow");
+    assert.match(preview.response.headers.get("x-robots-tag"), /noarchive.*noindex/);
+    for (const url of ["https://stea.africa" + path, "https://steacode.pages.dev.example.org" + path, "https://steacode.com" + path + "/sample", "https://steacode.com/kits"]) {
+      const { html, nextCalls } = await run(url, {}, handler);
+      assert.equal(nextCalls, 1);
+      assert.equal(html, shell);
+    }
   }
 });
