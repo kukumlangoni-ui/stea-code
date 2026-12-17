@@ -1,9 +1,10 @@
 # Feature inventory
-Last reviewed: 2026-12-16. “Source” means the route or implementation exists, not that every visitor can use it.
+Last reviewed: 2026-12-17. “Source” means the route or implementation exists, not that every visitor can use it.
 
 | Surface | Evidence and state |
 |---|---|
 | Homepage and scroll rail | Live-verified rotating cards, manual controls, pause/reduced motion, original scene transitions, skip, two CTAs, and search in the V4 release; exact root metadata updated separately. |
+| GitHub and library search | PR #39. GitHub stars refresh on each build and disappear on API failure. The mobile link uses the mark alone. Catalog search includes templates and links matching icon terms to the SVG gallery. |
 | Trending / catalog | Live category tabs and public catalog reads; search returned real published results. Not every card or filter was tested on mobile. |
 | Components and Templates | The exact /components and /templates browse routes have own initial HTML and canonical on production since PR #26. Existing filters still work. PR #27 is a two-filter discovery pilot, not proof that every filter is indexable. |
 | Kits, Library and Icons | Catalog source includes kit/library tabs and independent icons data. Public library browsing is different from the account purchase library. Live guest Icons verified at 248 entries across 18 categories. Pinned Lucide renders all entries; some entries reuse glyphs. Guest category, query, and sign-in prompt verified; no actual signed-in SVG copy or separate download verified. The public Library tab is `/?tab=library`; `/library` opens My Library. |

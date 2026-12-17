@@ -49,7 +49,6 @@ export const STEA_CODE_ORGANIZATION = {
   },
   sameAs: [
     "https://x.com/steacode",
-    "https://github.com/steacode",
     "https://www.linkedin.com/company/steacode",
     "https://www.youtube.com/@steacode",
     "https://t.me/steacode",

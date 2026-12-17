@@ -23,6 +23,8 @@ try {
   const github = await page.$eval('.sc-github', el => [el.href,el.target,el.rel,el.innerText]);
   console.log('GitHub', github);
   assert.deepEqual(github.slice(0,3), ['https://github.com/kukumlangoni-ui/stea-code','_blank','noopener noreferrer']);
+  assert.equal(await page.$eval('.sc-footer a[href*="github.com"]', el => el.href), github[0]);
+  assert.doesNotMatch(await page.$eval('.sc-v5-s3', el => el.textContent), /forever|commercial use/i);
   const check = name => page.waitForFunction((sel, name) => document.querySelector(sel).currentSrc.includes(name), {timeout: 9000}, front, name);
   await check('fashion-editorial');
   await check('synth-era');
