@@ -1,3 +1,5 @@
+import githubMark from "../../assets/github-mark.svg";
+import { iconsData, matchesIcon } from "../../data/iconsData.js";
 import { steacodeProductSchema } from "../../seo/steacodeProductSchema.js";
 import React, { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import './light-mode-fixes.css';
@@ -2108,6 +2110,10 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     setActiveSubcategory(filterParams.sub);
   }, [filterSignature, filterParams]);
 
+  const iconTerm = submittedSearch.replace(/\b(?:svg|icons?)\b/gi, " ").trim().slice(0, 120);
+  const iconCount = submittedSearch && iconsData.filter(icon => matchesIcon(icon, iconTerm)).length;
+  const iconResultsUrl = "/icons?iconSearch=" + encodeURIComponent(iconTerm) + "#trending";
+
   const submit = (event) => {
     event?.preventDefault?.();
     const query = q.trim();
@@ -2118,7 +2124,13 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     }
     // Search the full published catalog on submit, not just items already loaded.
     // Keep the draft input separate so typing does not hit the Worker on every key.
-    setSubmittedSearch(query);
+    if (activeTab === "icons") {
+      const term = query.replace(/\b(?:svg|icons?)\b/gi, " ").trim().slice(0, 120);
+      navigate("/icons?iconSearch=" + encodeURIComponent(term) + "#trending");
+    } else {
+      if (activeTab === "blog") setActiveTab("components");
+      setSubmittedSearch(query);
+    }
     event.currentTarget?.querySelector("input")?.blur();
     const results = document.getElementById("trending");
     results?.focus({ preventScroll: true });
@@ -2417,6 +2429,14 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
         </nav>
 
         <div className={`sc-topbar-actions ${accountMenuOpen ? "is-expanded" : ""}`}>
+          <a className="sc-github" href="https://github.com/kukumlangoni-ui/stea-code"
+            aria-label="View STEACODE on GitHub" target="_blank" rel="noopener noreferrer">
+            <img src={githubMark} alt="" width="18" height="18" />
+            <span>GitHub</span>
+            {Number.isSafeInteger(import.meta.env.STEACODE_STARS) && (
+              <span className="sc-github-count">★ {import.meta.env.STEACODE_STARS}</span>
+            )}
+          </a>
           <a
             href="https://t.me/steacode"
             target="_blank"
@@ -2733,7 +2753,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
             >
               <WelcomeHero
                 tLocal={tLocal}
-                componentsHref="#trending"
+                libraryHref="#trending"
                 catalogCount={globalCatalogTotal}
                 headingOverride={location.pathname === "/icons" ? directorySeo?.heading : undefined}
                 search={
@@ -2745,8 +2765,8 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                         setQ(value);
                         if (!value.trim()) setSubmittedSearch("");
                       }}
-                      placeholder={tLocal({ en: "Search components…", zhCN: "搜索组件…" })}
-                      aria-label={tLocal({ en: "Search components", zhCN: "搜索组件" })}
+                      placeholder={tLocal({ en: "Search components, templates, icons and more…", zhCN: "搜索组件、模板、图标等…" })}
+                      aria-label={tLocal({ en: "Search components, templates, icons and more", zhCN: "搜索组件、模板、图标等" })}
                     />
                     <button type="submit" aria-label={tLocal({ en: "Search", zhCN: "搜索" })}>
                       <Search size={18} aria-hidden="true" />
@@ -2980,6 +3000,12 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                   )}
                 </div>
               </div>
+
+              {iconCount > 0 && activeTab !== "icons" && (
+                <Link className="sc-icon-results" to={iconResultsUrl}>
+                  {tLocal({ en: "View matching SVG icons", zhCN: "查看匹配的 SVG 图标" })} ({iconCount}) →
+                </Link>
+              )}
 
               {/* Adsterra leaderboard placeholder — above the tab bar, clear of all controls */}
               <SmartAdSlot id="adsterra-home-top" minHeight={90} style={{ marginBottom: "32px" }} />

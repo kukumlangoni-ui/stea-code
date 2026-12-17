@@ -4,7 +4,7 @@ import * as LucideIcons from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import SteaCodeMemberGate from "./SteaCodeMemberGate.jsx";
 import { useCloudflareAuth } from "../../hooks/useCloudflareAuth.js";
-import { iconsData, iconCategories } from "../../data/iconsData.js";
+import { iconsData, iconCategories, matchesIcon } from "../../data/iconsData.js";
 
 const STROKE = 1.75;
 
@@ -136,12 +136,7 @@ export default function IconGallery() {
     const q = query.trim().toLowerCase();
     return iconsData.filter((icon) => {
       if (activeCat !== "All" && icon.category !== activeCat) return false;
-      if (!q) return true;
-      return (
-        icon.name.toLowerCase().includes(q) ||
-        icon.category.toLowerCase().includes(q) ||
-        icon.id.toLowerCase().includes(q)
-      );
+      return matchesIcon(icon, q);
     });
   }, [activeCat, query]);
 
