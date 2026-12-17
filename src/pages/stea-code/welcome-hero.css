@@ -242,3 +242,29 @@ html body .sc-v5-stage > .sc-market-hero.sc-home-hero.sc-hero-v4:has(> .sc-welco
 @media (prefers-reduced-motion: reduce) and (max-height: 710px) {
   .sc-welcome { padding-top: 75px; }
 }
+
+.sc-market-home .sc-topbar .sc-github {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  height: 40px; padding: 0 15px; gap: 7px; border-radius: 999px;
+  color: #17171d; background: #f7f7f9; border: 1px solid #e2e2e8;
+  text-decoration: none; font-size: 13px; font-weight: 650;
+  transition: background .2s, border-color .2s;
+}
+.sc-market-home .sc-topbar .sc-github:hover { background: #fff; border-color: #aaaab6; }
+.sc-github:focus-visible { outline: 2px solid #8050c5; outline-offset: 3px; }
+.sc-github-count { color: #595964; font-variant-numeric: tabular-nums; }
+.sc-icon-results { display: inline-block; padding: 12px 0; text-decoration: underline; }
+.sc-welcome-card { background: linear-gradient(125deg, #f4f2f7, #e8e6ed); }
+.sc-welcome-search input::placeholder { font-size: min(14px, 3.2vw); }
+@media (min-width: 1200px) {
+  .sc-market-home .sc-market-hero .sc-welcome .sc-welcome-copy p {
+    max-width: 650px !important; font-size: min(1.19vw, 19px) !important; text-wrap: balance;
+  }
+}
+@media (max-width: 1120px) {
+  .sc-market-home .sc-topbar .sc-github { width: 34px; height: 34px; padding: 0; }
+  .sc-github span { display: none; }
+}
+@media (max-width: 380px) {
+  .sc-market-home .sc-topbar-logo span { display: none !important; }
+}

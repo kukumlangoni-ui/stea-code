@@ -31,6 +31,7 @@ class TestHtmlRewriter {
           handler.element({
             setAttribute: (name, value) => el.attr(name, value),
             setInnerContent: (value, { html } = {}) => html ? el.html(value) : el.text(value),
+            after: (html) => el.after(html),
             remove: () => el.remove(),
           });
         });
@@ -88,6 +89,9 @@ test("storefront landing routes are exact; production homepage receives one cano
   assert.equal($('meta[name="twitter:site"]').length, 0);
   assert.equal(JSON.parse($("#seo-json-ld-static").text()).url, seo.canonical);
   assert.equal($("#root h1").length, 1);
+  assert.equal($("#root h1").text(), "Free UI library. Built for developers.");
+  assert.equal($('link[imagesrcset]').length, 3);
+  assert.match($('link[imagesrcset][fetchpriority=high]').attr('imagesrcset'), /fashion-editorial/);
   for (const path of ["/tools", "/tools/gradient-generator", "/tools/box-shadow-generator", "/tools/json-formatter", "/products/venom-button-2", "/blog"]) {
     assert.equal($("#root a").filter((_, node) => $(node).attr("href") === path).length, 1, path);
   }

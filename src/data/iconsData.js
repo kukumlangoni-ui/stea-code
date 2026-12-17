@@ -319,3 +319,8 @@ export const iconsData = [
 ];
 
 export default iconsData;
+
+export function matchesIcon(icon, query) {
+  const term = query.trim().toLowerCase();
+  return [icon.name, icon.category, icon.id].some(value => value.toLowerCase().includes(term));
+}

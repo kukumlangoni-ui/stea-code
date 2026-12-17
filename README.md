@@ -1,105 +1,34 @@
-# SwahiliTech Elite Academy — STEA Website
+# STEACODE
 
-**Platform ya kwanza ya tech kwa Watanzania 🇹🇿**
+[![STEACODE](public/stea-code-logo.png)](https://steacode.com/)
 
----
+[STEACODE](https://steacode.com/) is a free UI library for developers, designers and AI-assisted builders. Browse a design, inspect the preview, and customize the pieces you need for your next project.
 
-## ⚡ Hatua za Kwanza (Setup)
+| Start with | What you can explore |
+| --- | --- |
+| [UI components](https://steacode.com/components) | Buttons, forms, cards, navigation and animations |
+| [Website templates](https://steacode.com/templates) | Landing pages, hero sections and pricing tables |
+| [UI kits](https://steacode.com/kits) | Coordinated interface elements |
+| [SVG icons](https://steacode.com/icons) | Searchable icons grouped by category |
+| [Design inspiration](https://steacode.com/templates?category=Portfolios) | Portfolio layouts and visual references |
+| [Developer tools](https://steacode.com/tools) | Generate CSS gradients and shadows, or format JSON |
+| [Library](https://steacode.com/?tab=library#trending) and [blog](https://steacode.com/blog) | Educational resources, cheat sheets and articles |
 
-### 1. Install dependencies
-```bash
-npm install
+## Participate
+
+[Report a bug or suggest a feature](https://github.com/kukumlangoni-ui/stea-code/issues/new). For a bug, include the public URL, steps to reproduce, browser, screen size, and expected and actual behavior. For a feature, describe what you are building and what would make it easier. Remove personal details and secrets from examples and screenshots.
+
+Before contributing code, discuss the change in an issue. Use a focused branch, include a regression test, and share desktop and mobile screenshots for UI changes. Use assets you have permission to contribute. You can run the public homepage checks locally with Node.js 22 and npm.
+
+```sh
+npm ci
+node --test tests/steacode-home-seo.mjs tests/catalog-filters.test.mjs tests/github-stars.mjs
 ```
 
-### 2. Weka Firebase Config yako
-Fungua faili hili: `src/firebaseConfig.js`
-Badilisha values zote na config yako ya kweli kutoka Firebase Console.
+If the library helps you, a GitHub star or a concrete example of how you used a resource is welcome.
 
-**Jinsi ya kupata Firebase Config:**
-1. Nenda https://console.firebase.google.com
-2. Create project → jina: `stea-website`
-3. Project Settings (⚙️) → General → Add Web App
-4. Copy config → Paste ndani ya `src/firebaseConfig.js`
-5. Authentication → Sign-in methods → Washa: Email/Password + Google
-6. Firestore Database → Create database → Start in test mode
+## Security and usage rights
 
-### 3. Run locally
-```bash
-npm run dev
-```
-Fungua: http://localhost:3000
+For a security concern, use GitHub's private vulnerability reporting option in the Security tab if available. Otherwise request a private contact from the maintainers without posting vulnerability details. Never post access tokens, customer information or exploit details in public issues.
 
-### 4. Build kwa production
-```bash
-npm run build
-```
-
----
-
-## 🚀 Deploy kwa Vercel (Recommended)
-
-### Option A — Vercel CLI
-```bash
-npm install -g vercel
-vercel
-```
-
-### Option B — GitHub + Vercel (Bora zaidi)
-1. Push project yako kwenye GitHub repo mpya
-2. Nenda vercel.com → Add New Project
-3. Import repo yako kutoka GitHub
-4. Click Deploy — tayari! 🎉
-
-URL yako itakuwa: `https://stea-website.vercel.app`
-
----
-
-## 📁 Muundo wa Project
-
-```
-stea-project/
-├── src/
-│   ├── App.jsx          ← Website yote (component kuu)
-│   ├── firebaseConfig.js ← WEKA CONFIG YAKO HAPA
-│   └── main.jsx         ← Entry point
-├── public/
-│   └── favicon.svg      ← STEA logo icon
-├── index.html           ← HTML template
-├── package.json         ← Dependencies
-├── vite.config.js       ← Build config
-├── vercel.json          ← Vercel routing config
-└── .gitignore           ← Files za kusirisha kwenye Git
-```
-
----
-
-## 🔧 Features Zilizopo
-
-- ✅ Loading screen ya STEA
-- ✅ Navbar sticky na blur (STEA logo tu)
-- ✅ Mobile menu inafanya kazi
-- ✅ Search overlay (Ctrl+K)
-- ✅ Auth system (Login/Register/Google/Forgot Password)
-- ✅ User chip baada ya login
-- ✅ Admin dashboard (email yako = admin auto)
-- ✅ Firebase Firestore (user profiles)
-- ✅ Hero section na stars + typed animation
-- ✅ Stats counters animate
-- ✅ Tech Tips, Updates, Deals, Courses, Duka, Websites pages
-- ✅ 3D tilt cards na glare effect
-- ✅ Promo code copy button
-- ✅ Newsletter section
-- ✅ Scroll progress bar
-- ✅ Back to top button
-- ✅ Footer na email + WhatsApp
-
----
-
-## 📧 Mawasiliano ya STEA
-
-- Email: swahilitecheliteacademy@gmail.com
-- WhatsApp: +8619715852043
-
----
-
-*SwahiliTech Elite Academy © 2026 — Teknolojia kwa Kiswahili 🇹🇿 [Rebuild: 2026-05-26]*
+Free access does not grant an open-source license. Check the terms for individual resources and third-party assets. Ask the rights holder before redistributing code or designs when permission is unclear.

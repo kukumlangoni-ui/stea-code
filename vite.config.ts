@@ -2,14 +2,16 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type UserConfig } from 'vite';
 
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export default defineConfig(({ mode }) => {
+import { repositoryStars } from './scripts/github-stars.mjs';
+
+export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
   const env = loadEnv(mode, '.', '');
   return {
     base: '/',
@@ -32,6 +34,7 @@ export default defineConfig(({ mode }) => {
       },
     ],
     define: {
+      'import.meta.env.STEACODE_STARS': JSON.stringify(command === 'build' ? await repositoryStars() : null),
       'process.env.GEMINI_API_KEY': JSON.stringify(process.env.GEMINI_API_KEY || null),
       'process.env.API_KEY': JSON.stringify(process.env.API_KEY || null),
       'process.env.SPORTS_API_KEY': JSON.stringify(process.env.SPORTS_API_KEY || null),

@@ -4,20 +4,13 @@ import { ArrowRight, ChevronLeft, ChevronRight, Code2, Sparkle } from 'lucide-re
 import { TABS } from '../../data/stea-code/tabs.js';
 import './welcome-hero.css';
 
-const images = import.meta.glob('../../assets/welcome-featured/*.webp', {
-  eager: true, import: 'default', query: '?url',
-});
-const designs = [
-  ['fashion-editorial', { en: 'Fashion editorial with three models', zhCN: '三位模特的时尚大片' }, 1536],
-  ['synth-era', { en: 'SYNTH ERA fashion jacket website', zhCN: 'SYNTH ERA 夹克网站设计' }, 1536],
-  ['nite-riot', { en: 'NITE RIOT editorial website', zhCN: 'NITE RIOT 编辑风格网站设计' }, 2356],
-];
-const image = (name) => images[`../../assets/welcome-featured/${name}.webp`];
+import { featured as designs } from '../../data/stea-code/featured.js';
+
 const categories = TABS.components.categories.filter(({ id }) => id !== 'All').length;
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const position = ['front', 'rear', 'middle'];
 
-export default function WelcomeHero({ componentsHref, toolsHref = '/tools', search, tLocal, catalogCount, headingOverride }) {
+export default function WelcomeHero({ libraryHref, toolsHref = '/tools', search, tLocal, catalogCount, headingOverride }) {
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(() => typeof window !== 'undefined' && window.matchMedia(reducedMotionQuery).matches);
   const [active, setActive] = useState(false);
@@ -26,6 +19,16 @@ export default function WelcomeHero({ componentsHref, toolsHref = '/tools', sear
   const [current, setCurrent] = useState(0);
   const [next, setNext] = useState(null);
   const [announcement, setAnnouncement] = useState('');
+  const [ready, setReady] = useState(new Set());
+  const touch = useRef(null);
+  const decoded = async (img, index) => {
+    try {
+      await img.decode();
+    } catch {
+      if (!img.complete || !img.naturalWidth) return;
+    }
+    setReady(previous => new Set(previous).add(index));
+  };
   const pending = useRef(null);
   const hero = useRef(null);
   const stage = useRef(null);
@@ -82,13 +85,14 @@ export default function WelcomeHero({ componentsHref, toolsHref = '/tools', sear
   const rotate = useCallback((direction) => {
     if (pending.current !== null) return;
     const target = (current + direction + designs.length) % designs.length;
+    if (!ready.has(target)) return;
     if (stopped) setCurrent(target);
     else {
       pending.current = target;
       setNext(target);
     }
     return target;
-  }, [current, stopped]);
+  }, [current, stopped, ready]);
 
   useEffect(() => {
     if (next === null) return;
@@ -120,7 +124,7 @@ export default function WelcomeHero({ componentsHref, toolsHref = '/tools', sear
   };
   const manual = (direction) => {
     const target = rotate(direction);
-    if (target !== undefined) setAnnouncement(tLocal(designs[target][1]));
+    if (target !== undefined) setAnnouncement(tLocal(designs[target].label));
   };
   const stats = [
     [catalogCount > 0 ? String(catalogCount) : 'UI', { en: 'Catalog items', zhCN: '资源' }],
@@ -148,7 +152,7 @@ export default function WelcomeHero({ componentsHref, toolsHref = '/tools', sear
           <span className="sc-welcome-badge-free">{tLocal({ en: 'Free Access', zhCN: '免费使用' })}</span>
         </span>
         <h1>{headingOverride || <>
-          {tLocal({ en: 'Free UI components.', zhCN: '免费 UI 组件。' })}<br />
+          {tLocal({ en: 'Free UI library.', zhCN: '免费 UI 资源库。' })}<br />
           {tLocal({ en: 'Built for', zhCN: '专为' })}{' '}
           <span className="sc-welcome-gradient-word">
             {tLocal({ en: 'developers.', zhCN: '开发者打造。' })}
@@ -158,14 +162,14 @@ export default function WelcomeHero({ componentsHref, toolsHref = '/tools', sear
             </svg>
           </span>
         </>}</h1>
-        <p>{tLocal({ en: 'Copy and customize UI components, stunning website designs, animations and developer tools for your next project.', zhCN: '为下一个项目复制并自定义 UI 组件、网站设计、动画和开发工具。' })}</p>
+        <p>{tLocal({ en: 'Discover, customize and build with premium UI components, website templates, icons, animations and developer tools — all in one place.', zhCN: '一站式探索、自定义并使用优质 UI 组件、网站模板、图标、动画和开发工具。' })}</p>
         <div className="sc-welcome-actions">
-          <a className="sc-welcome-primary" href={componentsHref}>
+          <a className="sc-welcome-primary" href={libraryHref}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7" rx="1.7" /><rect x="14" y="3" width="7" height="7" rx="1.7" />
               <rect x="3" y="14" width="7" height="7" rx="1.7" /><rect x="14" y="14" width="7" height="7" rx="1.7" />
             </svg>
-            {tLocal({ en: 'Explore components', zhCN: '浏览组件' })}<ArrowRight className="sc-welcome-arrow" aria-hidden="true" />
+            {tLocal({ en: 'Explore library', zhCN: '浏览资源库' })}<ArrowRight className="sc-welcome-arrow" aria-hidden="true" />
           </a>
           <Link className="sc-welcome-secondary" to={toolsHref}><Code2 aria-hidden="true" />{tLocal({ en: 'Developer tools', zhCN: '开发工具' })}</Link>
         </div>
@@ -179,23 +183,34 @@ export default function WelcomeHero({ componentsHref, toolsHref = '/tools', sear
         onPointerMove={trackPointer}
         onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHover(true); }}
         onPointerLeave={() => { setHover(false); resetPointer(); }}
-        onPointerCancel={() => { setHover(false); resetPointer(); }}
-        onPointerDown={(event) => { if (event.pointerType !== 'mouse') setHover(true); }}
-        onPointerUp={(event) => { if (event.pointerType !== 'mouse') setHover(false); }}
+        onPointerCancel={() => { touch.current = null; setHover(false); resetPointer(); }}
+        onPointerDown={(event) => {
+          if (event.pointerType !== 'mouse' && !event.target.closest('button')) {
+            touch.current = event.clientX;
+            setHover(true);
+          }
+        }}
+        onPointerUp={(event) => {
+          if (touch.current === null) return;
+          const distance = touch.current - event.clientX;
+          touch.current = null;
+          setHover(false);
+          if (Math.abs(distance) > 40) manual(Math.sign(distance));
+        }}
         onFocus={() => setFocus(true)}
         onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocus(false); }}
       >
         <div className="sc-welcome-stack" ref={stack}>
-          {designs.map(([name, label, width], index) => {
+          {designs.map(({ name, label, width, height, src, srcSet, sizes }, index) => {
             const offset = (index - current + designs.length) % designs.length;
-            const small = image(`${name}-480`);
             return <div className="sc-welcome-card" key={name}
               data-position={position[offset] ?? 'parked'}
               data-exiting={offset === 0 && next !== null ? '' : undefined}
               aria-hidden={offset !== 0}>
-              <img src={image(name)} srcSet={small ? `${small} 480w, ${image(name + "-960")} 960w, ${image(name)} ${width}w` : undefined}
-                sizes="(max-width: 460px) 310px, (max-width: 850px) 375px, (max-width: 1300px) 410px, 540px"
-                alt={tLocal(label)} width="1650" height="1000" decoding="async" fetchPriority={index === 0 ? 'high' : 'low'} />
+              <img src={src} srcSet={srcSet} sizes={sizes}
+                alt={tLocal(label)} width={width} height={height} loading="eager" decoding="async"
+                onLoad={event => decoded(event.currentTarget, index)}
+                fetchPriority={index === 0 ? 'high' : 'auto'} />
             </div>;
           })}
         </div>
