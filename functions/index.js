@@ -8,7 +8,7 @@ const content = `<main class="sc-initial-home">
       <p>Discover, customize and build with premium UI components, website templates, icons, animations and developer tools — all in one place.</p>
     </div>
     <div class="sc-first-designs" aria-hidden="true">
-      ${featured.slice(0, 3).map((image, index) => `<img alt="" width="${image.width}" height="${image.height}" src="${image.src}" srcset="${image.srcSet}" sizes="${image.sizes}" fetchpriority="${index ? "auto" : "high"}" ${index ? "" : 'elementtiming="initial-fashion"'}>`).join("")}
+      ${featured.slice(0, 3).map((image, index) => `<img alt="" width="${image.width}" height="${image.height}" sizes="${image.sizes}" srcset="${image.srcSet}" src="${image.src}" fetchpriority="${index ? "auto" : "high"}" ${index ? "" : 'elementtiming="initial-fashion"'}>`).join("")}
     </div>
   </div>
   <nav aria-label="Explore STEACODE">

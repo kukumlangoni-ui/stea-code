@@ -20,6 +20,11 @@ try {
   await page.waitForSelector(front);
   await page.waitForFunction(() => [...document.querySelectorAll('.sc-welcome-card img')].every(i => i.naturalWidth));
   assert.equal(await page.$$eval('h1', nodes => nodes.length), 1);
+  const transfers = await page.evaluate(() => performance.getEntriesByType('resource')
+    .filter(entry => entry.name.includes('/assets/welcome-v1/') && entry.encodedBodySize > 0)
+    .map(entry => entry.name));
+  assert.equal(transfers.length, 3, 'One initial transfer per design');
+  assert.equal(new Set(transfers).size, 3);
   const github = await page.$eval('.sc-github', el => [el.href,el.target,el.rel,el.innerText]);
   console.log('GitHub', github);
   assert.deepEqual(github.slice(0,3), ['https://github.com/kukumlangoni-ui/stea-code','_blank','noopener noreferrer']);
