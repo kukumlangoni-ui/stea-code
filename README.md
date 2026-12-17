@@ -4,6 +4,10 @@
 
 [STEACODE](https://steacode.com/) is a free UI library for developers, designers and AI-assisted builders. Browse a design, inspect the preview, and customize the pieces you need for your next project.
 
+![The STEACODE library on desktop](docs/operations/library-desktop.png)
+
+[See the mobile layout](docs/operations/library-mobile.png)
+
 | Start with | What you can explore |
 | --- | --- |
 | [UI components](https://steacode.com/components) | Buttons, forms, cards, navigation and animations |

@@ -1020,7 +1020,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
   // A pinned 100svh stage inside a 600vh runway. Scroll progress p (0..1),
   // smoothed in a rAF loop, drives four scenes: the existing hero flies toward
   // the camera (s0) → "387+" counter + 3D component tunnel (s1) → live code
-  // build with self-typing code + copy toast (s2) → free-forever portal (s3).
+  // build with self-typing code + copy toast (s2) → free access scene (s3).
   // Then the stage unpins into the product grid. Reduced motion → static
   // stacked layout (heroStatic), no engine, no canvas.
   const heroRunwayRef = useRef(null);
@@ -1265,7 +1265,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
         cpbtn.style.transform = `scale(${(1 - 0.12 * press).toFixed(3)})`;
       }
 
-      // scene 3: free-forever portal
+      // scene 3: free access scene
       const o3 = eo(seg(p, 0.8, 0.87));
       const a3 = eo(seg(p, 0.8, 0.92));
       setScene(s3, o3);
@@ -2734,7 +2734,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
             {/* 1. HERO — scroll showcase runway: a pinned 100svh stage inside a
                 tall runway. Scene 0 is the hero below; scrolling drives the
                 component tunnel (s1), the live code build (s2) and the
-                free-forever portal (s3) before the grid unpins into view.
+                free access scene (s3) before the grid unpins into view.
                 Reduced motion renders everything statically instead. */}
             <div
               ref={heroRunwayRef}
@@ -2855,7 +2855,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                     <div className="sc-v5-swrow"><span className="sc-v5-lbl">Notifications</span><span className="sc-v5-sw auto" style={{ "--d": "-1.2s" }}><i /></span></div>
                     <div className="sc-v5-swrow"><span className="sc-v5-lbl">Auto-save</span><span className="sc-v5-sw auto" style={{ "--d": "-2.4s" }}><i /></span></div>
                   </div>
-                  <div className="sc-v5-tc sc-v5-price"><h4>Cards</h4><b>Starter</b><div className="sc-v5-amt">$0<small>forever</small></div><ul><li>387+ components</li><li>React and Tailwind</li><li>Commercial use</li></ul><span className="sc-v5-mb amber">Start free</span></div>
+                  <div className="sc-v5-tc sc-v5-price"><h4>Cards</h4><b>Starter</b><div className="sc-v5-amt">$0<small>access</small></div><ul><li>387+ components</li><li>React and Tailwind</li><li>Live previews</li></ul><span className="sc-v5-mb amber">Start free</span></div>
                   <div className="sc-v5-tc"><h4>Inputs</h4><div className="sc-v5-in"><label>Email address</label><span>maya@studio.dev</span></div></div>
                   <div className="sc-v5-tc"><h4>Feedback</h4><div className="sc-v5-toastc"><span className="sc-v5-ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" width="18" height="18"><path d="m5 12 5 5 9-10" /></svg></span><span><b>Copied to clipboard</b><span>Paste it into your project.</span></span></div></div>
                   <div className="sc-v5-tc"><h4>Loaders</h4><div className="sc-v5-load"><span className="sc-v5-ring" /><span><span className="sc-v5-lbl">Building preview</span><span className="sc-v5-bar"><i /></span></span></div></div>
@@ -2917,8 +2917,8 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
               </div>
             </section>
 
-            {/* ── scene 3: free-forever portal — the identity statement ── */}
-            <section className="sc-v5-scene sc-v5-s3" aria-label="Free forever">
+            {/* ── scene 3: free access scene — the identity statement ── */}
+            <section className="sc-v5-scene sc-v5-s3" aria-label="Free access">
               {/* circular rings removed — soft halo bloom only */}
               <div className="sc-v5-orb" aria-hidden="true">
                 <div className="sc-v5-halo" />
@@ -2926,12 +2926,12 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
               <div className="sc-v5-s3in">
                 <h2 className="sc-v5-h3 sc-v5-rv">
                   Premium UI.
-                  <span>Free forever.</span>
+                  <span>Free access.</span>
                 </h2>
                 <p className="sc-v5-sub sc-v5-rv">
                   {tLocal({
-                    en: "Free for personal and commercial use. Curated by developers and served fast on the edge, worldwide.",
-                    zhCN: "个人与商用完全免费，由开发者精心策划，全球边缘节点极速分发。",
+                    en: "Explore the library for free. Check each resource’s terms before reusing or sharing it.",
+                    zhCN: "免费浏览资源库。使用或分享前，请查看各项资源的许可条款。",
                   })}
                 </p>
                 <div className="sc-v5-cta sc-v5-rv">
@@ -2959,7 +2959,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
                 <dl className="sc-v5-stats sc-v5-rv">
                   <div><dd>{(animatedTotal || globalCatalogTotal || products.length || 387)}+</dd><dt>{uiLocale === "zhCN" ? "组件" : "Components"}</dt></div>
                   <div><dd>11</dd><dt>{uiLocale === "zhCN" ? "分类" : "Categories"}</dt></div>
-                  <div><dd>$0</dd><dt>{uiLocale === "zhCN" ? "永久" : "Forever"}</dt></div>
+                  <div><dd>$0</dd><dt>{uiLocale === "zhCN" ? "访问" : "Access"}</dt></div>
                   <div><dd>{uiLocale === "zhCN" ? "每周" : "Weekly"}</dd><dt>{uiLocale === "zhCN" ? "更新" : "Updates"}</dt></div>
                 </dl>
               </div>

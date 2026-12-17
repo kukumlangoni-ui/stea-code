@@ -1,5 +1,5 @@
 # Deployment log
-Last reviewed: 2026-12-16. Main merges and Cloudflare rollouts are verified independently.
+Last reviewed: 2026-12-17. Main merges and Cloudflare rollouts are verified independently.
 
 | PR | Production commitment | Evidence |
 |---|---|---|
@@ -15,3 +15,18 @@ Last reviewed: 2026-12-16. Main merges and Cloudflare rollouts are verified inde
 | [#27](https://github.com/kukumlangoni-ui/stea-code/pull/27) | `b831aec` Hero Sections and Pricing Tables first template category release. | Exact noindex preview and CI passed. [Cloudflare production](https://dash.cloudflare.com/?to=/6055d433dd3690fe74f80e19ad5dff13/pages/view/steacode/4956a181-e077-44d9-9f17-5dcb58514837) passed both direct first-render, raw/hydrated canonical, link and filter tests. |
 | [#34](https://github.com/kukumlangoni-ui/stea-code/pull/34) | `8f9724c` shared catalog filter restore. | [Production deployment](https://dash.cloudflare.com/?to=/6055d433dd3690fe74f80e19ad5dff13/pages/view/steacode/cf78b50d-7d9a-4c88-a39a-36d9a0d0bb17); ten Kits subfilters, reload, history, public Library and Icons verified. |
 | [#35](https://github.com/kukumlangoni-ui/stea-code/pull/35) | `c2fe91a` verified Portfolio design examples. | [Production deployment](https://dash.cloudflare.com/?to=/6055d433dd3690fe74f80e19ad5dff13/pages/view/steacode/fa8f2d9b-30b1-4343-9216-feb293b78a8b); laptop and mobile verified exact first filter, metadata, guide and product links. |
+| [#39](https://github.com/kukumlangoni-ui/stea-code/pull/39) | `6998b8d` library hero, responsive cards, GitHub and icon discovery. | [Preview](https://df49da30.steacode.pages.dev/) at `c2219b6` passed noindex, all four scenes, controls, pause, touch, missing image, reduced motion and blocked catalog checks. Pages production `ec86eed3` served the new [homepage](https://steacode.com/). |
+
+## Library release verification · 2026-12-17
+
+Live WebKit checks covered the [desktop](library-desktop.png) and [mobile](library-mobile.png) header, rotating images, six discovery tabs, Mail icon search and tools. In the regular browser, Enter returned Venom Button and multiple portfolio templates. Some automated requests encountered Cloudflare challenges. Repeat in Safari and Firefox and check the signed-in header separately.
+
+Chrome lab samples used an empty browser cache, 10 Mbps download and 80 ms added latency. Each row compares one original production run to the matching noindex release preview. Edge conditions varied. Post-release Chrome automation received challenges, so these are preliminary comparisons only.
+
+| Viewport | First image before → preview | LCP before → preview | CLS |
+| --- | --- | --- | --- |
+| 1440 × 960, 1× | 5.992 → 2.636 s | 5.336 → 3.384 s | 0 |
+| 390 × 844, 2× | 3.744 → 0.612 s | 3.744 → 1.588 s | 0 |
+| 820 × 1100, 2× | 8.048 → 0.624 s | 8.048 → 1.732 s | 0 |
+
+The first desktop request previously began at 4.886 s when React mounted. The HTML now includes responsive image hints and the three designs. The preview fetched each once. Combined WebP file sizes were 120,396 bytes for the original 960px candidates, 68,422 for desktop 480px and 39,486 for mobile and tablet 640px. Desktop LCP remains above target. Recheck with real visitor data before drawing field conclusions.
