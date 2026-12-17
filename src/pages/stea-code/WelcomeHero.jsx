@@ -207,7 +207,8 @@ export default function WelcomeHero({ libraryHref, toolsHref = '/tools', search,
               data-position={position[offset] ?? 'parked'}
               data-exiting={offset === 0 && next !== null ? '' : undefined}
               aria-hidden={offset !== 0}>
-              <img src={src} srcSet={srcSet} sizes={sizes}
+              {/* WebKit can fetch each intermediate candidate as React sets attributes. */}
+              <img sizes={sizes} srcSet={srcSet} src={src}
                 alt={tLocal(label)} width={width} height={height} loading="eager" decoding="async"
                 onLoad={event => decoded(event.currentTarget, index)}
                 fetchPriority={index === 0 ? 'high' : 'auto'} />
