@@ -268,3 +268,8 @@ html body .sc-v5-stage > .sc-market-hero.sc-home-hero.sc-hero-v4:has(> .sc-welco
 @media (max-width: 380px) {
   .sc-market-home .sc-topbar-logo span { display: none !important; }
 }
+
+/* The pinned runway raises the results sheet by 42% of the viewport as
+   navigation finishes. Reserve that distance for jumps from the intro. */
+.sc-market-home .sc-v5-runway:not(.sc-v5-rm) + #trending { scroll-margin-top: calc(42vh + 72px); }
+.sc-market-home .sc-v5-rm + #trending { scroll-margin-top: 72px; }

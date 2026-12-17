@@ -220,7 +220,21 @@ class LocalErrorBoundary extends Component {
   }
 }
 
+// Preserve the actual Pages nodes (and decoded images) through the first
+// lazy import. Subsequent navigations use the ordinary route fallback.
+let initialHome = typeof document !== "undefined" && document.querySelector("#root > .sc-initial-home");
+
 function PageLoadingFallback() {
+  const host = React.useRef(null);
+  const [shell] = React.useState(() => window.location.pathname === "/" ? initialHome : null);
+  React.useLayoutEffect(() => {
+    if (host.current && shell) {
+      host.current.appendChild(shell);
+      initialHome = null;
+    }
+  }, [shell]);
+  if (shell) return <div ref={host} />;
+
   return (
     <div style={{
       minHeight: '100vh',

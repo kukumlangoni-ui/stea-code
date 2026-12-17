@@ -2,8 +2,15 @@ import { featured } from "../src/data/stea-code/featured.js";
 import { isSteaCodePagesHost, STEACODE_HOME_SEO as seo } from "../src/data/stea-code/homeSeo.js";
 
 const content = `<main class="sc-initial-home">
-  <h1>Free UI library. Built for developers.</h1>
-  <p>${seo.description}</p>
+  <div class="sc-first-view">
+    <div>
+      <h1>Free UI library. <br>Built for <span>developers.<svg viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="initial-line"><stop stop-color="#e65a32"/><stop offset="1" stop-color="#803cff"/></linearGradient></defs><path d="M2 17 Q180 -2 358 16" stroke="url(#initial-line)" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg></span></h1>
+      <p>Discover, customize and build with premium UI components, website templates, icons, animations and developer tools — all in one place.</p>
+    </div>
+    <div class="sc-first-designs" aria-hidden="true">
+      ${featured.slice(0, 3).map((image, index) => `<img alt="" width="${image.width}" height="${image.height}" src="${image.src}" srcset="${image.srcSet}" sizes="${image.sizes}" fetchpriority="${index ? "auto" : "high"}" ${index ? "" : 'elementtiming="initial-fashion"'}>`).join("")}
+    </div>
+  </div>
   <nav aria-label="Explore STEACODE">
     <ul>
       <li><a href="/products/venom-button-2">Venom Button component</a></li>
