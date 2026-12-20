@@ -2433,7 +2433,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
             aria-label="View STEACODE on GitHub" target="_blank" rel="noopener noreferrer">
             <img src={githubMark} alt="" width="18" height="18" />
             <span>GitHub</span>
-            {Number.isSafeInteger(import.meta.env.STEACODE_STARS) && (
+            {Number.isSafeInteger(import.meta.env.STEACODE_STARS) && import.meta.env.STEACODE_STARS >= 100 && (
               <span className="sc-github-count">★ {import.meta.env.STEACODE_STARS}</span>
             )}
           </a>
