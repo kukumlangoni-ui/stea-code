@@ -11,7 +11,11 @@ source and Replay are retained. No product ID, category, pricing, routes,
 authentication, database schema, API, or homepage scene changed.
 
 All six public Copy Source Code buttons were tested after correction and
-returned the exact verified HTML. The 15 previously lightened effects remain in
+returned the exact verified HTML. A follow-up gives all six automatic repeat cycles
+with a readable dwell and fade, pausing when offscreen/hidden, during editing,
+and under reduced motion. Live grid sampling confirmed changing animation
+states for all six; GET preview and free-content responses matched the exact
+loop-enabled HTML for all six. The 15 previously lightened effects remain in
 the same Text collection.
 
 ## Shared editor candidate
@@ -42,3 +46,15 @@ matcher, validation, escaping and scope regression suite. The shared application
 lint has existing diagnostics unrelated to the change; compare changed-file
 diagnostics to the baseline before release. Verify the actual hosted Cloudflare
 preview against the published catalog and preserve the previous deployment.
+
+## Hosted preview routing
+
+The initial hosted PR preview used the existing public catalog bridge, but
+its per-product preview endpoints returned SPA HTML instead of JSON. The
+fixed isolated preview adds only the 42 exact GET paths for the 21 named
+Text demos. Requests reuse the existing public catalog service binding;
+each checks matching published, visible, free Text metadata before loading
+preview source. No credentials, arbitrary destination, write methods or
+redirects are forwarded. Responses are no-store/noindex. Production build
+routes do not include these preview-only paths; non-preview hosts pass
+through unchanged. No Worker, auth, D1, R2 or product API changes.
