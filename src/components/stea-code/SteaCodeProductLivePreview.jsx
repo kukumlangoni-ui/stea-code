@@ -1,4 +1,5 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, useCallback } from "react";
+import { customizeTextEffect, hideStudioControls, staticTextEffect, textEffectConfig, usableStaticTextSource } from "../../utils/textEffectCustomization.js";
 import { AlertTriangle, Loader2, Maximize2, Minimize2, RotateCw, Play } from "lucide-react";
 import { getSteaCodeProductPreview, getSteaCodeProductCardPreview } from "../../services/steaCodeCommerce.js";
 import { getSteaCodeServerProduct } from "../../data/stea-code/codeProductsServer.js";
@@ -270,6 +271,7 @@ export default forwardRef(function SteaCodeProductLivePreview({
   posterUrl = "",
   debug = false,
   cardPreview = false,
+  textDemo = null,
 }, ref) {
   const containerRef = useRef(null);
   const iframeRef = useRef(null);
@@ -521,7 +523,15 @@ export default forwardRef(function SteaCodeProductLivePreview({
       !rawJs &&
       /^\s*(<!doctype\s|<html\b|<head\b)/i.test(rawHtml) &&
       rawHtml.length > 1000;
-    const effectiveFullDoc = rawFullDoc || (htmlLooksLikeFullDoc ? rawHtml : "");
+    const baseFullDoc = rawFullDoc || (htmlLooksLikeFullDoc ? rawHtml : "");
+    const editableText = !cardPreview && textDemo?.id === productId && textEffectConfig(productId);
+    if (editableText && prefersReducedMotion) return staticTextEffect(productId, textDemo.values);
+    const scriptlessCard = !interactive && (prefersReducedMotion || (!showControls && !hasIframeSlot && lazy));
+    if (!editableText && scriptlessCard && textEffectConfig(productId) && baseFullDoc && !usableStaticTextSource(productId, baseFullDoc)) {
+      return staticTextEffect(productId, null);
+    }
+    const customizedDoc = editableText && textDemo.values ? customizeTextEffect(productId, baseFullDoc, textDemo.values) : baseFullDoc;
+    const effectiveFullDoc = editableText ? hideStudioControls(productId, customizedDoc) : baseFullDoc;
 
     /*
      * IMPORTANT:
@@ -561,7 +571,7 @@ export default forwardRef(function SteaCodeProductLivePreview({
       javascript: preview.javascript,
       baseUrl: preview.baseUrl,
     });
-  }, [preview, previewBelongsToCurrentProduct]);
+  }, [preview, previewBelongsToCurrentProduct, cardPreview, productId, textDemo, prefersReducedMotion, interactive, showControls, hasIframeSlot, lazy]);
 
   // SCALE LOCK — fixed baseline viewport from design canvas. No measurement.
   // designWidth/designHeight are the admin-configured design canvas dimensions.
@@ -755,6 +765,7 @@ export default forwardRef(function SteaCodeProductLivePreview({
       <div
         ref={containerRef}
         className={containerClass}
+        style={textDemo && !cardPreview ? {background: "#f7f6f2"} : undefined}
         data-preview-product={String(productId || "").trim()}
         data-state={loading ? "loading" : error ? "error" : hasSource ? "ready" : "empty"}
       >
@@ -878,7 +889,7 @@ centering: ${fillMode === "scale" ? "flex (center center)" : "tx/ty (top left)"}
           <div className="sc-live-preview-scale-wrap" style={scaleStyle}>
             <iframe
               ref={iframeRef}
-              key={`${productId}-${reloadKey}`}
+              key={`${productId}-${reloadKey}-${textDemo?.revision || 0}`}
               title={cleanTitle}
               srcDoc={srcDoc}
               sandbox="allow-scripts allow-same-origin allow-forms"
@@ -944,7 +955,7 @@ centering: ${fillMode === "scale" ? "flex (center center)" : "tx/ty (top left)"}
               <iframe
                 title={`${cleanTitle} (fullscreen)`}
                 srcDoc={srcDoc}
-                sandbox="allow-scripts allow-same-origin allow-forms"
+                sandbox={prefersReducedMotion && textDemo ? "" : "allow-scripts allow-same-origin allow-forms"}
                 allow="webgl; xr-spatial-tracking"
                 className="sc-live-preview-iframe"
               />

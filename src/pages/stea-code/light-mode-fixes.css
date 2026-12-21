@@ -505,3 +505,19 @@ body .sc-also-like-grid .sc-code-card--ebook .sc-product-preview-art iframe {
   pointer-events: none !important;
 }
 
+
+/* Text effects alone use the authored continuous ivory artboard. Preserve the
+   shared viewport geometry/scale and leave every other category untouched. */
+html body .sc-product-modal-panel.sc-premium-product-detail .sc-text-effect-media,
+html body .sc-product-modal-panel.sc-premium-product-detail .sc-text-effect-shell.is-live-preview,
+html body .sc-product-modal-panel.sc-premium-product-detail .sc-text-effect-shell .sc-product-preview,
+html body .sc-product-modal-panel.sc-premium-product-detail .sc-text-effect-shell .sc-preview-art,
+html body .sc-product-modal-panel.sc-premium-product-detail .sc-text-effect-shell .sc-live-preview,
+html body .sc-product-modal-panel.sc-premium-product-detail .sc-text-effect-shell .sc-live-preview-scale-wrap,
+html body .sc-product-modal-panel.sc-premium-product-detail .sc-text-effect-shell iframe {
+  background: #f7f6f2 !important;
+  filter: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}

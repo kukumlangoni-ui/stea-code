@@ -10,6 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 import { repositoryStars } from './scripts/github-stars.mjs';
+import { TEXT_PREVIEW_ROUTES } from './scripts/text-preview-bridge.mjs';
 
 export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
   const env = loadEnv(mode, '.', '');
@@ -27,8 +28,9 @@ export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
           if (process.env.CF_PAGES !== '1' || !branch || branch === 'main') return;
           const routesPath = path.join(__dirname, 'dist', '_routes.json');
           const routes = JSON.parse(readFileSync(routesPath, 'utf8'));
-          const route = '/api/stea-code/catalog';
-          if (!routes.include.includes(route)) routes.include.push(route);
+          for (const route of ['/api/stea-code/catalog', ...TEXT_PREVIEW_ROUTES]) {
+            if (!routes.include.includes(route)) routes.include.push(route);
+          }
           writeFileSync(routesPath, JSON.stringify(routes, null, 2) + '\n');
         }
       },
