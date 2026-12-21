@@ -1,3 +1,4 @@
+import { textEffectConfig, validateTextEffect } from "../../utils/textEffectCustomization.js";
 import githubMark from "../../assets/github-mark.svg";
 import { iconsData, matchesIcon } from "../../data/iconsData.js";
 import { steacodeProductSchema } from "../../seo/steacodeProductSchema.js";
@@ -4269,6 +4270,7 @@ const ProductPreview = forwardRef(function ProductPreview({
   lazy = false,
   rootMargin = "0px",
   cardPreview = false,
+  textDemo = null,
 }, ref) {
   const productId = getProductIdentity(product);
   const designW = Number(product?.designWidth || product?.preview?.width) || (product?.tab === "kits" ? 1600 : 0);
@@ -4409,6 +4411,7 @@ const ProductPreview = forwardRef(function ProductPreview({
             rootMargin={rootMargin}
             placeholder={null}
             cardPreview={cardPreview}
+            textDemo={textDemo}
           />
         </div>
       </div>
@@ -4475,6 +4478,7 @@ const ProductPreview = forwardRef(function ProductPreview({
             rootMargin={rootMargin}
             placeholder={null}
             cardPreview={cardPreview}
+            textDemo={textDemo}
           />
         ) : product?.posterImageUrl && !posterFailed ? (
           <img
@@ -4695,6 +4699,15 @@ function ProductDetail({
       .slice(0, 4);
   }, [allProducts, product]);
   const previewRef = useRef(null);
+  const textEffectId = getProductIdentity(product);
+  const textConfig = textEffectConfig(textEffectId);
+  const [textEdit, setTextEdit] = useState(null);
+  const [textRevision, setTextRevision] = useState(0);
+  const currentTextEdit = textEdit?.id === textEffectId ? textEdit : null;
+  const textValues = currentTextEdit?.draft || textConfig?.fields.map(f => f.value);
+  const textDemo = useMemo(() => textConfig ? {id:textEffectId, values:currentTextEdit?.applied || null, revision:textRevision} : null, [textEffectId,textConfig,currentTextEdit?.applied,textRevision]);
+  const textValid = textConfig && validateTextEffect(textEffectId,textValues);
+
   const [copied, setCopied] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [imageDownloaded, setImageDownloaded] = useState(false);
@@ -5592,7 +5605,7 @@ function ProductDetail({
         exit={{ opacity: 0, y: 6 }}
         transition={{ duration: 0.14, ease: "easeOut" }}
       >
-        <div className={`sc-product-detail-media ${isPosterOnly ? "is-poster-only" : ""} ${isLayoutFullPreview ? "is-live-full" : ""}`}>
+        <div className={`sc-product-detail-media ${textConfig && livePreviewActive ? "sc-text-effect-media" : ""} ${isPosterOnly ? "is-poster-only" : ""} ${isLayoutFullPreview ? "is-live-full" : ""}`}>
           <div className="sc-modal-clean-header">
             <button
               type="button"
@@ -5629,7 +5642,7 @@ function ProductDetail({
           </div>
 
           <div
-            className={`sc-product-detail-preview-shell ${isPosterOnly ? "is-poster-preview" : ""} ${livePreviewActive ? "is-live-preview" : ""} ${isLibraryProduct ? "is-library-preview" : ""}`}
+            className={`sc-product-detail-preview-shell ${textConfig && livePreviewActive ? "sc-text-effect-shell" : ""} ${isPosterOnly ? "is-poster-preview" : ""} ${livePreviewActive ? "is-live-preview" : ""} ${isLibraryProduct ? "is-library-preview" : ""}`}
             style={isLibraryProduct ? { "--preview-aspect": "4 / 5" } : livePreviewActive ? { "--preview-aspect": livePreviewAspect } : undefined}
           >
             <PreviewErrorBoundary key={previewRefreshKey}>
@@ -5719,11 +5732,32 @@ function ProductDetail({
                   offsetX={product.modalOffsetX || 0}
                   offsetY={product.modalOffsetY || 0}
                   hideToolbar={true}
+                  textDemo={textDemo}
                 />
               )}
             </PreviewErrorBoundary>
           </div>
 
+          {textConfig && !isPosterOnly && !hasVideo && livePreviewActive && (
+            <form aria-label="Customize animation text" style={{display:"flex",flexWrap:"wrap",gap:"8px",alignItems:"end",background:"#fff",padding:"12px",borderRadius:"12px",width:"min(calc(100% - 24px), 760px)",margin:"8px auto 16px"}} onSubmit={e=>{
+              e.preventDefault();
+              if(!textValid)return;
+              setTextEdit({id:textEffectId,draft:textValues,applied:textValid});
+              setTextRevision(v=>v+1);
+            }}>
+              {textConfig.fields.map((field,index)=>(
+                <label key={field.label} style={{display:"grid",gap:"4px",flex:"1 1 160px",minWidth:0,fontSize:"12px",fontWeight:600,color:"#333"}}>
+                  {field.label}
+                  <input aria-label={field.label} value={textValues[index]} maxLength={field.maxLength} inputMode={field.number?"numeric":"text"} required pattern={field.number?"[0-9]+":undefined} style={{minWidth:0,width:"100%",border:"1px solid #dedbd2",borderRadius:"9px",padding:"10px",fontSize:"14px",background:"#fff",color:"#20201f"}} onChange={e=>{
+                    const draft=[...textValues];draft[index]=e.target.value;
+                    setTextEdit({id:textEffectId,draft,applied:currentTextEdit?.applied});
+                  }}/>
+                </label>
+              ))}
+              <button type="submit" disabled={!textValid} style={{padding:"10px 16px",border:0,borderRadius:"9px",background:"#242421",color:"#fff",cursor:textValid?"pointer":"not-allowed",opacity:textValid?1:.45,fontWeight:600}}>Replay ↻</button>
+              <button type="button" onClick={()=>{setTextEdit(null);setTextRevision(v=>v+1);}} style={{padding:"10px 12px",border:"1px solid #dedbd2",borderRadius:"9px",background:"#fff",color:"#20201f",cursor:"pointer"}}>Reset</button>
+            </form>
+          )}
           {/* View full page — for image-first Layouts */}
           {product?.tab === "layouts" && (galleryImages.length > 0 || detailPosterUrl) && (
             <div className="sc-detail-view-fullpage">
