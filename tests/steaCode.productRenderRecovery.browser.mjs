@@ -5,12 +5,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer';
+import { renderPublicProductShell } from '../functions/products/[slug].js';
+import { publicProductDetails } from '../src/seo/publicProductDetails.js';
 const dist = path.resolve('dist');
 const shell = fs.readFileSync(path.join(dist,'index.html'),'utf8');
 const products = [
   {id:'fixture-venom',slug:'fixture-venom',titleEn:'Venom Button Fixture',shortDescriptionEn:'Published button description',status:'published',category:'Buttons',tab:'components',homepageVisible:true,pricingType:'free',price:0,currency:'USD',hasSource:false},
   {id:'fixture-text',slug:'fixture-text',titleEn:'Text Effect Fixture',shortDescriptionEn:'Published text description',status:'published',category:'Text',tab:'components',homepageVisible:true,pricingType:'free',price:0,currency:'USD',hasSource:false},
   {id:'fixture-paid',slug:'fixture-paid',titleEn:'Paid Fixture',shortDescriptionEn:'Published paid listing description',status:'published',category:'Cards',tab:'components',homepageVisible:true,pricingType:'premium',price:2,currency:'USD',hasSource:true},
+  {id:'fixture-pilot',slug:'venom-button-2',titleEn:'Venom Button',shortDescriptionEn:'A glossy black pill that hunts for your cursor.',status:'published',category:'Buttons',tab:'components',pricingType:'free'},
 ];
 let mode = 'blocked';
 const json = (res,status,data)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(data));};
@@ -27,7 +30,7 @@ const srv=http.createServer((req,res)=>{
     return json(res,200,{ok:true,posts:[],items:[]});
   }
   const product = products.find(x=>p===`/products/${x.slug}`);
-  if(product){const html=shell.replace('<html lang="en">','<html lang="en" data-steacode-product="true">').replace(/<title>[^<]*<\/title>/,`<title>${product.titleEn} — steacode</title>`).replace('<div id="root"></div>',`<div id="root"><main><h1>${product.titleEn}</h1><p>${product.shortDescriptionEn}</p><p><a href="/">Browse STEACODE components</a></p></main></div>`);res.writeHead(200,{'content-type':'text/html','X-Robots-Tag':'noindex'});return res.end(html);}
+  if(product){const html=shell.replace('<html lang="en">','<html lang="en" data-steacode-product="true">').replace(/<title>[^<]*<\/title>/,`<title>${product.titleEn} — steacode</title>`).replace('<div id="root"></div>',`<div id="root">${renderPublicProductShell({name:product.titleEn,description:product.shortDescriptionEn},publicProductDetails(product,product.slug))}</div>`);res.writeHead(200,{'content-type':'text/html','X-Robots-Tag':'noindex'});return res.end(html);}
   if(p==='/products/edge-missing'){res.writeHead(404,{'content-type':'text/html','X-Robots-Tag':'noindex'});return res.end('<h1>Component not found</h1>');}
   if(p==='/products/edge-unavailable'){res.writeHead(503,{'content-type':'text/html','X-Robots-Tag':'noindex','Retry-After':'60'});return res.end('<h1>Component temporarily unavailable</h1>');}
   const f=path.resolve(dist,'.'+p);if(f.startsWith(dist+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()){res.writeHead(200,{'content-type':mime[path.extname(f)]||'application/octet-stream'});return res.end(fs.readFileSync(f));}
@@ -50,11 +53,20 @@ try {
   // accidentally re-use the metadata from the first visit.
   mode='unavailable';await page.goto(`${origin}/products/fixture-text`,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.body.innerText.includes('The interactive preview could not load'),{timeout:20000});
-  await page.click('main a[href="/"]');await page.waitForFunction(()=>location.pathname==='/',{timeout:20000});
+  await page.click('main a[href="/"]');await page.waitForFunction(()=>location.pathname==='/'&&!document.body.innerText.includes('The interactive preview could not load'),{timeout:20000});
   await page.goBack();await page.waitForFunction(()=>document.body.innerText.includes('The interactive preview could not load'),{timeout:20000});
   assert.equal(await page.$eval('main h1',x=>x.textContent),'Component temporarily unavailable');
   console.log('PASS SPA Back never reuses old initial snapshot');
   mode='missing';await page.goto(`${origin}/products/fixture-venom`,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.body.innerText.includes('404'),{timeout:20000});console.log('PASS confirmed JSON 404');
   for(const [slug,status] of [['edge-missing',404],['edge-unavailable',503]]){const r=await page.goto(`${origin}/products/${slug}`);assert.equal(r.status(),status);assert.equal(r.headers()['x-robots-tag'],'noindex');console.log('PASS edge fixture',status);}
+  mode='blocked';
+  const pilot = await page.goto(`${origin}/products/venom-button-2`,{waitUntil:'domcontentloaded'});
+  assert.equal(pilot.status(),200);
+  await page.waitForFunction(()=>document.body.innerText.includes('The interactive preview could not load'),{timeout:20000});
+  await page.waitForFunction(()=>{const img=document.querySelector('main img[src="/product-preview/venom-button.webp"]');return img?.complete && img.naturalWidth===720;},{timeout:15000});
+  assert.ok(await page.$eval('main', el => el.innerText.includes('How the effect works') && el.innerText.includes('stretch, detach')));
+  assert.equal(await page.$eval('main a[href="/hero-live/venom-button"]', el=>el.textContent),'Try the interactive demo');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+  console.log('PASS actual demo frame and verified guide survive blocked API on mobile');
   assert.deepEqual(errors,[]);
 }finally{await browser.close();srv.close();}

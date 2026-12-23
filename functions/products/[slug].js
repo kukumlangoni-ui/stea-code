@@ -11,6 +11,7 @@
  * the same shell afterwards, so the SPA is unaffected.
  */
 
+import { publicProductDetails } from "../../src/seo/publicProductDetails.js";
 import { steacodeProductSchema } from "../../src/seo/steacodeProductSchema.js";
 
 const SITE_ORIGIN = "https://steacode.com";
@@ -126,6 +127,17 @@ function buildSeoPayload(product, slug) {
   return { name, title, description, canonical, image, jsonLd };
 }
 
+export function renderPublicProductShell(seo, detail) {
+  const escape = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `<main style="max-width:760px;margin:2rem auto;padding:1rem"><h1>${escape(seo.name)}</h1><p>${escape(detail.description || seo.description)}</p>
+  ${detail.category ? `<p data-product-category>Category: <span>${escape(detail.category)}</span></p>` : ""}
+  ${detail.frameworks.length ? `<p data-product-frameworks>Frameworks: ${detail.frameworks.map(f => `<span>${escape(f)}</span>`).join(", ")}</p>` : ""}
+  ${detail.demo ? `<figure data-product-demo><img src="/product-preview/venom-button.webp" width="720" height="420" style="width:100%;height:auto;border-radius:12px" alt="Black Venom Button with liquid tendrils stretching toward the glove"><figcaption>Actual Venom Button demo frame. <a href="/hero-live/venom-button">Try the interactive demo</a>.</figcaption></figure>
+    <section data-product-guide><h2>How the effect works</h2>${detail.guide.map(p => `<p>${escape(p)}</p>`).join("")}</section>
+    <p><a href="/products/liquid-glow-button">Compare Liquid Glow Button</a></p>` : ""}
+  <p><a href="/">Browse STEACODE components</a> · <a href="/components">Explore UI components</a></p></main>`;
+}
+
 export async function onRequestGet(context) {
   const { request, env, params } = context;
   const slug = String(params?.slug || "").trim();
@@ -158,6 +170,7 @@ export async function onRequestGet(context) {
 
   // 3. Inject SEO tags into the shell.
   const seo = buildSeoPayload(product, slug);
+  const detail = publicProductDetails(product, slug);
 
   const transformed = new HTMLRewriter()
     .on("title", new SetTitleText(seo.title))
@@ -182,8 +195,7 @@ export async function onRequestGet(context) {
     .on("html", { element(element) { element.setAttribute("data-steacode-product", "true"); } })
     .on("#root", {
       element(element) {
-        const escape = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        element.setInnerContent(`<main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p><p><a href="/">Browse STEACODE components</a></p></main>`, { html: true });
+        element.setInnerContent(renderPublicProductShell(seo, detail), { html: true });
       },
     })
     .on("head", new AppendJsonLd(seo.jsonLd))

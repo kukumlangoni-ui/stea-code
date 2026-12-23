@@ -13,6 +13,8 @@
  * don't read as duplicated doorway text.
  */
 
+import { verifiedProductGuide } from "../seo/publicProductDetails.js";
+
 function hashString(str) {
   let h = 5381;
   for (let i = 0; i < String(str).length; i += 1) {
@@ -99,6 +101,8 @@ const PAIRINGS = [
  */
 export function buildProductArticle(product) {
   const p = product || {};
+  const verifiedGuide = p.titleEn === "Venom Button" ? verifiedProductGuide(p.slug) : [];
+  if (verifiedGuide.length) return { heading: "How the effect works", paragraphs: verifiedGuide };
   const title = String(p.titleEn || p.title || p.name || p.slug || "This component")
     .replace(/\s+/g, " ")
     .trim();
