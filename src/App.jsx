@@ -12,6 +12,8 @@ import { PWAProvider } from "./contexts/PWAContext.jsx";
 import { SettingsProvider } from "./contexts/SettingsContext.jsx";
 import { useAuth } from "./hooks/useAuth.js";
 import { useCloudflareAuth } from "./hooks/useCloudflareAuth.js";
+import { readInitialProductSnapshot } from "./utils/publicProductSnapshot.js";
+import PublicProductFallback from "./components/stea-code/PublicProductFallback.jsx";
 
 // Code pages
 const SteaCodeToolsPage = lazy(() => import("./pages/stea-code/tools/SteaCodeToolsPage.jsx"));
@@ -52,15 +54,6 @@ const isChunkLoadError = (message) =>
 // from cross-origin ad scripts, AbortError from cancelled fetches).
 const BENIGN_ERROR =
   /ResizeObserver loop|^Script error\.?$|AbortError|The operation was aborted|Non-Error promise rejection|play\(\) failed because the user didn't interact/i;
-
-// Preserve only the public text rendered by Pages if the product chunk fails
-// during startup. Never reuse this snapshot for another route.
-const initialProduct = typeof document !== "undefined" &&
-  document.documentElement.hasAttribute("data-steacode-product") ? {
-    path: window.location.pathname,
-    name: document.querySelector("#root main h1")?.textContent,
-    description: document.querySelector("#root main p")?.textContent,
-  } : null;
 
 class LocalErrorBoundary extends Component {
   constructor(props) {
@@ -152,16 +145,8 @@ class LocalErrorBoundary extends Component {
 
   render() {
     if (this.state.hasError) {
-      if (initialProduct?.name && initialProduct.path === window.location.pathname) {
-        return (
-          <main style={{maxWidth: 720, margin: "4rem auto", padding: "1.5rem", fontFamily: "system-ui", lineHeight: 1.6}}>
-            <h1>{initialProduct.name}</h1>
-            <p>{initialProduct.description}</p>
-            <p>Interactive preview unavailable. <a href={initialProduct.path}>Reload this component</a></p>
-            <a href="/">Browse STEACODE components</a>
-          </main>
-        );
-      }
+      const initialProduct = readInitialProductSnapshot(window.location.pathname);
+      if (initialProduct) return <PublicProductFallback snapshot={initialProduct} />;
       const detail = import.meta.env.DEV
         ? String(this.state.error?.stack || this.state.error?.message || "")
         : "";
@@ -234,6 +219,8 @@ function PageLoadingFallback() {
     }
   }, [shell]);
   if (shell) return <div ref={host} />;
+  const productSnapshot = readInitialProductSnapshot(window.location.pathname);
+  if (productSnapshot) return <PublicProductFallback snapshot={productSnapshot} loading />;
 
   return (
     <div style={{
@@ -287,6 +274,7 @@ export default function App() {
   const { user: cfUser, loading: cfLoading } = useCloudflareAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  readInitialProductSnapshot(location.pathname);
 
   useConsentGatedScripts();
 

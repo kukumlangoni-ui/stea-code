@@ -44,6 +44,8 @@ import SteaCodeProductSkeleton from "../../components/stea-code/SteaCodeProductS
 import PreviewErrorBoundary from "../../components/stea-code/PreviewErrorBoundary.jsx";
 import SteaCodePurchasesPage from "./SteaCodePurchasesPage.jsx";
 import SteaCodeNotFoundPage from "./SteaCodeNotFoundPage.jsx";
+import PublicProductFallback from "../../components/stea-code/PublicProductFallback.jsx";
+import { classifyProductFailure, readInitialProductSnapshot } from "../../utils/publicProductSnapshot.js";
 import {
   STEA_CODE_ACTION_TYPES,
   clearSteaCodePendingAction,
@@ -1922,7 +1924,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
    *   IMMEDIATELY (never gated on the homepage catalog, which used to add a
    *   full round-trip before the modal could open) and the modal opens as
    *   soon as the fetch resolves.
-   * - Slug not found OR product incomplete → render the real 404 page
+   * - Confirmed missing/unpublished → render 404; transient failures keep public text.
    *   (no silent bounce to the homepage — that is a soft-404 for Google).
    */
   const productSlugFromUrl = useMemo(() => {
@@ -1930,15 +1932,17 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     return m ? decodeURIComponent(m[1]) : null;
   }, [location.pathname]);
 
-  // Slug that failed to resolve (404 / unpublished) → render NotFoundPage.
-  const [deepLinkNotFoundSlug, setDeepLinkNotFoundSlug] = useState(null);
+  // Only a confirmed missing product is a 404. Transient access failures
+  // must not erase the edge-rendered product's public heading and description.
+  const [deepLinkFailure, setDeepLinkFailure] = useState(null);
+  const [deepLinkRetry, setDeepLinkRetry] = useState(0);
 
   // Sync URL → selected state
   useEffect(() => {
     if (!productSlugFromUrl) {
       // No product in URL — close modal if open
       if (selected) setSelected(null);
-      setDeepLinkNotFoundSlug(null);
+      setDeepLinkFailure(null);
       return;
     }
 
@@ -1957,7 +1961,7 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       products.find((p) => String(p.id || "").toLowerCase() === slug);
 
     if (match && isProductReady(match)) {
-      setDeepLinkNotFoundSlug(null);
+      setDeepLinkFailure(null);
       setSelected(match);
       hydrateProductDetail(match);
       return;
@@ -1969,21 +1973,23 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
       .then((product) => {
         if (cancelled) return;
         if (product && isProductReady(product)) {
-          setDeepLinkNotFoundSlug(null);
+          setDeepLinkFailure(null);
           setSelected(product);
           return;
         }
-        throw new Error("Product not found");
+        const missing = product && typeof product.status === "string" &&
+          (product.status !== "published" || product.deleted_at);
+        setDeepLinkFailure({ slug, status: missing ? "missing" : "unavailable" });
       })
-      .catch(() => {
+      .catch((error) => {
         if (cancelled) return;
-        setDeepLinkNotFoundSlug(productSlugFromUrl);
+        setDeepLinkFailure({ slug, status: classifyProductFailure(error) });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [productSlugFromUrl, products, selected, isProductReady, hydrateProductDetail]);
+  }, [productSlugFromUrl, products, selected, isProductReady, hydrateProductDetail, deepLinkRetry]);
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -2311,14 +2317,15 @@ export default function SteaCodeHomeV2({ user, authLoading, onGoWorld, onOpenSea
     });
   }, [selected, seoSlug, seoCanonical]);
 
-  // Deep-linked slug does not resolve to a published product → real 404 page.
-  // Never fall through to the homepage for /products/:slug (soft-404 for SEO).
-  if (
-    deepLinkNotFoundSlug &&
-    productSlugFromUrl &&
-    deepLinkNotFoundSlug.toLowerCase() === productSlugFromUrl.toLowerCase()
-  ) {
-    return <SteaCodeNotFoundPage />;
+  const productSnapshot = readInitialProductSnapshot(location.pathname);
+  const activeFailure = productSlugFromUrl && deepLinkFailure?.slug === productSlugFromUrl.toLowerCase()
+    ? deepLinkFailure.status : null;
+  if (activeFailure === "missing") return <SteaCodeNotFoundPage />;
+  if (activeFailure === "unavailable" || (productSnapshot && !selected)) {
+    return <PublicProductFallback snapshot={productSnapshot} loading={!activeFailure} onRetry={() => {
+      setDeepLinkFailure(null);
+      setDeepLinkRetry((value) => value + 1);
+    }} />;
   }
 
   // Hero scroll showcase — REAL components from the live catalog. The tunnel
