@@ -5,7 +5,19 @@ export function capturePublicProductSnapshot(doc, path) {
       !doc?.documentElement?.hasAttribute("data-steacode-product")) return null;
   const name = doc.querySelector("#root > main > h1")?.textContent?.trim();
   const description = doc.querySelector("#root > main > p")?.textContent?.trim();
-  return name && description ? { path, name, description } : null;
+  if (!name || !description) return null;
+  const details = { path, name, description };
+  const category = doc.querySelector("#root [data-product-category] span")?.textContent?.trim();
+  const frameworks = Array.from(doc.querySelectorAll("#root [data-product-frameworks] span"), el => el.textContent.trim()).filter(Boolean);
+  const guide = Array.from(doc.querySelectorAll("#root [data-product-guide] p"), el => el.textContent.trim()).filter(Boolean);
+  if (category) details.category = category;
+  if (frameworks.length) details.frameworks = frameworks;
+  // A fixed, previously public demo; never trust arbitrary embedded URLs.
+  if (path.replace(/\/$/, "") === "/products/venom-button-2" && doc.querySelector("#root [data-product-demo]")) {
+    details.demo = true;
+    details.guide = guide;
+  }
+  return details;
 }
 
 export function createProductSnapshotReader(snapshot) {
